@@ -236,6 +236,12 @@ export const LOCALIZED_SUBJECTS: Record<string, Record<Exclude<EmailLocale, "cs"
     de: "Vertragsbestätigung zu Ihrer Bestellung",
     en: "Contract confirmation for your order",
   },
+  "account-inactive": {
+    sk: "Váš účet tri roky nikto nepoužil — zrušíme ho",
+    pl: "Państwa konto nie było używane od trzech lat — usuniemy je",
+    de: "Ihr Konto wurde drei Jahre nicht genutzt — wir löschen es",
+    en: "Your account has not been used for three years — we will close it",
+  },
   "withdrawal-received": {
     sk: "Potvrdenie prijatia oznámenia o odstúpení od zmluvy",
     pl: "Potwierdzenie otrzymania oświadczenia o odstąpieniu od umowy",

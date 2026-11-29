@@ -1,0 +1,126 @@
+import type { MedusaContainer } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+
+import { sendCustomerEmail } from "../lib/customer-email"
+import { customerLocaleOf } from "../lib/customer-locale"
+import { formatEmailDate } from "../lib/email-locale"
+import {
+  ACCOUNT_NOTICE_DAYS,
+  inactiveAccountPlan,
+  INQUIRY_KEY_PREFIX,
+  inquiryDigestsToPurge,
+  LOG_RETENTION_DAYS,
+} from "../lib/privacy-retention"
+import { sUlohou } from "../lib/provozni-hlidka/uloha"
+import { storefrontBase } from "../lib/storefront-url"
+
+/**
+ * Mazání podle lhůt ze Zásad ochrany osobních údajů (právní brief F2,
+ * 29. 11. 2026) — plán a lhůty v `lib/privacy-retention.ts`.
+ *
+ * 1. Provozní deník (`activity_event`) starší než 7 dní.
+ * 2. Poptávky zakázek starší než rok, ze kterých nevznikla objednávka — položka
+ *    zvonku i e-maily k ní (majitelce i potvrzení zákazníkovi) v tabulce notifikací.
+ * 3. Nepoužívané účty: po 3 letech upozornění e-mailem, po dalších 30 dnech
+ *    zrušení účtu (stejně jako když ho zruší zákazník sám), pokud se mezitím
+ *    nevrátil. Doklady k objednávkám zůstávají — ty ukládá zákon.
+ */
+const DAY = 24 * 60 * 60 * 1000
+
+async function privacyRetention(container: MedusaContainer) {
+  const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+  const knex = container.resolve(ContainerRegistrationKeys.PG_CONNECTION) as any
+  const now = new Date()
+  const result = { logs: 0, inquiries: 0, notified: 0, removed: 0, cleared: 0 }
+
+  // 1 — provozní deník
+  result.logs = Number(
+    await knex("activity_event").where("created_at", "<", new Date(now.getTime() - LOG_RETENTION_DAYS * DAY)).delete()
+  )
+
+  // 2 — poptávky bez zakázky po roce
+  const inquiryRows = await knex("notification")
+    .where("idempotency_key", "like", `${INQUIRY_KEY_PREFIX}%`)
+    .andWhere("channel", "feed")
+    .select("idempotency_key", "created_at", "updated_at", "data")
+  for (const digest of inquiryDigestsToPurge(inquiryRows, now)) {
+    result.inquiries += Number(
+      await knex("notification")
+        .where("idempotency_key", "like", `${INQUIRY_KEY_PREFIX}${digest}%`)
+        .orWhere("idempotency_key", "like", `commission-inquiry:${digest}%`)
+        .delete()
+    )
+  }
+
+  // 3 — nepoužívané účty
+  const customerModule = container.resolve(Modules.CUSTOMER)
+  const accounts = await knex("customer as c")
+    .whereNull("c.deleted_at")
+    .andWhere("c.has_account", true)
+    .select(
+      "c.id",
+      "c.email",
+      "c.first_name",
+      "c.created_at",
+      "c.metadata",
+      knex.raw(`(select max(o.created_at) from "order" o where o.customer_id = c.id and o.deleted_at is null) as last_order_at`)
+    )
+  const plan = inactiveAccountPlan(accounts, now)
+  const byId = new Map(accounts.map((row: any) => [row.id, row]))
+  const accountLink = `${storefrontBase()}/cz/account`
+
+  for (const id of plan.clear) {
+    const row: any = byId.get(id)
+    const { inactive_notice_at: _drop, ...metadata } = row?.metadata ?? {}
+    await customerModule.updateCustomers(id, { metadata: { ...metadata, inactive_notice_at: null } })
+    result.cleared++
+  }
+
+  for (const id of plan.notify) {
+    const row: any = byId.get(id)
+    if (!row?.email) continue
+    const locale = customerLocaleOf(row) ?? "cs"
+    const deletionDate = formatEmailDate(new Date(now.getTime() + ACCOUNT_NOTICE_DAYS * DAY), locale)
+    const sent = await sendCustomerEmail(container, {
+      template: "account-inactive",
+      to: row.email,
+      key: `account-inactive:${id}:${now.toISOString().slice(0, 10)}`,
+      locale,
+      data: { customerName: row.first_name || "", deletionDate, accountLink },
+    })
+    if (sent) {
+      await customerModule.updateCustomers(id, { metadata: { ...(row.metadata ?? {}), inactive_notice_at: now.toISOString() } })
+      result.notified++
+    }
+  }
+
+  for (const id of plan.remove) {
+    const row: any = byId.get(id)
+    await customerModule.softDeleteCustomers([id])
+    result.removed++
+    if (row?.email) {
+      const locale = customerLocaleOf(row) ?? "cs"
+      await sendCustomerEmail(container, {
+        template: "account-deleted",
+        to: row.email,
+        key: `account-deleted:${id}:${now.toISOString().slice(0, 10)}`,
+        locale,
+        data: { customerName: row.first_name || "", email: row.email, deletionDate: formatEmailDate(now, locale) },
+      }).catch(() => undefined)
+    }
+  }
+
+  logger.info(
+    `[lhůty] deník −${result.logs}, poptávky −${result.inquiries}, účty: upozorněno ${result.notified}, zrušeno ${result.removed}, vráceno ${result.cleared}`
+  )
+  return result
+}
+
+/* Běh i pád úlohy jde do provozního deníku (pád navíc do souhrnu chyb). */
+export default sUlohou("privacy-retention", privacyRetention)
+
+export const config = {
+  name: "privacy-retention",
+  // 03:30 — v noci, mimo ranní e-maily a souhrny.
+  schedule: "30 3 * * *",
+}

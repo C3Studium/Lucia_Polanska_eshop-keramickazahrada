@@ -49,6 +49,7 @@ import { requireShipGate } from "../lib/require-ship-gate";
 import { rejectPriceOnRequestLine } from "../lib/price-on-request";
 import { requireZeroAmountForSystemProvider } from "../lib/zero-payment-guard";
 import { requireShippableCart } from "../lib/require-shippable-cart";
+import { stampCustomerLastSeen } from "../lib/customer-last-seen";
 import {
   hideSwitchedOffRegions,
   refuseSwitchedOffRegionCart,
@@ -345,6 +346,12 @@ export default defineMiddlewares({
       matcher: "/store/regions",
       methods: ["GET"],
       middlewares: [hideSwitchedOffRegions()],
+    },
+    // Poslední návštěva účtu — podle ní se nepoužívané účty po 3 letech ruší (F2).
+    {
+      matcher: "/store/customers/me",
+      methods: ["GET"],
+      middlewares: [stampCustomerLastSeen()],
     },
     {
       matcher: "/store/regions/:id",
