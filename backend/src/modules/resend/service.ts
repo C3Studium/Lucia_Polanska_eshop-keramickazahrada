@@ -69,6 +69,7 @@ import { CourseRequestEmail } from "./emails/course-request";
 import { CourseMessageEmail } from "./emails/course-message";
 import { CommissionInquiryReceivedEmail } from "./emails/commission-inquiry-received";
 import { ContactReceivedEmail } from "./emails/contact-received";
+import { WithdrawalReceivedEmail } from "./emails/withdrawal-received";
 import { GiftVoucherEmail } from "./emails/gift-voucher";
 import { GiftVoucherPaymentEmail } from "./emails/gift-voucher-payment";
 import { CommissionPriceAgreedEmail } from "./emails/commission-price-agreed";
@@ -174,6 +175,8 @@ enum Templates {
   COMMISSION_INQUIRY_RECEIVED = "commission-inquiry-received",
   // Potvrzení kontaktního formuláře zákazníkovi (15. 11. 2026).
   CONTACT_RECEIVED = "contact-received",
+  // Veřejný formulář odstoupení od smlouvy (§ 1830a, právní brief D1, 29. 11. 2026).
+  WITHDRAWAL_RECEIVED = "withdrawal-received",
   // Dárkové poukazy (stránka Poukazy, lib/gift-voucher-emails.ts).
   GIFT_VOUCHER = "gift-voucher",
   GIFT_VOUCHER_PAYMENT = "gift-voucher-payment",
@@ -264,6 +267,7 @@ const templates: {[key in Templates]?: (props: unknown) => React.ReactNode} = {
   [Templates.COURSE_MESSAGE]: CourseMessageEmail,
   [Templates.COMMISSION_INQUIRY_RECEIVED]: CommissionInquiryReceivedEmail,
   [Templates.CONTACT_RECEIVED]: ContactReceivedEmail,
+  [Templates.WITHDRAWAL_RECEIVED]: WithdrawalReceivedEmail,
   [Templates.GIFT_VOUCHER]: GiftVoucherEmail,
   [Templates.GIFT_VOUCHER_PAYMENT]: GiftVoucherPaymentEmail,
   [Templates.COMMISSION_PRICE_AGREED]: CommissionPriceAgreedEmail,
@@ -336,6 +340,8 @@ export enum EmailTemplates {
   COURSE_MESSAGE = "course-message",
   COMMISSION_INQUIRY_RECEIVED = "commission-inquiry-received",
   CONTACT_RECEIVED = "contact-received",
+  // Veřejný formulář odstoupení od smlouvy (§ 1830a, právní brief D1, 29. 11. 2026).
+  WITHDRAWAL_RECEIVED = "withdrawal-received",
   // Dárkové poukazy (stránka Poukazy, lib/gift-voucher-emails.ts).
   GIFT_VOUCHER = "gift-voucher",
   GIFT_VOUCHER_PAYMENT = "gift-voucher-payment",
@@ -672,6 +678,8 @@ class ResendNotificationProviderService extends AbstractNotificationProviderServ
         return "Děkuji za poptávku — ozvu se s nabídkou"
       case Templates.CONTACT_RECEIVED:
         return "Vaše zpráva dorazila — ozvu se do dvou pracovních dnů"
+      case Templates.WITHDRAWAL_RECEIVED:
+        return "Potvrzení přijetí oznámení o odstoupení od smlouvy"
       case Templates.GIFT_VOUCHER:
         return "Dárkový poukaz do Keramické zahrady"
       case Templates.GIFT_VOUCHER_PAYMENT:

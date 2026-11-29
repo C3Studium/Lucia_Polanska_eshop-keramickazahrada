@@ -236,6 +236,12 @@ export const LOCALIZED_SUBJECTS: Record<string, Record<Exclude<EmailLocale, "cs"
     de: "Vertragsbestätigung zu Ihrer Bestellung",
     en: "Contract confirmation for your order",
   },
+  "withdrawal-received": {
+    sk: "Potvrdenie prijatia oznámenia o odstúpení od zmluvy",
+    pl: "Potwierdzenie otrzymania oświadczenia o odstąpieniu od umowy",
+    de: "Bestätigung des Eingangs Ihrer Widerrufserklärung",
+    en: "Confirmation of receipt of your notice of withdrawal",
+  },
   "contact-received": {
     sk: "Vaša správa dorazila — ozvem sa do dvoch pracovných dní",
     pl: "Państwa wiadomość dotarła — odezwę się w ciągu dwóch dni roboczych",

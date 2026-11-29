@@ -81,6 +81,7 @@ const KATEGORIE: Record<string, string> = {
   "payment-refunded": "vraceni",
   "order-refunded": "vraceni",
   "refund-request": "vraceni",
+  "withdrawal-received": "vraceni",
   "return-approved": "vraceni",
   "return-rejected": "vraceni",
   "return-received": "vraceni",
