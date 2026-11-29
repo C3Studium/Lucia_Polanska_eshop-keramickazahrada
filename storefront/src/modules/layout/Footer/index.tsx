@@ -1,6 +1,7 @@
 "use client"
 
 import { editable, editableLink } from "@c3studium/valecms/edit"
+import { sameOriginMedia } from "@lib/util/cms-media"
 import { useEditRerender } from "@lib/hooks/use-edit-rerender"
 import { itemValue } from "@lib/util/site-copy"
 import type { CopyBlock, CopyBlocks } from "@lib/util/site-copy"
@@ -199,7 +200,7 @@ export default function Footer({
       label: row.label.trim(),
       href: row.value.trim(),
       icon:
-        socialBlock?.gallery?.[index]?.url ||
+        (socialBlock?.gallery?.[index]?.url ? sameOriginMedia(socialBlock.gallery[index].url) : "") ||
         `/assets/icons/${row.lead?.trim() || "instagram"}.svg`,
     }))
   })()

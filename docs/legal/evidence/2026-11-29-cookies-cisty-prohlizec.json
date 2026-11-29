@@ -1,0 +1,135 @@
+{
+  "at": "2026-11-29T11:48:08.705Z",
+  "pages": [
+    {
+      "url": "https://keramickazahrada.cz/cz",
+      "cookies": [
+        {
+          "name": "_medusa_cache_id",
+          "domain": "keramickazahrada.cz",
+          "expires": "2026-11-30"
+        }
+      ],
+      "storage": {
+        "local": [
+          "kz:build-stamp"
+        ],
+        "session": [],
+        "banner": true
+      }
+    },
+    {
+      "url": "https://keramickazahrada.cz/cz/store",
+      "cookies": [
+        {
+          "name": "_medusa_cache_id",
+          "domain": "keramickazahrada.cz",
+          "expires": "2026-11-30"
+        }
+      ],
+      "storage": {
+        "local": [
+          "kz:build-stamp"
+        ],
+        "session": [
+          "shop:snapshots"
+        ],
+        "banner": true
+      }
+    },
+    {
+      "url": "https://keramickazahrada.cz/cz/products/zvonkove-tlacitko-klasik-bily",
+      "cookies": [
+        {
+          "name": "_medusa_cache_id",
+          "domain": "keramickazahrada.cz",
+          "expires": "2026-11-30"
+        }
+      ],
+      "storage": {
+        "local": [
+          "kz:build-stamp"
+        ],
+        "session": [
+          "shop:snapshots"
+        ],
+        "banner": true
+      }
+    },
+    {
+      "url": "https://keramickazahrada.cz/cz/kurzy",
+      "cookies": [
+        {
+          "name": "_medusa_cache_id",
+          "domain": "keramickazahrada.cz",
+          "expires": "2026-11-30"
+        }
+      ],
+      "storage": {
+        "local": [
+          "kz:build-stamp"
+        ],
+        "session": [
+          "shop:snapshots"
+        ],
+        "banner": true
+      }
+    },
+    {
+      "url": "https://keramickazahrada.cz/cz/o-mne",
+      "cookies": [
+        {
+          "name": "_medusa_cache_id",
+          "domain": "keramickazahrada.cz",
+          "expires": "2026-11-30"
+        }
+      ],
+      "storage": {
+        "local": [
+          "kz:build-stamp"
+        ],
+        "session": [
+          "shop:snapshots"
+        ],
+        "banner": true
+      }
+    },
+    {
+      "url": "https://keramickazahrada.cz/cz/cart",
+      "cookies": [
+        {
+          "name": "_medusa_cache_id",
+          "domain": "keramickazahrada.cz",
+          "expires": "2026-11-30"
+        }
+      ],
+      "storage": {
+        "local": [
+          "kz:build-stamp"
+        ],
+        "session": [
+          "shop:snapshots"
+        ],
+        "banner": true
+      }
+    }
+  ],
+  "allCookies": [
+    "_medusa_cache_id @ keramickazahrada.cz"
+  ],
+  "hosts": {
+    "keramickazahrada.cz": 662,
+    "uhxdqgxmyecgkximhzmt.supabase.co": 3
+  },
+  "thirdParty": [
+    "uhxdqgxmyecgkximhzmt.supabase.co"
+  ],
+  "forbidden": [
+    "https://keramickazahrada.cz/assets/icons/facebook.svg",
+    "https://keramickazahrada.cz/assets/icons/facebook.svg",
+    "https://keramickazahrada.cz/assets/icons/facebook.svg",
+    "https://keramickazahrada.cz/assets/icons/facebook.svg",
+    "https://keramickazahrada.cz/assets/icons/facebook.svg",
+    "https://keramickazahrada.cz/assets/icons/facebook.svg"
+  ]
+}

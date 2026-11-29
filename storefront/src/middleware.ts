@@ -326,6 +326,7 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|images|assets|png|svg|jpg|jpeg|gif|webp).*)",
+    // `cms-media` = fotky Studia přes naši doménu (next.config rewrite, právní brief E1).
+    "/((?!api|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|images|assets|cms-media|png|svg|jpg|jpeg|gif|webp).*)",
   ],
 }

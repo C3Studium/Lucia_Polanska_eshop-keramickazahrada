@@ -132,7 +132,19 @@ const nextConfig = {
         hostname: process.env.CMS_MEDIA_HOST.replace(/^https?:\/\//, "").replace(/\/.*$/, ""),
       }] : []),
     ],
-  }
+  },
+  /*
+   * Fotky Studia (veřejný bucket `cms-media` v Supabase) přes naši doménu — prohlížeč
+   * návštěvníka tak nemluví se Supabase přímo a jeho IP neodchází mimo EU bez souhlasu
+   * (právní brief E1, 29. 11. 2026; `src/lib/util/cms-media.ts`). Middleware tuhle
+   * cestu nechává být (matcher v `src/middleware.ts`).
+   */
+  async rewrites() {
+    const supabase = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/+$/, "")
+    return supabase
+      ? [{ source: "/cms-media/:path*", destination: `${supabase}/storage/v1/object/public/cms-media/:path*` }]
+      : []
+  },
 }
 
 /*

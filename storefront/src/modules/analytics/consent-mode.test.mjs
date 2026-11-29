@@ -174,3 +174,21 @@ test("cookie souhlasu: tam a zpět, starší verze = zeptat se znovu", () => {
     { preferences: true, analytics: false, marketing: false, version: CONSENT_VERSION, decidedAt: undefined }
   )
 })
+
+test("souhlas nese náhodné ID volby pro záznam na serveru (právní brief E5)", () => {
+  const stored = {
+    ...ANALYTICS_ONLY,
+    version: CONSENT_VERSION,
+    decidedAt: "2026-11-29T10:00:00.000Z",
+    consentId: "7f1c2a9e-4b1d-4c8e-9a3f-2d6b8e0c1a55",
+  }
+  assert.deepEqual(parseConsent(serializeConsent(stored)), stored)
+  const forged = encodeURIComponent(JSON.stringify({ ...stored, consentId: "<script>alert(1)</script>" }))
+  assert.equal(parseConsent(forged)?.consentId, undefined)
+})
+
+test("verze lišty 3 — souhlas z verze 2 (bez Ahrefs) se nepřebírá", () => {
+  assert.equal(CONSENT_VERSION, 3)
+  const v2 = encodeURIComponent(JSON.stringify({ ...ANALYTICS_ONLY, version: 2, decidedAt: "2026-11-01T10:00:00.000Z" }))
+  assert.equal(parseConsent(v2), null)
+})

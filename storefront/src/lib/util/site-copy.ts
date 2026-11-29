@@ -12,6 +12,8 @@
  * tady a ne u `import type`.
  */
 
+import { sameOriginMedia } from "./cms-media"
+
 /** Jeden blok tak, jak ho vrací `getSiteCopy`. */
 export type CopyBlock = {
   id: string | null
@@ -333,7 +335,8 @@ export const shaderImages = <T extends { src: string; aspect: number }>(
     const width = Number(photo.width ?? 0)
     const height = Number(photo.height ?? 0)
     return {
-      src: photo.url,
+      // Přes naši doménu, ne přímo z úložiště (lib/util/cms-media, právní brief E1).
+      src: sameOriginMedia(photo.url),
       aspect: width > 0 && height > 0 ? width / height : item.aspect,
     }
   })

@@ -384,6 +384,10 @@ const medusaConfig = {
       resolve: "./src/modules/email-optout",
     },
     {
+      // Záznam o volbách v liště cookies — doložení souhlasu (právní brief E5).
+      resolve: "./src/modules/consent-log",
+    },
+    {
       // Návod — GIFy k otazníkům v adminu a v obchodě (klíč → soubor).
       resolve: "./src/modules/navod",
     },
