@@ -1,6 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
+import { eraseCustomerAccount } from "../lib/customer-erasure"
 import { sendCustomerEmail } from "../lib/customer-email"
 import { customerLocaleOf } from "../lib/customer-locale"
 import { formatEmailDate } from "../lib/email-locale"
@@ -27,7 +28,7 @@ import { storefrontBase } from "../lib/storefront-url"
  * 2. Poptávky zakázek starší než rok, ze kterých nevznikla objednávka — položka
  *    zvonku i e-maily k ní (majitelce i potvrzení zákazníkovi) v tabulce notifikací.
  * 3. Nepoužívané účty: po 3 letech upozornění e-mailem, po dalších 30 dnech
- *    zrušení účtu (stejně jako když ho zruší zákazník sám), pokud se mezitím
+ *    výmaz účtu (stejně jako když ho zruší zákazník sám, lib/customer-erasure), pokud se mezitím
  *    nevrátil. Doklady k objednávkám zůstávají — ty ukládá zákon.
  */
 const DAY = 24 * 60 * 60 * 1000
@@ -123,7 +124,7 @@ async function privacyRetention(container: MedusaContainer) {
 
   for (const id of plan.remove) {
     const row: any = byId.get(id)
-    await customerModule.softDeleteCustomers([id])
+    await eraseCustomerAccount(container, id)
     result.removed++
     if (row?.email) {
       const locale = customerLocaleOf(row) ?? "cs"

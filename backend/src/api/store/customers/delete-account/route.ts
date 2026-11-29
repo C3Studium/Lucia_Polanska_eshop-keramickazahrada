@@ -2,7 +2,7 @@ import type {
   AuthenticatedMedusaRequest,
   MedusaResponse,
 } from "@medusajs/framework/http";
-import { Modules } from "@medusajs/framework/utils";
+import { eraseCustomerAccount } from "../../../../lib/customer-erasure";
 import { sendCustomerEmail } from "../../../../lib/customer-email";
 import { customerLocaleOf } from "../../../../lib/customer-locale";
 import { formatEmailDate } from "../../../../lib/email-locale";
@@ -17,33 +17,30 @@ export const POST = async (
     return res.status(401).json({ success: false, message: "Unauthorized." });
   }
 
-  const customerModuleService = req.scope.resolve(Modules.CUSTOMER);
-
-  // Read before the soft delete — afterwards the row no longer lists.
+  /*
+   * Zrušení účtu zákazníkem = výmaz údajů účtu (právní brief F4, 29. 11. 2026):
+   * adresy, jméno, telefon, přihlášení pryč, e-mail nahrazený, záznam měkce
+   * smazaný. Objednávky si nesou vlastní kopii údajů (doklady). Dřív jen měkce
+   * smazaný řádek se všemi údaji — e-mail níž přitom slibuje, že údaje jsou
+   * odstraněné a že jde založit nový účet. Viz `lib/customer-erasure.ts`.
+   */
   let customer: {
-    email?: string;
+    email?: string | null;
     first_name?: string | null;
     metadata?: Record<string, unknown> | null;
   } | null = null;
   try {
-    customer = await customerModuleService.retrieveCustomer(customerId);
-  } catch {
-    customer = null;
-  }
-
-  try {
-    await customerModuleService.softDeleteCustomers([customerId]);
+    customer = await eraseCustomerAccount(req.scope, customerId);
   } catch (e) {
     return res.status(500).json({
       success: false,
-      message: "Failed to soft delete customer.",
+      message: "Failed to delete customer.",
     });
   }
 
-  // The farewell mail. Soft delete is restorable (restore-account route), which
-  // is exactly what the template's copy promises. Keyed per customer and day:
-  // delete → restore → delete again on a later day sends again, a double click
-  // today does not. Best-effort — a mail problem must not fail the deletion.
+  // The farewell mail, to the address the account had before the erasure.
+  // Keyed per customer and day: a double click today does not send twice.
+  // Best-effort — a mail problem must not fail the deletion.
   if (customer?.email) {
     try {
       await sendCustomerEmail(req.scope, {
@@ -66,6 +63,6 @@ export const POST = async (
 
   return res.status(200).json({
     success: true,
-    message: "Customer soft deleted.",
+    message: "Customer deleted.",
   });
 };
