@@ -20,7 +20,7 @@ import type { CopyBlock } from "@lib/util/site-copy"
  */
 export const CONTACT_EMAILS = {
   dotazy: "info@keramickazahrada.cz",
-  objednavky: "lucie.polanska@gmail.com",
+  objednavky: "info@keramickazahrada.cz",
 } as const
 
 export type ContactEmails = { dotazy: string; objednavky: string }

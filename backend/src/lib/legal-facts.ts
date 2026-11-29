@@ -93,7 +93,7 @@ export const LEGAL_FACT_DEFAULTS: Readonly<LegalFactValues> = Object.freeze({
    * schránka založená a ověřená, přepíše se to v administraci →
    * Právní údaje; kód se kvůli tomu měnit nemusí.
    */
-  "seller.email": "lucie.polanska@gmail.com",
+  "seller.email": "info@keramickazahrada.cz",
   "seller.phone": "+420 775 211 578",
   "seller.web": "keramickazahrada.cz",
   "seller.webUrl": "https://keramickazahrada.cz",

@@ -36,7 +36,7 @@ export const FACTS = {
    * Zákaznická podpora e-shopu zůstává na `info@keramickazahrada.cz`
    * (viz lib/constants/contact.ts) — to je jiná role než právní kontakt.
    */
-  "seller.email": "lucie.polanska@gmail.com",
+  "seller.email": "info@keramickazahrada.cz",
   "seller.phone": "+420 775 211 578",
   "seller.web": "keramickazahrada.cz",
   "seller.webUrl": "https://keramickazahrada.cz",

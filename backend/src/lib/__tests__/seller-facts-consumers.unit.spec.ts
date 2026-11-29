@@ -14,7 +14,7 @@ describe("protocolSeller (reklamační protokol)", () => {
       name: "Lucie Polanská",
       address: "Putim 229, 397 01 Putim",
       ico: "03441482",
-      email: "lucie.polanska@gmail.com",
+      email: "info@keramickazahrada.cz",
       phone: "+420 775 211 578",
     })
     expect(protocolSeller({ ...LEGAL_FACT_DEFAULTS, "seller.phone": "+420 600 000 000" }).phone).toBe(

@@ -501,7 +501,7 @@ const TEXT_BLOCKS = [
                 ),
                 item(
                     "email.objednavky",
-                    "lucie.polanska@gmail.com",
+                    "info@keramickazahrada.cz",
                     "Objednávky a zakázky — úprava, reklamace, odstoupení, platba, poukaz"
                 ),
             ],

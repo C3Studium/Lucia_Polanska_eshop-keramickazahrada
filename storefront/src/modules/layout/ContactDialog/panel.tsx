@@ -719,6 +719,15 @@ export default function ContactDialogPanel({
                 <span>Adresa</span>
                 <p>{merchant.address}</p>
               </div>
+              {/* Kdo prodává (právní brief H1) — jméno, IČO a zápis jako v patičce
+                  a v čl. I obchodních podmínek. */}
+              <div>
+                <span>Prodávající</span>
+                <p>
+                  {merchant.name}, IČO {merchant.registrationNumber}, zapsaná v živnostenském
+                  rejstříku vedeném Městským úřadem Písek
+                </p>
+              </div>
               {/* Odkaz vede dovnitř webu — z CMS jde jen jeho text, cíl drží kód.
                   Bez anotace v místě: každý span v odkazu se při najetí posune
                   (`.faqLink span`), takže text nejde obalit, a celý odkaz by

@@ -781,6 +781,12 @@ function MerchantBlock({
       value: merchant.registrationNumber,
       labelField: "items.2.label",
     },
+    /* Zápis v rejstříku (právní brief H1) — totéž znění jako čl. I obchodních podmínek. */
+    {
+      label: labelAt(5, "Zápis"),
+      value: "v živnostenském rejstříku vedeném Městským úřadem Písek",
+      labelField: "items.5.label",
+    },
     {
       label: labelAt(3, "E-mail"),
       labelField: "items.3.label",
