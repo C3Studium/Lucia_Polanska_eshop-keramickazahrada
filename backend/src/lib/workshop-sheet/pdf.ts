@@ -432,11 +432,59 @@ export const generateWorkshopSheetPdf = async (
     y -= checksHeight
   }
 
+  // ── Průvodní list k zásilce (právní brief C4, GPSR) ───────────────────────
+  // Vlastní strana na konci: vytiskne se s listem a vloží do balíku. Jen to,
+  // co má cestovat s výrobkem — výrobce (jméno, poštovní a e-mailová adresa)
+  // a výrobky s kódem; nic o zákazníkovi, platbě ani poznámkách dílny.
+  const internalPages = doc.getPageCount()
+  if (sheet.parcel_slip) {
+    const slip = sheet.parcel_slip
+    newPage()
+    page.drawText("KERAMICKÁ ZAHRADA", { x: MARGIN, y: y - 9, size: 9, font: regular, color: MUTED })
+    y -= 14
+    for (const line of wrap({ text: `Průvodní list k zásilce — objednávka #${sheet.number}`, bold: true, size: 18 }, CONTENT_W)) {
+      y -= line.height
+      page.drawText(line.text, { x: MARGIN, y: y + 4, size: line.size, font: line.font, color: INK })
+    }
+    section("Výrobce")
+    kv([
+      { label: "Jméno", value: slip.manufacturer.name, bold: true },
+      { label: "Poštovní adresa", value: slip.manufacturer.address },
+      ...(slip.manufacturer.email ? [{ label: "E-mail", value: slip.manufacturer.email }] : []),
+    ])
+    section("Výrobky v zásilce")
+    const anyOther = slip.items.some((item) => item.maker)
+    const codeW = 110
+    const makerW = anyOther ? 170 : 0
+    table(
+      [{ width: CONTENT_W - codeW - makerW }, { width: codeW }, ...(anyOther ? [{ width: makerW }] : [])],
+      ["Výrobek", "Kód výrobku", ...(anyOther ? ["Výrobce"] : [])],
+      slip.items.map((item) => ({
+        cells: [
+          [{ text: item.title }],
+          [{ text: item.code || "—" }],
+          ...(anyOther ? [[{ text: item.maker || "viz výše", size: SMALL }]] : []),
+        ],
+      }))
+    )
+  }
+
   // ── Patička ───────────────────────────────────────────────────────────────
   const pages = doc.getPages()
   pages.forEach((p, index) => {
     const lineY = MARGIN + 12
     p.drawLine({ start: { x: MARGIN, y: lineY }, end: { x: MARGIN + CONTENT_W, y: lineY }, thickness: 0.4, color: GRID })
+    // Strany průvodního listu jdou zákazníkovi — bez „list pro dílnu" a bez číslování dílny.
+    if (index >= internalPages) {
+      p.drawText(clean(`Objednávka #${sheet.number} · průvodní list k zásilce`), {
+        x: MARGIN,
+        y: lineY - 11,
+        size: 8.5,
+        font: regular,
+        color: MUTED,
+      })
+      return
+    }
     p.drawText(clean(`Objednávka #${sheet.number} · list pro dílnu`), {
       x: MARGIN,
       y: lineY - 11,
@@ -444,7 +492,7 @@ export const generateWorkshopSheetPdf = async (
       font: regular,
       color: MUTED,
     })
-    const right = `strana ${index + 1} z ${pages.length}`
+    const right = `strana ${index + 1} z ${internalPages}`
     p.drawText(right, {
       x: MARGIN + CONTENT_W - regular.widthOfTextAtSize(right, 8.5),
       y: lineY - 11,

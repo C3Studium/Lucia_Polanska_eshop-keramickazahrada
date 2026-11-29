@@ -77,6 +77,8 @@ export const SHOP_TEXT_KEYS = [
   "bezpecnost.kotveni",
   "bezpecnost.mraz",
   "bezpecnost.strepy",
+  "bezpecnost.elektro",
+  "bezpecnost.zpetny_odber",
   /* Košík */
   "kosik.cena_po_domluve",
   "kosik.poukaz_vse",
@@ -97,6 +99,10 @@ export const SHOP_TEXT_KEYS = [
   "objednavka.poskozeny_obal",
   "kosik.prazdny",
   "kosik.prihlaseni",
+  "kosik.doruceni_cz",
+  "kosik.platby_cz",
+  "kosik.doruceni_sk",
+  "kosik.platby_sk",
   "kosik.baleni",
   "kosik.dobirka_poplatek",
   "kosik.platba_zrusena",
@@ -325,6 +331,7 @@ export const SHOP_TEXT_GROUP_LIST = [
   { nazev: "Zakázka v objednávce", oblast: "Zakázková výroba" },
 
   { nazev: "Prázdný košík a přihlášení", oblast: "Košík" },
+  { nazev: "Doručení a platba (začátek košíku)", oblast: "Košík" },
   { nazev: "Souhrn košíku", oblast: "Košík" },
   { nazev: "Slevy a poukazy", oblast: "Košík" },
   { nazev: "Stavy platby", oblast: "Košík" },
@@ -688,6 +695,24 @@ export const SHOP_TEXT_META: Record<ShopTextKey, ShopTextMeta> = {
     maxLength: 400,
     pravni: true,
   },
+  "bezpecnost.elektro": {
+    label: "Zvonková tlačítka — napětí",
+    help:
+      "Ukáže se u zvonkových tlačítek (Klasik, Original, Plochá, Retro). Znění vychází z technických údajů v popisu tlačítek (max. 48 V DC). Bezpečnostní informace podle nařízení (EU) 2023/988.",
+    group: "Bezpečné používání",
+    multiline: true,
+    maxLength: 400,
+    pravni: true,
+  },
+  "bezpecnost.zpetny_odber": {
+    label: "Elektrozařízení — zpětný odběr",
+    help:
+      "Věta vedle symbolu přeškrtnuté popelnice u zvonkových tlačítek a bezdrátového zvonku (zákon č. 542/2020 Sb.). Ověřte znění s kolektivním systémem, ve kterém je Lucie registrovaná.",
+    group: "Bezpečné používání",
+    multiline: true,
+    maxLength: 400,
+    pravni: true,
+  },
 
   "kosik.cena_po_domluve": {
     label: "Cena po domluvě — věta v souhrnu",
@@ -812,6 +837,44 @@ export const SHOP_TEXT_META: Record<ShopTextKey, ShopTextMeta> = {
     group: "Poškozená zásilka",
     multiline: true,
     maxLength: 800,
+    pravni: true,
+  },
+  "kosik.doruceni_cz": {
+    label: "Kam doručujeme — Česko",
+    help:
+      "Věta nahoře v košíku v české části obchodu. Zákon (§ 11a ZOS) chce omezení dodání a způsoby platby nejpozději na začátku objednávky. Znění z právního briefu 29. 11. 2026.",
+    group: "Doručení a platba (začátek košíku)",
+    multiline: true,
+    maxLength: 200,
+    nahled: "/cz/cart",
+    pravni: true,
+  },
+  "kosik.platby_cz": {
+    label: "Jak lze zaplatit — Česko",
+    help:
+      "Pod větou o doručení. Musí odpovídat způsobům platby v pokladně a stránce Doprava a platba.",
+    group: "Doručení a platba (začátek košíku)",
+    multiline: true,
+    maxLength: 300,
+    nahled: "/cz/cart",
+    pravni: true,
+  },
+  "kosik.doruceni_sk": {
+    label: "Kam doručujeme — Slovensko",
+    help:
+      "Totéž pro slovenskou část obchodu (EUR). Ukáže se, až bude Slovensko znovu zapnuté. NÁVRH — ověřit spolu s novým zněním podmínek pro Slovensko.",
+    group: "Doručení a platba (začátek košíku)",
+    multiline: true,
+    maxLength: 200,
+    pravni: true,
+  },
+  "kosik.platby_sk": {
+    label: "Jak lze zaplatit — Slovensko",
+    help:
+      "Způsoby platby ve slovenské části obchodu (bez dobírky). NÁVRH — ověřit spolu s novým zněním podmínek pro Slovensko.",
+    group: "Doručení a platba (začátek košíku)",
+    multiline: true,
+    maxLength: 300,
     pravni: true,
   },
   "kosik.prazdny": {
@@ -2109,6 +2172,10 @@ export const SHOP_TEXT_DEFAULTS: Readonly<ShopTextValues> = Object.freeze({
     "V zimě v nádobě nenechávejte zamrznout vodu — led ji může roztrhnout.",
   "bezpecnost.strepy":
     "Keramika je křehká: rozbitý kus má ostré hrany, střepy ukliďte opatrně a mimo dosah dětí.",
+  "bezpecnost.elektro":
+    "Tlačítko je jen spínač pro zvonkový obvod s bezpečným malým napětím (zvonkový transformátor, nejvýše 48 V DC), ne síťové napětí 230 V.",
+  "bezpecnost.zpetny_odber":
+    "Elektrozařízení nepatří do směsného odpadu — vysloužilý kus odevzdejte na sběrném místě nebo nám ho vraťte.",
 
   "kosik.cena_po_domluve":
     "Výrobky s cenou po domluvě nejsou v částkách výš — cenu vám pošlu e-mailem a zaplatíte ji potom.",
@@ -2142,6 +2209,12 @@ export const SHOP_TEXT_DEFAULTS: Readonly<ShopTextValues> = Object.freeze({
     "Potvrzení jsme poslali na {{email}}. Jakmile se něco pohne, ozveme se vám znovu.",
   "objednavka.poskozeny_obal":
     "Poškozený obal je škoda dopravce: nahlaste prosím zásilku na kterékoli poště, nejlépe do dvou pracovních dnů od převzetí — náhradu Česká pošta vyplácí adresátovi, tedy vám. Vezměte s sebou zásilku i s obalem a výplní, nebo aspoň fotky obalu a zboží. Napište prosím i nám; pokud vám na poště reklamaci nepřijmou, vyřídíme ji my — vaše práva u nás na dopravci nezávisí.",
+  "kosik.doruceni_cz": "Doručujeme pouze na adresy v České republice.",
+  "kosik.platby_cz":
+    "Zaplatit můžete kartou, Apple Pay nebo Google Pay, online převodem přes banku, na dobírku (Česká pošta na adresu) nebo v hotovosti při osobním odběru.",
+  "kosik.doruceni_sk": "V této části obchodu doručujeme na adresy na Slovensku.",
+  "kosik.platby_sk":
+    "Zaplatit můžete v eurech kartou, Apple Pay nebo Google Pay nebo online převodem přes banku. Dobírku na Slovensko nenabízíme.",
   "kosik.prazdny":
     "Zatím je prázdný. Podívejte se, co je v ateliéru — třeba vás něco chytne.",
   "kosik.prihlaseni":

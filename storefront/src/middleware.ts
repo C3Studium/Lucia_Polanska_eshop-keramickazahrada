@@ -99,16 +99,15 @@ async function getCountryCode(
   try {
     let countryCode
 
-    const vercelCountryCode = request.headers
-      .get("x-vercel-ip-country")
-      ?.toLowerCase()
-
     const urlCountryCode = request.nextUrl.pathname.split("/")[1]?.toLowerCase()
 
+    /* Žádné přesměrování podle země z IP adresy (právní brief A4, 29. 11. 2026):
+       nařízení o geoblokování (EU) 2018/302 čl. 3 zakazuje bez souhlasu poslat
+       zákazníka na jinou verzi obchodu, než kterou otevřel. Kdo přijde bez země
+       v adrese, dostane výchozí obchod; zemi si přepne sám v liště. Dřív tu byla
+       hlavička `x-vercel-ip-country` (na Railway ji nikdo neposílá). */
     if (urlCountryCode && regionMap.has(urlCountryCode)) {
       countryCode = urlCountryCode
-    } else if (vercelCountryCode && regionMap.has(vercelCountryCode)) {
-      countryCode = vercelCountryCode
     } else if (regionMap.has(DEFAULT_REGION)) {
       countryCode = DEFAULT_REGION
     } else if (regionMap.keys().next().value) {

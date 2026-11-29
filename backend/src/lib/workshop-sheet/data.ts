@@ -71,6 +71,20 @@ export type WorkshopSheet = {
   customer_note: string | null
   /** Poznámka pro dílnu z adminu (`order.metadata.admin_note`, 19. 11. 2026). */
   admin_note: string | null
+  /**
+   * Průvodní list k zásilce (právní brief C4, GPSR): výrobce a výrobky do balíku.
+   * `null`, když chybí Právní údaje — list bez výrobce by nic nesplnil.
+   */
+  parcel_slip: ParcelSlip | null
+}
+
+export type ParcelSlipManufacturer = { name: string; address: string; email: string }
+
+export type ParcelSlip = {
+  /** Výrobce vlastních výrobků — Lucie (Právní údaje: jméno, sídlo, e-mail). */
+  manufacturer: ParcelSlipManufacturer
+  /** `maker` = jiný výrobce (bezdrátový zvonek…) z metadat produktu, jinak null. */
+  items: { title: string; code: string | null; maker: string | null }[]
 }
 
 export type WorkshopSheetSource = {
@@ -80,6 +94,8 @@ export type WorkshopSheetSource = {
   commissions?: any[] | null
   /** „uhrazeno dárkovým poukazem …" (`voucherNoteForOrder`), nebo null. */
   voucher_note?: string | null
+  /** Výrobce pro průvodní list (Právní údaje). Bez něj se list netiskne. */
+  facts?: ParcelSlipManufacturer | null
 }
 
 const NBSP = " "
@@ -521,6 +537,24 @@ const customerNoteOf = (order: any): string | null => {
   return text(meta.customer_note) || text(meta.order_note) || text(meta.note) || null
 }
 
+/** Průvodní list k zásilce: výrobky (bez balného a doběrečného) s kódem a výrobcem. */
+const parcelSlipOf = (order: any, facts: ParcelSlipManufacturer | null | undefined): ParcelSlip | null => {
+  if (!facts || !text(facts.name) || !text(facts.address)) return null
+  const items = ((order?.items ?? []) as any[])
+    .filter((item) => item && !isServiceLine(item))
+    .map((item) => {
+      const metadata = item?.product?.metadata ?? {}
+      const maker = [text(metadata.vyrobce_nazev), text(metadata.vyrobce_adresa), text(metadata.vyrobce_email)].filter(Boolean)
+      return {
+        title: text(item?.product_title) || text(item?.title) || "Položka",
+        code: text(item?.variant_sku) || null,
+        maker: text(metadata.vyrobce_nazev) ? maker.join(", ") : null,
+      }
+    })
+  if (!items.length) return null
+  return { manufacturer: { name: text(facts.name), address: text(facts.address), email: text(facts.email) }, items }
+}
+
 export const workshopSheetData = (source: WorkshopSheetSource): WorkshopSheet => {
   const { order } = source
   const commissions = (source.commissions ?? []).filter(Boolean)
@@ -537,6 +571,7 @@ export const workshopSheetData = (source: WorkshopSheetSource): WorkshopSheet =>
     payment: paymentRows(order, commissions, source.voucher_note),
     customer_note: customerNoteOf(order),
     admin_note: text((order?.metadata ?? {}).admin_note) || null,
+    parcel_slip: parcelSlipOf(order, source.facts),
   }
 }
 

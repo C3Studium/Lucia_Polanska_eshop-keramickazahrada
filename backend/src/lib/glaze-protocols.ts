@@ -16,7 +16,9 @@
  */
 
 const FOOD_CLAIM = /zdravotně\s+nezávadn|nezávadn[ýáéí]\w*\s+(materi|glaz)|pro\s+styk\s+s\s+potravin/i
-const FOOD_CLAIM_NEGATED = /\bnen[íi]\b[^.]*(potravin|nezávadn)|nevhodn/i
+/* Hranice slova přes \p{L}: `\b` v JS bez `u` nebere „í" jako písmeno, takže
+   „Není určeno pro styk s potravinami" se za zápor nepočítalo (29. 11. 2026). */
+const FOOD_CLAIM_NEGATED = /(?<!\p{L})nen[íi](?!\p{L})[^.]*(potravin|nezávadn)|nevhodn/iu
 
 /** Tvrdí popis výrobku, že je glazura zdravotně nezávadná? */
 export const hasFoodClaim = (description: string | null | undefined): boolean => {

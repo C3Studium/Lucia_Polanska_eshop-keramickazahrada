@@ -445,6 +445,8 @@ const ProductDetails: React.FC<ProductTemplateProps> = ({
                   <SafetyNotice
                     categoryHandles={(categories ?? []).map((category) => category.handle ?? "")}
                     description={product.description}
+                    metadata={product.metadata as Record<string, unknown> | null}
+                    variants={product.variants}
                   />
                 )}
               </div>

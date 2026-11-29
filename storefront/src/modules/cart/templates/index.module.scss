@@ -97,6 +97,22 @@
   font: 300 max(var(--text-min, 0px), calc(clamp(.875rem, calc(1.05vw * var(--ui-scale)), 1.1rem) * var(--read, 1))) / 1.5 "Sansation-Light", sans-serif;
 }
 
+/* Kam doručujeme a jak lze zaplatit (§ 11a ZOS, právní brief A5) — přes celou šířku pod
+   úvodem, tlumeně jako úvodní věta, první věta zvýrazněná. */
+.deliveryNote {
+  grid-column: 1 / -1;
+  margin: 0;
+  max-width: 72ch;
+  color: rgb(var(--cream-06-rgb) / .62);
+  font: 300 max(var(--text-min, 0px), calc(clamp(.8125rem, calc(.9vw * var(--ui-scale)), 1rem) * var(--read, 1))) / 1.5 "Sansation-Light", sans-serif;
+
+  strong {
+    color: rgb(var(--cream-06-rgb) / .9);
+    font-family: "Sansation-Regular", sans-serif;
+    font-weight: 400;
+  }
+}
+
 .grid {
   display: grid;
   /* Souhrn drží 22 % šířky. V px se strop 440 zasekl a na 2552 z něj byl útržek (17 %);

@@ -1,6 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 import { voucherNoteForOrder } from "./gift-voucher-orders"
+import { getLegalFacts } from "./merchant-settings"
 import type { EmailAttachmentRef } from "./legal/order-legal"
 import { listCommissionsOfOrder, paymentRequestsByCommission } from "./made-to-order/orders-of"
 import { LINE_QUANTITY_FIELDS } from "./order-quantity"
@@ -71,7 +72,17 @@ export const loadWorkshopSheet = async (
   }
 
   const voucherNote = await voucherNoteForOrder(container, orderId)
-  return { sheet: workshopSheetData({ order, commissions, voucher_note: voucherNote }), order }
+  // Výrobce pro průvodní list k zásilce (právní brief C4) — Právní údaje.
+  const { facts } = await getLegalFacts(container)
+  return {
+    sheet: workshopSheetData({
+      order,
+      commissions,
+      voucher_note: voucherNote,
+      facts: { name: facts["seller.name"] ?? "", address: facts["seller.address"] ?? "", email: facts["seller.email"] ?? "" },
+    }),
+    order,
+  }
 }
 
 /** PDF + název souboru, nebo null, když objednávka neexistuje. */

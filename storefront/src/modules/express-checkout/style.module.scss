@@ -382,6 +382,19 @@ $consent-pull: calc((#{$consent} - 2.75rem) / 2);
   font: 400 max(var(--text-min, 0px), calc(clamp(1.05rem, calc(1.36vw * var(--ui-scale)), 1.2rem) * var(--read, 1))) / 1 "Sansation-Regular", sans-serif;
 }
 
+/* Kam doručujeme a jak lze zaplatit — rychlý nákup košík přeskakuje, tak to stojí
+   v jeho prvním kroku (§ 11a ZOS, právní brief A5). */
+.deliveryNote {
+  margin: 0;
+  color: rgb(var(--ink-05-rgb) / .72);
+  font: 400 max(var(--text-min, 0px), calc(clamp(.8125rem, calc(.9vw * var(--ui-scale)), .95rem) * var(--read, 1))) / 1.5 "Sansation-Regular", sans-serif;
+
+  strong {
+    color: var(--ink-05);
+    font-weight: 600;
+  }
+}
+
 .optionGroups {
   display: flex;
   flex-direction: column;

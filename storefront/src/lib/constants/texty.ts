@@ -66,6 +66,10 @@ export const TEXTY_DEFAULTS = {
     "V zimě v nádobě nenechávejte zamrznout vodu — led ji může roztrhnout.",
   "bezpecnost.strepy":
     "Keramika je křehká: rozbitý kus má ostré hrany, střepy ukliďte opatrně a mimo dosah dětí.",
+  "bezpecnost.elektro":
+    "Tlačítko je jen spínač pro zvonkový obvod s bezpečným malým napětím (zvonkový transformátor, nejvýše 48 V DC), ne síťové napětí 230 V.",
+  "bezpecnost.zpetny_odber":
+    "Elektrozařízení nepatří do směsného odpadu — vysloužilý kus odevzdejte na sběrném místě nebo nám ho vraťte.",
 
   "kosik.cena_po_domluve":
     "Výrobky s cenou po domluvě nejsou v částkách výš — cenu vám pošlu e-mailem a zaplatíte ji potom.",
@@ -99,6 +103,12 @@ export const TEXTY_DEFAULTS = {
     "Potvrzení jsme poslali na {{email}}. Jakmile se něco pohne, ozveme se vám znovu.",
   "objednavka.poskozeny_obal":
     "Poškozený obal je škoda dopravce: nahlaste prosím zásilku na kterékoli poště, nejlépe do dvou pracovních dnů od převzetí — náhradu Česká pošta vyplácí adresátovi, tedy vám. Vezměte s sebou zásilku i s obalem a výplní, nebo aspoň fotky obalu a zboží. Napište prosím i nám; pokud vám na poště reklamaci nepřijmou, vyřídíme ji my — vaše práva u nás na dopravci nezávisí.",
+  "kosik.doruceni_cz": "Doručujeme pouze na adresy v České republice.",
+  "kosik.platby_cz":
+    "Zaplatit můžete kartou, Apple Pay nebo Google Pay, online převodem přes banku, na dobírku (Česká pošta na adresu) nebo v hotovosti při osobním odběru.",
+  "kosik.doruceni_sk": "V této části obchodu doručujeme na adresy na Slovensku.",
+  "kosik.platby_sk":
+    "Zaplatit můžete v eurech kartou, Apple Pay nebo Google Pay nebo online převodem přes banku. Dobírku na Slovensko nenabízíme.",
   "kosik.prazdny":
     "Zatím je prázdný. Podívejte se, co je v ateliéru — třeba vás něco chytne.",
   "kosik.prihlaseni":

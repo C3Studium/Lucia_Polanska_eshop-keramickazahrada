@@ -31,3 +31,43 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* Zpětný odběr elektrozařízení — symbol přeškrtnuté popelnice vedle věty (právní brief C6). */
+.takeBack {
+  display: flex;
+  gap: .6rem;
+  align-items: flex-start;
+  margin: .6rem 0 0;
+  padding-top: .6rem;
+  border-top: 1px solid rgb(var(--cream-06-rgb) / .12);
+}
+
+.bin {
+  flex: 0 0 auto;
+  width: 1.35rem;
+  height: 1.6rem;
+  color: var(--cream-06);
+}
+
+/* Výrobce a kód výrobku (GPSR čl. 19, právní brief C2) — tišší než bezpečnostní blok. */
+.maker {
+  margin: clamp(.6rem, 1.1vh, .9rem) 0 0;
+  padding: 0 clamp(1rem, 1.35vw, 1.25rem);
+  color: var(--clay-37);
+  font: 400 clamp(.8125rem, calc(.95vw * var(--ui-scale)), .9rem)/1.5 "Sansation-Regular", sans-serif;
+}
+
+.makerLine {
+  margin: 0;
+
+  strong {
+    color: var(--cream-06);
+    font-weight: 400;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}

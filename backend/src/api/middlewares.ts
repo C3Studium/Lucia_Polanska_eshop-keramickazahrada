@@ -49,6 +49,11 @@ import { requireShipGate } from "../lib/require-ship-gate";
 import { rejectPriceOnRequestLine } from "../lib/price-on-request";
 import { requireZeroAmountForSystemProvider } from "../lib/zero-payment-guard";
 import { requireShippableCart } from "../lib/require-shippable-cart";
+import {
+  hideSwitchedOffRegions,
+  refuseSwitchedOffRegionCart,
+  requireDeliveryCountry,
+} from "../lib/delivery-countries";
 import { requireStockableCart } from "../lib/require-stockable-cart";
 import { throttleResetPassword } from "../lib/reset-password-throttle";
 import { overitEmailPoObnoveMiddleware } from "../lib/reset-overi-email";
@@ -328,7 +333,33 @@ export default defineMiddlewares({
       /* Srovnání košíku i těsně před dokončením (19. 11. 2026): úprava košíku
          (souhlasy, adresa) vrátí dopravě název volby — doprava do zahraničí
          musí do objednávky odejít s názvem vybrané služby ČP. */
-      middlewares: [syncPackagingOnCartRead(), requireStockableCart()],
+      middlewares: [requireDeliveryCountry("cart"), syncPackagingOnCartRead(), requireStockableCart()],
+    },
+    /*
+     * Doručujeme jen do zemí zapnutých regionů (právní brief A2/A3, 29. 11. 2026).
+     * Vypnutý region (metadata `sales_disabled`) se v obchodě nenabízí a košík do
+     * něj nejde založit ani přepnout. Doručovací země se hlídá před platbou i při
+     * dokončení — fakturační adresa ne. Viz `lib/delivery-countries.ts`.
+     */
+    {
+      matcher: "/store/regions",
+      methods: ["GET"],
+      middlewares: [hideSwitchedOffRegions()],
+    },
+    {
+      matcher: "/store/regions/:id",
+      methods: ["GET"],
+      middlewares: [hideSwitchedOffRegions()],
+    },
+    {
+      matcher: "/store/carts",
+      methods: ["POST"],
+      middlewares: [refuseSwitchedOffRegionCart()],
+    },
+    {
+      matcher: "/store/carts/:id",
+      methods: ["POST"],
+      middlewares: [refuseSwitchedOffRegionCart()],
     },
     /*
      * Doběrečné. Výběr platby je jediné hrdlo, kterým si KAŽDÁ pokladna
@@ -345,6 +376,8 @@ export default defineMiddlewares({
       // na košíku, kde sedí obojí.
       // Systémová platba (bez peněz) jen u objednávky za 0 Kč — až po srovnání částky.
       middlewares: [
+        // Doručovací země dřív než cokoli jiného — po zaplacení už je pozdě.
+        requireDeliveryCountry("payment_collection"),
         syncPackagingOnPaymentSession(),
         applyDobirkaFeeOnPaymentSession(),
         requireZeroAmountForSystemProvider(),
