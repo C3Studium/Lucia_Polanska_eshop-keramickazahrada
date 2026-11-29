@@ -13,6 +13,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { EmptyState } from "../../../components/empty-state";
 import { SubTabs, WorkTabs } from "../../../components/work-tabs";
@@ -20,7 +21,7 @@ import { formatDate } from "../../../lib/format";
 import { sdk } from "../../../lib/sdk";
 import { adminQueryClient } from "../../../lib/query-client"
 import { ceskaChyba } from "../../../lib/ceska-chyba";
-import { toastWithUndo } from "../../../lib/undo";
+import { REVIEW_HIDE_REASONS } from "../../../../lib/review-hide-reasons";
 
 /**
  * Recenze, now a tab of Přehled rather than its own sidebar section.
@@ -134,13 +135,21 @@ const actionsFor = (
   }
 };
 
+/** Nepovolení, skrytí i archivace pošlou autorovi důvod (DSA čl. 17, právní brief G3). */
+const HIDING: ReadonlySet<ReviewStatus> = new Set(["zamítnuto", "archivováno"]);
+
 const RowActions = ({ review }: { review: Review }) => {
   const queryClient = useQueryClient();
+  /* Skrytí se ptá na důvod přímo v řádku (ne v okně) — autor ho dostane e-mailem,
+     a e-mail se vzít zpátky nedá, proto tu už není „Vrátit" po skrytí. */
+  const [hiding, setHiding] = useState<ReviewStatus | null>(null);
+  const [reason, setReason] = useState<string>(REVIEW_HIDE_REASONS[0]);
+  const [ownReason, setOwnReason] = useState("");
 
-  const setStatus = (status: ReviewStatus) =>
+  const setStatus = (status: ReviewStatus, why?: string) =>
     sdk.client.fetch("/admin/reviews/status", {
       method: "POST",
-      body: { ids: [review.id], status },
+      body: { ids: [review.id], status, ...(why ? { reason: why } : {}) },
     });
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: ["reviews"] });
@@ -148,23 +157,12 @@ const RowActions = ({ review }: { review: Review }) => {
   };
 
   const move = useMutation({
-    /* `from` jede s voláním: po přesunu řádek zmizí z tabulky a vrácení
-       potřebuje stav, ze kterého recenze odešla. */
-    mutationFn: ({ to }: { to: ReviewStatus; from: ReviewStatus }) => setStatus(to),
-    onSuccess: async (_, { to, from }) => {
+    mutationFn: ({ to, why }: { to: ReviewStatus; from: ReviewStatus; why?: string }) => setStatus(to, why),
+    onSuccess: async (_, { to, why }) => {
       await refresh();
-      /* Skrytí recenze se neptá — je vratné a zákazníkovi nic nepřijde, tak
-         se rovnou udělá a nabídne vrácení (pravidlo v confirm-dialog.tsx). */
-      if (to === "zamítnuto") {
-        toastWithUndo(
-          "Recenze se v e-shopu nezobrazí.",
-          "Skrytí recenze",
-          async () => {
-            await setStatus(from);
-            await refresh();
-          },
-          "Najdete ji v záložce Nepovolené."
-        );
+      setHiding(null);
+      if (HIDING.has(to) && why) {
+        toast.success("Hotovo — autor dostal e-mail s důvodem.");
         return;
       }
       toast.success("Hotovo");
@@ -175,6 +173,54 @@ const RowActions = ({ review }: { review: Review }) => {
       ),
   });
 
+  const why = reason === "__vlastni__" ? ownReason.trim() : reason;
+
+  if (hiding) {
+    return (
+      <div className="flex flex-col gap-2 lg:items-end" data-testid="review-hide-reason">
+        <Text size="small" className="text-ui-fg-subtle">
+          Důvod pro autora recenze (přijde mu e-mailem):
+        </Text>
+        <select
+          className="rounded-md border border-ui-border-base bg-ui-bg-field px-2 py-1.5 text-sm"
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+        >
+          {REVIEW_HIDE_REASONS.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+          <option value="__vlastni__">Vlastní důvod…</option>
+        </select>
+        {reason === "__vlastni__" && (
+          <textarea
+            className="w-full rounded-md border border-ui-border-base bg-ui-bg-field px-2 py-1.5 text-sm lg:w-80"
+            rows={2}
+            maxLength={500}
+            value={ownReason}
+            onChange={(event) => setOwnReason(event.target.value)}
+            placeholder="Napište důvod jednou dvěma větami"
+          />
+        )}
+        <div className="flex gap-2">
+          <Button size="small" variant="secondary" onClick={() => setHiding(null)}>
+            Zrušit
+          </Button>
+          <Button
+            size="small"
+            variant="primary"
+            isLoading={move.isPending}
+            disabled={!why}
+            onClick={() => move.mutate({ to: hiding, from: review.status, why })}
+          >
+            {hiding === "archivováno" ? "Archivovat a poslat důvod" : "Skrýt a poslat důvod"}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-wrap items-center gap-2 lg:justify-end">
       {actionsFor(review.status).map((action) => (
@@ -183,7 +229,12 @@ const RowActions = ({ review }: { review: Review }) => {
           size="small"
           variant={action.variant}
           isLoading={move.isPending}
-          onClick={() => move.mutate({ to: action.to, from: review.status })}
+          onClick={() =>
+            /* Archivace už nepovolené recenze nic nového neskrývá — důvod autor dostal. */
+            HIDING.has(action.to) && !(action.to === "archivováno" && review.status === "zamítnuto")
+              ? setHiding(action.to)
+              : move.mutate({ to: action.to, from: review.status })
+          }
         >
           {action.label}
         </Button>

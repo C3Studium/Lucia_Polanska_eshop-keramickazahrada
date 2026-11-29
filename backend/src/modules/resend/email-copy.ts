@@ -20,6 +20,7 @@ import { COPY as COPY_COMMISSION_PRICE_AGREED } from "./emails/commission-price-
 import { COPY as COPY_CONTACT_RECEIVED } from "./emails/contact-received"
 import { COPY as COPY_WITHDRAWAL_RECEIVED } from "./emails/withdrawal-received"
 import { COPY as COPY_ACCOUNT_INACTIVE } from "./emails/account-inactive"
+import { COPY as COPY_REVIEW_HIDDEN } from "./emails/review-hidden"
 import { COPY as COPY_CONTRACT_RESENT } from "./emails/contract-resent"
 import { COPY as COPY_EMAIL_VERIFICATION } from "./emails/email-verification"
 import { COPY as COPY_GIFT_VOUCHER } from "./emails/gift-voucher"
@@ -70,6 +71,7 @@ export const EMAIL_COPY: Record<string, Localized<Record<string, unknown>>> = {
   "contact-received": COPY_CONTACT_RECEIVED as unknown as Localized<Record<string, unknown>>,
   "withdrawal-received": COPY_WITHDRAWAL_RECEIVED as unknown as Localized<Record<string, unknown>>,
   "account-inactive": COPY_ACCOUNT_INACTIVE as unknown as Localized<Record<string, unknown>>,
+  "review-hidden": COPY_REVIEW_HIDDEN as unknown as Localized<Record<string, unknown>>,
   "contract-resent": COPY_CONTRACT_RESENT as unknown as Localized<Record<string, unknown>>,
   "email-verification": COPY_EMAIL_VERIFICATION as unknown as Localized<Record<string, unknown>>,
   "gift-voucher": COPY_GIFT_VOUCHER as unknown as Localized<Record<string, unknown>>,

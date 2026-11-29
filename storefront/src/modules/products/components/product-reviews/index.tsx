@@ -7,6 +7,7 @@ import { StoreProductReview } from "../../../../types/global"
 import { useState, useEffect } from "react"
 import ProductReviewsForm from "./form"
 import { REVIEW_POLICY_TEXT } from "./copy"
+import ReportReview from "./report"
 import styles from "./style.module.scss"
 
 /** Recenze z backendu nesou i `verified_purchase` (server ho počítá podle
@@ -280,6 +281,8 @@ export default function ProductReviews({
           </span>
           <i />
         </div>
+        {/* Nahlásit recenzi (DSA čl. 16, právní brief G1). */}
+        {review?.id ? <ReportReview reviewId={review.id} /> : null}
       </motion.article>
     )
   }

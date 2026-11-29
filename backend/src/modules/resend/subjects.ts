@@ -236,6 +236,12 @@ export const LOCALIZED_SUBJECTS: Record<string, Record<Exclude<EmailLocale, "cs"
     de: "Vertragsbestätigung zu Ihrer Bestellung",
     en: "Contract confirmation for your order",
   },
+  "review-hidden": {
+    sk: "Vaša recenzia v e-shope nie je — dôvod",
+    pl: "Państwa opinia nie jest widoczna — powód",
+    de: "Ihre Bewertung ist nicht sichtbar — Grund",
+    en: "Your review is not shown — the reason",
+  },
   "account-inactive": {
     sk: "Váš účet tri roky nikto nepoužil — zrušíme ho",
     pl: "Państwa konto nie było używane od trzech lat — usuniemy je",

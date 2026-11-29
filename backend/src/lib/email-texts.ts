@@ -104,6 +104,7 @@ const KATEGORIE: Record<string, string> = {
   "password-reset": "ucet",
   "account-deleted": "ucet",
   "account-inactive": "ucet",
+  "review-hidden": "ucet",
   "contact-received": "ucet",
   "newsletter-signup": "novinky",
   "newsletter-unsubscribe": "novinky",
