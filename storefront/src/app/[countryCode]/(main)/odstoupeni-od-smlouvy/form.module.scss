@@ -1,0 +1,122 @@
+@use "../../../../styles/system/_shortcuts.scss" as *;
+
+/* Veřejný formulář odstoupení (právní brief D1) — tentýž rámeček a pilulka jako
+   „Protokol ke stažení" (reklamacni-protokol/download.module.scss), uvnitř kapitoly
+   právního dokumentu, takže písmo a odstavce dědí z `.chapterBody`. */
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.5625rem, 1.35vh, 0.8125rem);
+  margin-top: clamp(1.125rem, 3.4vh, 2.25rem);
+  padding: clamp(0.875rem, 2.6vh, 1.75rem) clamp(0.875rem, 1.9vw, 1.75rem);
+  border: 1px solid rgb(var(--ink-05-rgb) / .24);
+  border-radius: 0.875rem;
+  background: rgb(var(--white-rgb) / .44);
+
+  p {
+    margin: 0;
+    color: var(--ink-05);
+  }
+
+  @include v(xs) {
+    padding: clamp(1.125rem, 2.9vw, 1.75rem);
+  }
+}
+
+.box p.eyebrow {
+  color: var(--olive-05);
+  font-size: clamp(0.75rem, calc(1vw * var(--ui-scale)), 0.875rem);
+  line-height: 1.35;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  color: var(--ink-05);
+  font-size: 0.9375rem;
+
+  input,
+  textarea {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid rgb(var(--ink-05-rgb) / .35);
+    border-radius: 0.625rem;
+    background: rgb(var(--white-rgb) / .7);
+    color: var(--ink-05);
+    /* 16px — iPhone při psaní nepřibližuje. */
+    font: inherit;
+    font-size: max(1rem, 16px);
+  }
+
+  textarea {
+    resize: vertical;
+  }
+}
+
+.trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.box p.error {
+  color: var(--clay-27, #8a3b2b);
+}
+
+.button {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: space-between;
+  align-self: flex-start;
+  max-width: 100%;
+  gap: 1rem;
+  padding: clamp(0.5rem, 1.1vh, 0.75rem) clamp(1.25rem, 1.75vw, 1.6rem);
+  border: 1px solid var(--ink-05);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-05);
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+  transition:
+    background-color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+
+  @include v(xs) {
+    align-self: stretch;
+  }
+
+  @include v(md) {
+    align-self: flex-start;
+  }
+}
+
+@include fine-pointer {
+  .button:hover:not(:disabled) {
+    background: var(--ink-05);
+    color: var(--cream-06);
+  }
+}
+
+.button:focus-visible {
+  background: var(--ink-05);
+  color: var(--cream-06);
+}
+
+@media print {
+  .box {
+    display: none;
+  }
+}

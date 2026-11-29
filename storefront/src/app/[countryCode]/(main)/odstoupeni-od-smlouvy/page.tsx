@@ -2,6 +2,8 @@ import type { Metadata } from "next"
 
 import LegalPage, { legalMetadata } from "@modules/legal/LegalPage"
 
+import PublicWithdrawalForm from "./form"
+
 /*
  * Odstoupení od smlouvy — doslovné poučení a formulář podle NV 29/2023 Sb.
  * (ve znění NV 66/2026 Sb.) plus návod k online odstoupení. Znění ze sloučeného
@@ -22,6 +24,8 @@ export default async function Page(props: { params: Promise<{ countryCode: strin
       slug="odstoupeni-od-smlouvy"
       countryCode={countryCode}
       presentation={{ code: "FORM · 03", eyebrow: "Vrácení zboží", accent: "Krok za krokem." }}
+      /* Odstoupení i bez účtu a bez odkazu z e-mailu (§ 1830a, právní brief D1). */
+      supplements={{ online: <PublicWithdrawalForm /> }}
     />
   )
 }
