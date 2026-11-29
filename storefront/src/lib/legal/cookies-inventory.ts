@@ -85,7 +85,7 @@ export const COOKIE_INVENTORY: CookieEntry[] = [
     storage: "cookie",
     category: "necessary",
     purpose:
-      "Ukládá, jaké cookies jste povolili nebo odmítli, a kdy jste se rozhodli.",
+      "Ukládá, jaké cookies jste povolili nebo odmítli, kdy jste se rozhodli, a náhodné označení volby, podle kterého jde volbu doložit.",
     provider: "Keramická zahrada",
     duration: "6 měsíců",
   },
@@ -180,7 +180,7 @@ export const COOKIE_INVENTORY: CookieEntry[] = [
 
   // ── Marketingové a obsah třetích stran ───────────────────────────────────
   {
-    name: "cookies Google (NID, AEC, SOCS a další na google.com)",
+    name: "cookies Google na google.com (například NID, AEC, SOCS)",
     storage: "cookie",
     category: "marketing",
     purpose:
@@ -189,7 +189,7 @@ export const COOKIE_INVENTORY: CookieEntry[] = [
     duration: "určuje Google (obvykle 6 až 13 měsíců)",
     thirdParty: true,
     note:
-      "Mapa se načte až po kliknutí na „Zobrazit mapu“, nebo rovnou, pokud jste povolili marketingové cookies. Do té doby se z Googlu nestahuje nic.",
+      "Mapa se načte až po kliknutí na „Zobrazit mapu“, nebo rovnou, pokud jste povolili marketingové cookies. Do té doby se z Googlu nestahuje nic. Které cookies přesně mapa uloží, určuje Google; úplný seznam je na policies.google.com/technologies/cookies.",
   },
 
   // ── Jen pro majitelku a redakci ──────────────────────────────────────────
