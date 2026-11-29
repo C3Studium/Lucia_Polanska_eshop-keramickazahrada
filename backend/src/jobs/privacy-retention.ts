@@ -6,10 +6,15 @@ import { customerLocaleOf } from "../lib/customer-locale"
 import { formatEmailDate } from "../lib/email-locale"
 import {
   ACCOUNT_NOTICE_DAYS,
+  CONSENT_RECORD_RETENTION_DAYS,
+  HIDDEN_REVIEW_RETENTION_DAYS,
   inactiveAccountPlan,
   INQUIRY_KEY_PREFIX,
   inquiryDigestsToPurge,
   LOG_RETENTION_DAYS,
+  RESTOCK_RETENTION_DAYS,
+  STATEMENT_KEY_PREFIXES,
+  STATEMENT_RETENTION_DAYS,
 } from "../lib/privacy-retention"
 import { sUlohou } from "../lib/provozni-hlidka/uloha"
 import { storefrontBase } from "../lib/storefront-url"
@@ -18,7 +23,7 @@ import { storefrontBase } from "../lib/storefront-url"
  * Mazání podle lhůt ze Zásad ochrany osobních údajů (právní brief F2,
  * 29. 11. 2026) — plán a lhůty v `lib/privacy-retention.ts`.
  *
- * 1. Provozní deník (`activity_event`) starší než 7 dní.
+ * 1. Provozní deník (`activity_event`) starší než 30 dní.
  * 2. Poptávky zakázek starší než rok, ze kterých nevznikla objednávka — položka
  *    zvonku i e-maily k ní (majitelce i potvrzení zákazníkovi) v tabulce notifikací.
  * 3. Nepoužívané účty: po 3 letech upozornění e-mailem, po dalších 30 dnech
@@ -31,7 +36,8 @@ async function privacyRetention(container: MedusaContainer) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   const knex = container.resolve(ContainerRegistrationKeys.PG_CONNECTION) as any
   const now = new Date()
-  const result = { logs: 0, inquiries: 0, notified: 0, removed: 0, cleared: 0 }
+  const result = { logs: 0, inquiries: 0, notified: 0, removed: 0, cleared: 0, restock: 0, reviews: 0, consents: 0, statements: 0 }
+  const before = (days: number) => new Date(now.getTime() - days * DAY)
 
   // 1 — provozní deník
   result.logs = Number(
@@ -48,6 +54,27 @@ async function privacyRetention(container: MedusaContainer) {
       await knex("notification")
         .where("idempotency_key", "like", `${INQUIRY_KEY_PREFIX}${digest}%`)
         .orWhere("idempotency_key", "like", `commission-inquiry:${digest}%`)
+        .delete()
+    )
+  }
+
+  // 2b — hlídání dostupnosti nejdéle rok (po odeslání upozornění se maže samo)
+  result.restock = Number(await knex("restock_subscription").where("created_at", "<", before(RESTOCK_RETENTION_DAYS)).delete())
+  // 2c — nepovolené / skryté recenze rok od skrytí
+  result.reviews = Number(
+    await knex("review")
+      .whereIn("status", ["zamítnuto", "archivováno"])
+      .andWhere("updated_at", "<", before(HIDDEN_REVIEW_RETENTION_DAYS))
+      .delete()
+  )
+  // 2d — záznamy o volbě v liště cookies 3 roky
+  result.consents = Number(await knex("consent_record").where("decided_at", "<", before(CONSENT_RECORD_RETENTION_DAYS)).delete())
+  // 2e — nespárovaná oznámení o odstoupení a nahlášení recenzí 3 roky
+  for (const prefix of STATEMENT_KEY_PREFIXES) {
+    result.statements += Number(
+      await knex("notification")
+        .where("idempotency_key", "like", `${prefix}%`)
+        .andWhere("created_at", "<", before(STATEMENT_RETENTION_DAYS))
         .delete()
     )
   }
@@ -111,7 +138,7 @@ async function privacyRetention(container: MedusaContainer) {
   }
 
   logger.info(
-    `[lhůty] deník −${result.logs}, poptávky −${result.inquiries}, účty: upozorněno ${result.notified}, zrušeno ${result.removed}, vráceno ${result.cleared}`
+    `[lhůty] deník −${result.logs}, poptávky −${result.inquiries}, hlídání −${result.restock}, recenze −${result.reviews}, souhlasy −${result.consents}, oznámení −${result.statements}, účty: upozorněno ${result.notified}, zrušeno ${result.removed}, vráceno ${result.cleared}`
   )
   return result
 }

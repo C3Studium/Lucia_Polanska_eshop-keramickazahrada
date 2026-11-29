@@ -2,10 +2,16 @@
  * Mazání podle lhůt ze Zásad ochrany osobních údajů (právní brief F2, 29. 11. 2026).
  * „Lhůta v textu bez mazání v kódu je porušení vlastních zásad." Zásady říkají:
  *
- * - technické záznamy o přístupu (logy) **7 dní** — u nás provozní deník
- *   `activity_event` (ukládá cesty a těla požadavků);
+ * - provozní deník `activity_event` (cesty a přečištěná těla požadavků) **30 dní**
+ *   (Matěj 29. 11.: ponechat 30 dní a uvést je v zásadách);
  * - poptávky zakázek **1 rok** od poslední zprávy, nevznikne-li zakázka;
- * - účet nepoužívaný **3 roky** můžeme **po upozornění** zrušit.
+ * - účet nepoužívaný **3 roky** můžeme **po upozornění** zrušit;
+ * - hlídání dostupnosti do odeslání upozornění, nejdéle **1 rok**;
+ * - nepovolená / skrytá recenze **1 rok** od skrytí;
+ * - záznamy o volbě v liště cookies **3 roky**;
+ * - oznámení o odstoupení, která nešla spárovat, a nahlášení recenzí **3 roky**
+ *   (promlčecí lhůta spotřebitelských nároků).
+ * (Lhůty schválil Matěj 29. 11., zapsané v novém znění zásad.)
  *
  * Plán je tady (čisté funkce, testy `__tests__/privacy-retention.unit.spec.ts`),
  * zápis dělá job `jobs/privacy-retention.ts`.
@@ -13,7 +19,18 @@
 
 const DAY = 24 * 60 * 60 * 1000
 
-export const LOG_RETENTION_DAYS = 7
+export const LOG_RETENTION_DAYS = 30
+export const RESTOCK_RETENTION_DAYS = 365
+export const HIDDEN_REVIEW_RETENTION_DAYS = 365
+export const CONSENT_RECORD_RETENTION_DAYS = 3 * 365
+export const STATEMENT_RETENTION_DAYS = 3 * 365
+/** Notifikace s oznámeními a nahlášeními (zvonek, e-mail majitelce, potvrzení odesílateli). */
+export const STATEMENT_KEY_PREFIXES = [
+  "mn:withdrawal-manual:",
+  "withdrawal-received:",
+  "mn:review-report:",
+  "review-report-received:",
+] as const
 export const INQUIRY_RETENTION_DAYS = 365
 export const ACCOUNT_INACTIVE_DAYS = 3 * 365
 /** Kolik dní po upozornění se nepoužívaný účet zruší (zásady lhůtu neuvádějí — rozhodnutí 29. 11.). */
