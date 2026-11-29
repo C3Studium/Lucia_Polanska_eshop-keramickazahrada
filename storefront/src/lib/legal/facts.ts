@@ -60,8 +60,9 @@ export const FACTS = {
   /** Ověřeno 16. 10. 2026 (Railway region europe-west4, R2 endpoint .eu, Supabase eu-central-1). */
   "privacy.hosting":
     "Railway Corporation, San Francisco, USA — aplikace obchodu a databáze běží v jejím datovém centru v Amsterdamu (Nizozemsko); Cloudflare, Inc., San Francisco, USA — soubory ukládá v úložišti R2 omezeném na Evropskou unii; Supabase Pte. Ltd., Singapur — obsah webu ukládá v datovém centru ve Frankfurtu nad Mohanem (Německo)",
-  /** Ahrefs Web Analytics — kde zpracovává data a o co se předání mimo EU opírá (DPA Ahrefs). */
-  "privacy.analyticsTransfer": null,
+  /** Ahrefs Web Analytics: sídlo dat podle seznamu dílčích zpracovatelů (19. 10. 2026), doložky podle DPA (15. 9. 2025, příloha A = modul 2; platí po podpisu Annex I). */
+  "privacy.analyticsTransfer":
+    "data ukládá u Amazon Web Services v USA a v Singapuru; předání se opírá o standardní smluvní doložky Evropské komise, které jsou přílohou smlouvy o zpracování osobních údajů s Ahrefs",
   /** Odhad nákladů na vrácení zboží poštou (§ 1820 odst. 1 písm. i) OZ). */
   // Odpovědi Lucie z 20. 10. 2026; odhad nákladů na vrácení potvrdil Matěj 24. 10.
   "withdrawal.returnCostEstimate":

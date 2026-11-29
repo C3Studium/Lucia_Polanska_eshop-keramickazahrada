@@ -12,6 +12,7 @@ import {
   getCartId,
   removeCartId,
   setCartId,
+  setRegionChoice,
 } from "./cookies"
 import { retrieveCustomer } from "./customer"
 import { getRegion } from "./regions"
@@ -1758,6 +1759,9 @@ export async function updateRegion(countryCode: string, currentPath: string) {
 
   const productsCacheTag = await getCacheTag("products")
   if (productsCacheTag) revalidateTag(productsCacheTag)
+
+  // Zákazník si zemi vybral sám → příště ho adresa bez země pošle rovnou sem (lib/util/region-choice).
+  await setRegionChoice(countryCode)
 
   redirect(`/${countryCode}${currentPath}`)
 }

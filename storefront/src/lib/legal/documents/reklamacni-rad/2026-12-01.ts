@@ -1,7 +1,7 @@
 import type { LegalDocumentVersion } from "../../types"
 
 /**
- * Reklamační řád platný od 3. 11. 2026 — samostatný dokument s pravidly
+ * Reklamační řád platný od 1. 12. 2026 — samostatný dokument s pravidly
  * (LEGAL_AUDIT.md §4, §6 „Patička: Reklamační řád"). Praktický návod
  * a formulář je Reklamační protokol; obchodní podmínky čl. XII jsou shrnutí.
  *
@@ -212,7 +212,7 @@ const reklamacniRad: LegalDocumentVersion = {
       blocks: [
         {
           type: "p",
-          text: "Tento reklamační řád je účinný od 3. 11. 2026. Reklamace se řídí zněním platným v den uzavření smlouvy, nestanoví-li zákon jinak.",
+          text: "Tento reklamační řád je účinný od 1. 12. 2026. Reklamace se řídí zněním platným v den uzavření smlouvy, nestanoví-li zákon jinak.",
         },
       ],
     },

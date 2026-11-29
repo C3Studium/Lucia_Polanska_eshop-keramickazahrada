@@ -1,7 +1,7 @@
 import type { LegalDocumentVersion } from "../../types"
 
 /**
- * Odstoupení od smlouvy platné od 3. 11. 2026.
+ * Odstoupení od smlouvy platné od 1. 12. 2026.
  *
  * Kapitoly `pouceni` a `formular` jsou DOSLOVNÉ znění přílohy nařízení vlády
  * č. 29/2023 Sb. ve znění NV č. 66/2026 Sb., vyplněné podle oddílu

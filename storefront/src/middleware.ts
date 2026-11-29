@@ -2,6 +2,7 @@ import { HttpTypes } from "@medusajs/types"
 import { NextRequest, NextResponse } from "next/server"
 import { studioPreviewNeedsResolve, studioPreviewPageFor } from "@lib/studio-preview/pages"
 import { legacyRedirect } from "@lib/seo/legacy-wordpress"
+import { decideCountry, REGION_CHOICE_COOKIE } from "@lib/util/region-choice"
 
 // Prefer server-side URL, then public; normalize trailing slash
 const RAW_BACKEND_URL =
@@ -70,6 +71,9 @@ async function getRegionMap(cacheId: string) {
       )
     }
 
+    // Vypnutý region musí z mapy zmizet i bez restartu (právní brief A2).
+    regionMapCache.regionMap.clear()
+
     // Create a map of country codes to regions. A country without an iso code
     // must not create a "" key — a blank countryCode downstream turned the
     // fallback response into a redirect to the very same URL.
@@ -85,43 +89,6 @@ async function getRegionMap(cacheId: string) {
   }
 
   return regionMapCache.regionMap
-}
-
-/**
- * Fetches regions from Medusa and sets the region cookie.
- * @param request
- * @param response
- */
-async function getCountryCode(
-  request: NextRequest,
-  regionMap: Map<string, HttpTypes.StoreRegion | number>
-) {
-  try {
-    let countryCode
-
-    const urlCountryCode = request.nextUrl.pathname.split("/")[1]?.toLowerCase()
-
-    /* Žádné přesměrování podle země z IP adresy (právní brief A4, 29. 11. 2026):
-       nařízení o geoblokování (EU) 2018/302 čl. 3 zakazuje bez souhlasu poslat
-       zákazníka na jinou verzi obchodu, než kterou otevřel. Kdo přijde bez země
-       v adrese, dostane výchozí obchod; zemi si přepne sám v liště. Dřív tu byla
-       hlavička `x-vercel-ip-country` (na Railway ji nikdo neposílá). */
-    if (urlCountryCode && regionMap.has(urlCountryCode)) {
-      countryCode = urlCountryCode
-    } else if (regionMap.has(DEFAULT_REGION)) {
-      countryCode = DEFAULT_REGION
-    } else if (regionMap.keys().next().value) {
-      countryCode = regionMap.keys().next().value
-    }
-
-    return countryCode
-  } catch (error) {
-    if (process.env.NODE_ENV === "development") {
-      console.error(
-        "Middleware.ts: Error getting the country code. Did you set up regions in your Medusa Admin and define a MEDUSA_BACKEND_URL environment variable? Note that the variable is no longer named NEXT_PUBLIC_MEDUSA_BACKEND_URL."
-      )
-    }
-  }
 }
 
 /**
@@ -239,7 +206,15 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next()
   }
 
-  const countryCode = regionMap && (await getCountryCode(request, regionMap))
+  /* Žádné přesměrování podle IP (právní brief A4) — jen adresa, potom země,
+     kterou si zákazník sám vybral v přepínači, potom výchozí obchod. */
+  const decision = decideCountry({
+    pathname: request.nextUrl.pathname,
+    enabled: new Set(regionMap.keys()),
+    chosen: request.cookies.get(REGION_CHOICE_COOKIE)?.value,
+    fallback: DEFAULT_REGION,
+  })
+  const countryCode = decision.country
 
   // Without a resolvable country there is nothing to redirect TO — pass the
   // request through instead of bouncing it back at its own URL.
@@ -248,8 +223,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // Exact segment match — `includes` let „/czech-pottery" pass as „cz".
-  const urlHasCountryCode =
-    request.nextUrl.pathname.split("/")[1]?.toLowerCase() === countryCode
+  const urlHasCountryCode = decision.inUrl
 
   /*
    * Signed-out visitors are sent back to /account, which is where the login form lives.
@@ -303,8 +277,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next()
   }
 
-  const redirectPath =
-    request.nextUrl.pathname === "/" ? "" : request.nextUrl.pathname
+  const redirectPath = decision.rest
 
   const queryString = request.nextUrl.search ? request.nextUrl.search : ""
 

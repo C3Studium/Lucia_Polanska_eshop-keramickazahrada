@@ -110,8 +110,9 @@ export const LEGAL_FACT_DEFAULTS: Readonly<LegalFactValues> = Object.freeze({
   // Ověřeno 16. 10. 2026 — viz storefront/src/lib/legal/facts.ts.
   "privacy.hosting":
     "Railway Corporation, San Francisco, USA — aplikace obchodu a databáze běží v jejím datovém centru v Amsterdamu (Nizozemsko); Cloudflare, Inc., San Francisco, USA — soubory ukládá v úložišti R2 omezeném na Evropskou unii; Supabase Pte. Ltd., Singapur — obsah webu ukládá v datovém centru ve Frankfurtu nad Mohanem (Německo)",
-  // Ahrefs Web Analytics (od 27. 11. 2026): kde data zpracovává a o co se předání opírá — ověřit v DPA Ahrefs.
-  "privacy.analyticsTransfer": null,
+  // Ahrefs Web Analytics: sídlo dat podle seznamu dílčích zpracovatelů (19. 10. 2026), doložky podle DPA (15. 9. 2025, příloha A = modul 2; platí po podpisu Annex I).
+  "privacy.analyticsTransfer":
+    "data ukládá u Amazon Web Services v USA a v Singapuru; předání se opírá o standardní smluvní doložky Evropské komise, které jsou přílohou smlouvy o zpracování osobních údajů s Ahrefs",
   // Odpovědi Lucie z 20. 10. 2026; odhad nákladů na vrácení potvrdil Matěj 24. 10.
   "withdrawal.returnCostEstimate":
     "150 až 250 Kč za křehký balík Českou poštou",

@@ -1,7 +1,7 @@
 import type { LegalDocumentVersion } from "../../types"
 
 /**
- * Zásady ochrany osobních údajů platné od 3. 11. 2026.
+ * Zásady ochrany osobních údajů platné od 1. 12. 2026.
  *
  * Tabulka účelů vychází z LEGAL_AUDIT.md §8, doplněná o poptávky zakázek
  * (formulář na stránce Výroba, workstream G), fotografie k reklamacím a
@@ -17,7 +17,7 @@ import type { LegalDocumentVersion } from "../../types"
  */
 /*
  * Znění od 1. 12. 2026 (právní brief 29. 11. 2026, F1/F3): kontakt info@ všude (schránka
- * Websupport — Gmail už mezi příjemci není), Ahrefs Web Analytics, provozní deník 30 dní,
+ * Seznam Email Profi podle MX domény, ověřeno 29. 11. 2026), Ahrefs Web Analytics, provozní deník 30 dní,
  * záznamy o volbě cookies, veřejné odstoupení a nahlášení recenzí, lhůty schválené Matějem.
  */
 const ochranaOsobnichUdaju: LegalDocumentVersion = {
@@ -245,7 +245,7 @@ const ochranaOsobnichUdaju: LegalDocumentVersion = {
             "**Supabase** — provoz obsahu webu (texty a fotografie stránek),",
             "**nástroj na rozesílku newsletteru**: {{privacy.newsletterTool}},",
             "**účetní**, který pro nás vede účetnictví,",
-            "**Websupport s.r.o.** (Bratislava, Slovensko) — e-mailová schránka {{seller.email}}, na kterou nám píšete s dotazy, k objednávkám, zakázkám, reklamacím a odstoupení,",
+            "**Seznam.cz, a.s.** (Praha) — e-mailová schránka {{seller.email}} (služba Email Profi), na kterou nám píšete s dotazy, k objednávkám, zakázkám, reklamacím a odstoupení,",
             "**Google** — jen když v okně Kontakt sami kliknutím načtete mapu, a statistiky Google Analytics jen tehdy, pokud je zapneme a vy s nimi souhlasíte,",
             "**Ahrefs** (Ahrefs Pte. Ltd., Singapur) — statistiky návštěvnosti webu bez cookies, jen s vaším souhlasem s analytickými cookies.",
           ],
@@ -285,7 +285,7 @@ const ochranaOsobnichUdaju: LegalDocumentVersion = {
         },
         {
           type: "p",
-          text: "Ostatní příjemci (Comgate, Česká pošta a Seyfor, který provozuje iDoklad) sídlí v České republice, Websupport na Slovensku; iDoklad ukládá údaje v Evropské unii.",
+          text: "Ostatní příjemci (Comgate, Česká pošta, Seznam.cz a Seyfor, který provozuje iDoklad) sídlí v České republice; iDoklad ukládá údaje v Evropské unii.",
         },
       ],
     },
@@ -375,7 +375,7 @@ const ochranaOsobnichUdaju: LegalDocumentVersion = {
       blocks: [
         {
           type: "p",
-          text: "Zásady aktualizujeme, když se změní způsob, jakým s údaji zacházíme. Aktuální znění je vždy na této stránce, s datem účinnosti nahoře. Tyto zásady jsou účinné od 3. 11. 2026.",
+          text: "Zásady aktualizujeme, když se změní způsob, jakým s údaji zacházíme. Aktuální znění je vždy na této stránce, s datem účinnosti nahoře. Tyto zásady jsou účinné od 1. 12. 2026.",
         },
       ],
     },

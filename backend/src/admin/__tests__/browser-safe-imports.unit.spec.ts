@@ -26,6 +26,8 @@ const PURE_MODULE_ALLOWLIST = [
   // Právní údaje: klíče, popisky, nápovědy a kontrola hodnot pro stránku
   // „Právní údaje" — tytéž, které hlídají zápis do nastavení.
   "lib/legal-facts",
+  // Důvody skrytí recenze (právní brief G3) — jen pole textů.
+  "lib/review-hide-reasons",
   // Texty obchodu: klíče, popisky, výchozí znění a kontrola hodnot pro
   // stránku „Texty obchodu" — tytéž, které hlídají zápis do nastavení.
   "lib/shop-texty",

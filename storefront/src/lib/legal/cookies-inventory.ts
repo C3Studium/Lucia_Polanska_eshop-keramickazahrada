@@ -81,6 +81,15 @@ export const COOKIE_INVENTORY: CookieEntry[] = [
     duration: "24 hodin",
   },
   {
+    name: "kz_region",
+    storage: "cookie",
+    category: "necessary",
+    purpose: "Pamatuje si zemi, kterou jste si sami vybrali v přepínači zemí.",
+    provider: "Keramická zahrada",
+    duration: "180 dní",
+    note: "Nastaví se, jen když zemi v přepínači změníte.",
+  },
+  {
     name: "kz-cookie-consent",
     storage: "cookie",
     category: "necessary",

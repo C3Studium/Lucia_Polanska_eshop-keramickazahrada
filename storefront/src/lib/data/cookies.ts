@@ -1,6 +1,7 @@
 import "server-only"
 import { cookies as nextCookies } from "next/headers"
 import { cookieSecure } from "@lib/util/cookie-secure"
+import { REGION_CHOICE_COOKIE, REGION_CHOICE_MAX_AGE } from "@lib/util/region-choice"
 
 export const getAuthHeaders = async (): Promise<
   { authorization: string } | {}
@@ -110,5 +111,16 @@ export const removeExpressCartId = async () => {
   const cookies = await nextCookies()
   cookies.set(EXPRESS_CART_COOKIE, "", {
     maxAge: -1,
+  })
+}
+
+/** Země, kterou si zákazník vybral v přepínači (jen jeho vlastní volba, viz lib/util/region-choice). */
+export const setRegionChoice = async (countryCode: string) => {
+  const cookies = await nextCookies()
+  cookies.set(REGION_CHOICE_COOKIE, countryCode.toLowerCase(), {
+    maxAge: REGION_CHOICE_MAX_AGE,
+    httpOnly: true,
+    sameSite: "lax",
+    secure: cookieSecure(process.env.NODE_ENV, process.env.NEXT_PUBLIC_BASE_URL),
   })
 }

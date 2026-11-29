@@ -1,7 +1,7 @@
 import type { LegalDocumentVersion } from "../../types"
 
 /**
- * Reklamační protokol platný od 3. 11. 2026 — praktický návod a formulář
+ * Reklamační protokol platný od 1. 12. 2026 — praktický návod a formulář
  * k tisku. Pravidla jsou v Reklamačním řádu; tady je „jak na to".
  *
  * Přepravní poškození už NEPŘEHAZUJE reklamaci na zákazníka a Českou poštu
