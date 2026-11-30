@@ -838,7 +838,10 @@ export async function deleteAccount(): Promise<{
 export const getCustomerWishlistItems = async (): Promise<any[]> => {
   const authHeaders = await getAuthHeaders()
 
-  if (!authHeaders) return []
+  /* Bez přihlášení se neptáme: `getAuthHeaders` vrací `{}`, což je pravdivá
+     hodnota — backend tak dostal dotaz za každého návštěvníka i robota
+     (1 657× za noc 30. 11. 2026). */
+  if (!("authorization" in authHeaders)) return []
 
   /*
    * Publikovatelný klíč patří i sem.

@@ -116,6 +116,18 @@ async function main() {
   }
 
   const nextBinary = require.resolve("next/dist/bin/next")
+
+  /*
+   * `start` běží přímo v tomhle procesu (30. 11. 2026): obal vedle serveru
+   * držel 54 MB paměti a npm nad ním dalších ~50 MB, a paměť je na Railway
+   * 77 % účtu. Build a vývoj dál pouští potomka — tam to nevadí.
+   */
+  if (command === "start") {
+    Object.assign(process.env, childEnvironment)
+    process.argv = [process.argv[0], nextBinary, command, ...commandArgs]
+    require(nextBinary)
+    return
+  }
   const child = spawn(process.execPath, [nextBinary, command, ...commandArgs], {
     env: childEnvironment,
     stdio: "inherit",

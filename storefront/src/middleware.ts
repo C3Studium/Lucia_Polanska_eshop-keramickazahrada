@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { studioPreviewNeedsResolve, studioPreviewPageFor } from "@lib/studio-preview/pages"
 import { legacyRedirect } from "@lib/seo/legacy-wordpress"
 import { decideCountry, REGION_CHOICE_COOKIE } from "@lib/util/region-choice"
+import { isBlockedBot } from "@lib/util/blocked-bots"
 
 // Prefer server-side URL, then public; normalize trailing slash
 const RAW_BACKEND_URL =
@@ -168,6 +169,15 @@ const LEGACY_WORDPRESS_URL =
  * Middleware to handle region selection and onboarding status.
  */
 export async function middleware(request: NextRequest) {
+  /* Sběrači pro AI Mety: nic nedostanou, ani zmenšenou fotku (kvůli nim je
+     v matcheru i `/_next/image`). Ostatním se fotka pustí bez další práce. */
+  if (isBlockedBot(request.headers.get("user-agent"))) {
+    return new NextResponse(null, { status: 403, headers: { "cache-control": "no-store" } })
+  }
+  if (request.nextUrl.pathname.startsWith("/_next/image")) {
+    return NextResponse.next()
+  }
+
   // If the request is for the studio, we skip the middleware.
   if ( request.nextUrl.pathname.startsWith("/studio")) {
     return NextResponse.next()
@@ -301,5 +311,7 @@ export const config = {
   matcher: [
     // `cms-media` = fotky Studia přes naši doménu (next.config rewrite, právní brief E1).
     "/((?!api|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|images|assets|cms-media|png|svg|jpg|jpeg|gif|webp).*)",
+    // Zmenšování fotek: jen kvůli odmítnutí sběračů pro AI (viz začátek middlewaru).
+    "/_next/image",
   ],
 }
