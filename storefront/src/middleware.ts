@@ -169,12 +169,14 @@ const LEGACY_WORDPRESS_URL =
  * Middleware to handle region selection and onboarding status.
  */
 export async function middleware(request: NextRequest) {
-  /* Sběrači pro AI Mety: nic nedostanou, ani zmenšenou fotku (kvůli nim je
-     v matcheru i `/_next/image`). Ostatním se fotka pustí bez další práce. */
-  if (isBlockedBot(request.headers.get("user-agent"))) {
-    return new NextResponse(null, { status: 403, headers: { "cache-control": "no-store" } })
-  }
+  /* Roboti AI Mety smějí číst stránky (dohledatelnost v AI), ale zmenšenou
+     fotku nedostanou — přepočet fotek pro ně byl 86 % té práce a většina
+     odeslaných dat (kvůli nim je v matcheru i `/_next/image`). Ostatním se
+     fotka pustí bez další práce. */
   if (request.nextUrl.pathname.startsWith("/_next/image")) {
+    if (isBlockedBot(request.headers.get("user-agent"))) {
+      return new NextResponse(null, { status: 403, headers: { "cache-control": "no-store" } })
+    }
     return NextResponse.next()
   }
 

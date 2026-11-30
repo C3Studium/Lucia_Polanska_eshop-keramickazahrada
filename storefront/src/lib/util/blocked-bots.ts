@@ -1,8 +1,9 @@
 /**
- * Roboti, které obchod neobsluhuje (rozhodnutí Matěje 30. 11. 2026).
+ * Roboti, kterým obchod nedává ZMENŠENÉ FOTKY (`/_next/image`). Stránky číst
+ * smějí — Matěj 30. 11. 2026 večer: dohledatelnost v AI se nesmí zabít.
  *
  * Jen sběrači pro AI Mety: za noc 30. 11. udělali 54 % požadavků a 86 % přepočtů
- * fotek, zákazníky nevodí. NIKDY sem nepřidávat `facebookexternalhit` (náhledy
+ * fotek (brali každou v největší velikosti). NIKDY sem nepřidávat `facebookexternalhit` (náhledy
  * odkazů), Googlebot, SeznamBot ani Bingbot.
  *
  * Bez importů — čte to middleware (Edge), robots.txt i `node --test`.

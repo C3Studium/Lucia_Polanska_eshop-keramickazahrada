@@ -17,13 +17,7 @@ import { BLOCKED_BOTS } from "@lib/util/blocked-bots"
 export default function robots(): MetadataRoute.Robots {
   const base = (process.env.NEXT_PUBLIC_BASE_URL || "https://store.matejforejt.com").replace(/\/$/, "")
 
-  return {
-    rules: [
-      { userAgent: [...BLOCKED_BOTS], disallow: "/" },
-      {
-        userAgent: "*",
-        allow: "/",
-        disallow: [
+  const soukrome = [
           "/*/account",
           "/*/cart",
           "/*/checkout",
@@ -37,8 +31,17 @@ export default function robots(): MetadataRoute.Robots {
           "/*/search",
           "/api/",
           "/studio",
-        ],
-      },
+  ]
+
+  return {
+    rules: [
+      /*
+       * Roboti AI Mety smějí číst stránky (1. 12. 2026 — kvůli dohledatelnosti
+       * v AI), jen ne zmenšené fotky: skupina pro konkrétního robota nahrazuje
+       * skupinu „*“, proto tu soukromé cesty musí být znovu.
+       */
+      { userAgent: [...BLOCKED_BOTS], allow: "/", disallow: ["/_next/image", ...soukrome] },
+      { userAgent: "*", allow: "/", disallow: soukrome },
     ],
     sitemap: `${base}/sitemap.xml`,
   }
