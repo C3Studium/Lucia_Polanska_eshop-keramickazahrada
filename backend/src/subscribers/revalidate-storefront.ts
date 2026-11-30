@@ -41,6 +41,17 @@ const CESTY_KATALOGU = [
   "/[countryCode]/collections/[handle]",
 ]
 
+/**
+ * Sklad (30. 11. 2026). Objednávka o třech položkách vyrobí tři rezervace za
+ * sebou a hromadná úprava skladu desítky událostí — obchodu stačí zaklepat
+ * jednou. První událost proto naplánuje jedno klepnutí za dvě vteřiny a další
+ * do té doby jen projdou. Ostatní události (výrobek, cena, sleva) chodí hned
+ * jako dřív: tam majitelka čeká na výsledek u obrazovky.
+ */
+const UDALOST_SKLADU = /^(reservation-item|inventory-level)\./
+const PRODLEVA_SKLADU_MS = 2000
+let skladCeka = false
+
 export default async function revalidateStorefront({
   container,
   event,
@@ -61,6 +72,16 @@ export default async function revalidateStorefront({
       "[revalidate] Přeskočeno — chybí STOREFRONT_PUBLIC_URL nebo REVALIDATE_SECRET."
     )
     return
+  }
+
+  if (UDALOST_SKLADU.test(event.name)) {
+    if (skladCeka) return
+    skladCeka = true
+    await new Promise<void>((hotovo) => {
+      const casovac = setTimeout(hotovo, PRODLEVA_SKLADU_MS)
+      casovac.unref?.()
+    })
+    skladCeka = false
   }
 
   try {
@@ -116,6 +137,17 @@ export const config: SubscriberConfig = {
     "price-list.created",
     "price-list.updated",
     "price-list.deleted",
+    /*
+     * Sklad (30. 11. 2026): objednávka kus zarezervuje, zrušení ho vrátí,
+     * majitelka přepíše počet. Bez toho se „Prodáno“ a „Poslední kus“ ve výpisu
+     * řídily jen lhůtou keše — proto se celý katalog četl každou minutu.
+     */
+    "reservation-item.created",
+    "reservation-item.updated",
+    "reservation-item.deleted",
+    "inventory-level.created",
+    "inventory-level.updated",
+    "inventory-level.deleted",
   ],
   context: { subscriberId: "revalidate-storefront" },
 }
