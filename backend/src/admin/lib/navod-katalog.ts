@@ -338,16 +338,18 @@ export const NAVOD: NavodTema[] = [
   {
     klic: "stitky.novy",
     sekce: "objednavky",
-    nazev: "Prázdný štítek České pošty",
+    nazev: "Štítek na balík, který nešel přes obchod",
     proc:
-      "Když posíláte něco, co nešlo přes obchod. Štítek vypadá stejně jako u objednávek, jen je prázdný — adresu dopíšete rukou.",
+      "Objednávku po telefonu, náhradní kus nebo dárek tu zapíšete u České pošty a dostanete stejný štítek jako u objednávek v obchodě.",
     klipy: [],
     kroky: [
-      "Štítky → vyberte počet balíků, velikost a jestli je zásilka křehká. Vlevo hned vidíte, jak štítek vypadá.",
-      "Klikněte na „Vytvořit štítek“.",
-      "Štítek uložte, nebo ho pošlete dál tlačítkem „Sdílet“.",
+      "Štítky → krok Komu: na adresu, nebo do Balíkovny. Výdejní místo najdete podle města nebo PSČ, nebo na mapě.",
+      "Krok Balík: počet, velikost, váha a jestli je zásilka křehká.",
+      "Krok Kontrola: zkontrolujte údaje a klikněte na „Vytvořit štítek“. Zásilka se zapíše u pošty.",
+      "Štítek uložte, nebo pošlete tlačítkem „Sdílet“. Najdete ho i dole ve Vytvořených štítcích.",
     ],
-    pozor: "České poště se nic neposílá. Čárový kód na štítku chybí, doplní ho pošta u přepážky.",
+    pozor:
+      "Zapsanou zásilku odsud nejde zrušit — když ji nakonec nepošlete, jen ji neodnesete na poštu. Odkaz „Jen prázdný štítek“ poště nic neposílá.",
     kde: "/stitky",
   },
   /* ————————————————— Poukazy ————————————————— */

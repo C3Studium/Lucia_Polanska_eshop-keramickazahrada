@@ -24,6 +24,8 @@ export const RESTOCK_RETENTION_DAYS = 365
 export const HIDDEN_REVIEW_RETENTION_DAYS = 365
 export const CONSENT_RECORD_RETENTION_DAYS = 3 * 365
 export const STATEMENT_RETENTION_DAYS = 3 * 365
+/** Štítky bez objednávky: 13 měsíců — tak dlouho drží podací číslo Česká pošta. */
+export const SHIPPING_LABEL_RETENTION_DAYS = 396
 /** Notifikace s oznámeními a nahlášeními (zvonek, e-mail majitelce, potvrzení odesílateli). */
 export const STATEMENT_KEY_PREFIXES = [
   "mn:withdrawal-manual:",

@@ -5,7 +5,7 @@ import { z } from "zod"
 import { LIBERATION_BOLD_BASE64, LIBERATION_REGULAR_BASE64 } from "../assets/stitek-fonts"
 import { makeSanitizer } from "../workshop-sheet/pdf"
 import { OBRAZKY_STITKU, type ObrazekStitku } from "./blank-images"
-import { A6, prvkyStitku, type PrazdnyStitek } from "./blank-layout"
+import { A6, prvkyStitku, type PodobaStitku } from "./blank-layout"
 
 /**
  * Prázdný štítek České pošty: stejný jako u objednávky, ale bez adresáta
@@ -57,7 +57,7 @@ export const nazevPrazdneho = (input: Pick<BlankLabelInput, "service" | "parcels
 
 const bajty = (base64: string) => new Uint8Array(Buffer.from(base64, "base64"))
 
-export const generateBlankLabelPdf = async (stitek: PrazdnyStitek): Promise<Uint8Array> => {
+export const generateBlankLabelPdf = async (stitek: PodobaStitku): Promise<Uint8Array> => {
   const doc = await PDFDocument.create({ updateMetadata: false })
   doc.registerFontkit(fontkit)
   const regular = await doc.embedFont(bajty(LIBERATION_REGULAR_BASE64), { subset: true })

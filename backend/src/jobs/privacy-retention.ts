@@ -14,6 +14,7 @@ import {
   inquiryDigestsToPurge,
   LOG_RETENTION_DAYS,
   RESTOCK_RETENTION_DAYS,
+  SHIPPING_LABEL_RETENTION_DAYS,
   STATEMENT_KEY_PREFIXES,
   STATEMENT_RETENTION_DAYS,
 } from "../lib/privacy-retention"
@@ -37,7 +38,7 @@ async function privacyRetention(container: MedusaContainer) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   const knex = container.resolve(ContainerRegistrationKeys.PG_CONNECTION) as any
   const now = new Date()
-  const result = { logs: 0, inquiries: 0, notified: 0, removed: 0, cleared: 0, restock: 0, reviews: 0, consents: 0, statements: 0 }
+  const result = { logs: 0, inquiries: 0, notified: 0, removed: 0, cleared: 0, restock: 0, reviews: 0, consents: 0, statements: 0, labels: 0 }
   const before = (days: number) => new Date(now.getTime() - days * DAY)
 
   // 1 — provozní deník
@@ -79,6 +80,9 @@ async function privacyRetention(container: MedusaContainer) {
         .delete()
     )
   }
+
+  // 2f — štítky bez objednávky (jméno a adresa příjemce) 13 měsíců
+  result.labels = Number(await knex("shipping_label").where("created_at", "<", before(SHIPPING_LABEL_RETENTION_DAYS)).delete())
 
   // 3 — nepoužívané účty
   const customerModule = container.resolve(Modules.CUSTOMER)
@@ -139,7 +143,7 @@ async function privacyRetention(container: MedusaContainer) {
   }
 
   logger.info(
-    `[lhůty] deník −${result.logs}, poptávky −${result.inquiries}, hlídání −${result.restock}, recenze −${result.reviews}, souhlasy −${result.consents}, oznámení −${result.statements}, účty: upozorněno ${result.notified}, zrušeno ${result.removed}, vráceno ${result.cleared}`
+    `[lhůty] deník −${result.logs}, poptávky −${result.inquiries}, hlídání −${result.restock}, recenze −${result.reviews}, souhlasy −${result.consents}, oznámení −${result.statements}, štítky −${result.labels}, účty: upozorněno ${result.notified}, zrušeno ${result.removed}, vráceno ${result.cleared}`
   )
   return result
 }

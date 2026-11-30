@@ -1,9 +1,9 @@
-import { A6, prvkyStitku, type PrazdnyStitek, type Prvek } from "../../lib/shipping-label/blank-layout";
+import { A6, prvkyStitku, type PodobaStitku, type Prvek } from "../../lib/shipping-label/blank-layout";
 import { OBRAZKY_STITKU } from "../../lib/shipping-label/blank-images";
 
 /**
- * Náhled prázdného štítku (stránka Štítky) — kreslí se ze stejného rozložení,
- * ze kterého vzniká PDF, takže ukazuje přesně to, co se vytiskne.
+ * Náhled štítku České pošty (stránka Štítky) — stejné rozložení, jaké má
+ * štítek od pošty. Místo čárového kódu je jen popisek: kód vydává pošta.
  */
 const PrvekNahledu = ({ prvek }: { prvek: Prvek }) => {
   /* PDF má počátek vlevo dole, SVG vlevo nahoře. */
@@ -39,7 +39,7 @@ const PrvekNahledu = ({ prvek }: { prvek: Prvek }) => {
   );
 };
 
-export const NahledStitku = ({ stitek, index }: { stitek: PrazdnyStitek; index: number }) => (
+export const NahledStitku = ({ stitek, index, misto }: { stitek: PodobaStitku; index: number; misto?: string }) => (
   /* Papír je bílý i v tmavém vzhledu. */
   <svg
     viewBox={`0 0 ${A6.w} ${A6.h}`}
@@ -53,5 +53,13 @@ export const NahledStitku = ({ stitek, index }: { stitek: PrazdnyStitek; index: 
     {prvkyStitku(stitek, index).map((prvek, i) => (
       <PrvekNahledu key={i} prvek={prvek} />
     ))}
+    {misto && (
+      <g>
+        <rect x={40} y={275} width={A6.w - 80} height={110} rx={6} fill="none" stroke="#c4c4c8" strokeDasharray="4 4" />
+        <text x={A6.w / 2} y={334} fontSize={11} fill="#6b6b73" textAnchor="middle">
+          {misto}
+        </text>
+      </g>
+    )}
   </svg>
 );

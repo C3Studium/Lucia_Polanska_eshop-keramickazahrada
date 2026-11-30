@@ -6,26 +6,28 @@ import { readFileSync } from "fs"
 import { join } from "path"
 import { PDFDocument } from "pdf-lib"
 
-import { GET, POST } from "../../api/admin/shipping-labels/route"
+import { POST } from "../../api/admin/shipping-labels/blank/route"
+import { postCodeOf } from "../shipping-label/sender"
 
-import { prvkyStitku, pscSMezerou, radkyOdesilatele, vahaNaStitku, type PrazdnyStitek, type PrvekTextu } from "../shipping-label/blank-layout"
+import { prvkyStitku, pscSMezerou, radkyOdesilatele, vahaNaStitku, type PodobaStitku, type PrvekTextu } from "../shipping-label/blank-layout"
 import { BlankLabelSchema, generateBlankLabelPdf, nazevPrazdneho } from "../shipping-label/blank-pdf"
 
 /** Prázdný štítek České pošty (stránka Štítky, 30. 11. 2026). Bez sítě. */
 
 const sender = { name: "Lucie Polanská", address: "Putim 229, 397 01 Putim" }
-const stitek = (over: Partial<PrazdnyStitek> = {}): PrazdnyStitek => ({
+const stitek = (over: Partial<PodobaStitku> = {}): PodobaStitku => ({
   service: "DR",
   sender,
+  recipient: null,
   postCode: "39701",
   parcels: [{ size: "M", weight_kg: null }],
   fragile: false,
   ...over,
 })
-const texty = (s: PrazdnyStitek, i = 0) =>
+const texty = (s: PodobaStitku, i = 0) =>
   prvkyStitku(s, i).filter((p): p is PrvekTextu => p.typ === "text").map((p) => p.text)
-const obrazky = (s: PrazdnyStitek, i = 0) => prvkyStitku(s, i).flatMap((p) => (p.typ === "obrazek" ? [p.klic] : []))
-const pages = async (s: PrazdnyStitek) => (await PDFDocument.load(await generateBlankLabelPdf(s))).getPages()
+const obrazky = (s: PodobaStitku, i = 0) => prvkyStitku(s, i).flatMap((p) => (p.typ === "obrazek" ? [p.klic] : []))
+const pages = async (s: PodobaStitku) => (await PDFDocument.load(await generateBlankLabelPdf(s))).getPages()
 
 describe("prázdný štítek — co na něm je", () => {
   it("velikost, Křehké a počet balíků", () => {
@@ -62,6 +64,13 @@ describe("prázdný štítek — co na něm je", () => {
       const vKodu = p.y < 170
       expect([p.typ, vAdrese || vKodu]).toEqual([p.typ, false])
     }
+  })
+  it("náhled zásilky: adresát na adresu a do Balíkovny, čárový kód nikdy", () => {
+    const adresat = { name: "Jana Nováková", street: "Těšínská 42", city: "Opava", postal_code: "74601" }
+    expect(texty(stitek({ recipient: adresat }))).toEqual(expect.arrayContaining(["Jana Nováková", "Těšínská 42", "Opava", "746 01"]))
+    const nb = stitek({ service: "NB", recipient: { name: "Jana Nováková", street: "", city: "Písek 1", postal_code: "39701" } })
+    expect(texty(nb)).toEqual(expect.arrayContaining(["Jana Nováková", "Balíkovna", "397 01 Písek 1"]))
+    for (const p of prvkyStitku(nb, 0)) if (p.typ !== "cara") expect(p.y).toBeGreaterThan(170)
   })
   it("adresa odesílatele po řádcích jako u pošty, PSČ a váha", () => {
     expect(radkyOdesilatele(sender)).toEqual(["Lucie Polanská", "Putim 229", "Putim", "397 01"])
@@ -100,7 +109,7 @@ describe("prázdný štítek — PDF", () => {
   })
 })
 
-describe("/admin/shipping-labels", () => {
+describe("/admin/shipping-labels/blank", () => {
   const run = async (handler: any, body?: unknown) => {
     const res: any = { json: (value: unknown) => { res.value = value } }
     await handler({ body, scope: { resolve: () => ({}) } }, res)
@@ -112,11 +121,11 @@ describe("/admin/shipping-labels", () => {
     else process.env.BALIKOVNA_API_POST_CODE = puvodni
   })
 
-  it("vrátí odesílatele a podací poštu pro náhled, i bez přístupů k poště", async () => {
+  it("podací pošta z nastavení, i prázdná", () => {
     process.env.BALIKOVNA_API_POST_CODE = " 39701 "
-    expect(await run(GET)).toEqual({ sender: { name: "Lucie Polanská", address: "Putim 229, 397 01 Putim" }, post_code: "39701" })
+    expect(postCodeOf()).toBe("39701")
     delete process.env.BALIKOVNA_API_POST_CODE
-    expect((await run(GET)).post_code).toBe("")
+    expect(postCodeOf()).toBe("")
   })
   it("vrátí PDF se stranou na balík", async () => {
     const stitek = await run(POST, { parcels: [{ size: "S" }, { size: "M", weight_kg: 2 }], fragile: true })
@@ -132,7 +141,7 @@ describe("/admin/shipping-labels", () => {
 it("prázdný štítek nesahá na spojení s Českou poštou", () => {
   const src = join(__dirname, "..", "..")
   const soubory = [
-    "api/admin/shipping-labels/route.ts",
+    "api/admin/shipping-labels/blank/route.ts",
     "lib/shipping-label/blank-pdf.ts",
     "lib/shipping-label/blank-layout.ts",
     "lib/shipping-label/blank-images.ts",
@@ -140,6 +149,6 @@ it("prázdný štítek nesahá na spojení s Českou poštou", () => {
   ]
   for (const soubor of soubory) {
     const importy = [...readFileSync(join(src, soubor), "utf8").matchAll(/from "([^"]+)"/g)].map((m) => m[1])
-    expect(importy.filter((i) => /ceskaPosta|\/modules\//.test(i))).toEqual([])
+    expect(importy.filter((i) => /ceskaPosta|\/modules\/|\/submit|\/input/.test(i))).toEqual([])
   }
 })
