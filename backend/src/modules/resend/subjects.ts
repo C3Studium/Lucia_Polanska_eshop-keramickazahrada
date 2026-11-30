@@ -236,6 +236,12 @@ export const LOCALIZED_SUBJECTS: Record<string, Record<Exclude<EmailLocale, "cs"
     de: "Vertragsbestätigung zu Ihrer Bestellung",
     en: "Contract confirmation for your order",
   },
+  "parcel-registered": {
+    sk: "Posielam vám balík — číslo zásielky",
+    pl: "Wysyłam Państwu paczkę — numer przesyłki",
+    de: "Ein Paket für Sie — Sendungsnummer",
+    en: "A parcel for you — tracking number",
+  },
   "review-hidden": {
     sk: "Vaša recenzia v e-shope nie je — dôvod",
     pl: "Państwa opinia nie jest widoczna — powód",

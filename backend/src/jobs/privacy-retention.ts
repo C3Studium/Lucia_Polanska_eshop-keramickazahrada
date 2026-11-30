@@ -14,6 +14,7 @@ import {
   inquiryDigestsToPurge,
   LOG_RETENTION_DAYS,
   RESTOCK_RETENTION_DAYS,
+  SHIPPING_LABEL_KEY_PREFIX,
   SHIPPING_LABEL_RETENTION_DAYS,
   STATEMENT_KEY_PREFIXES,
   STATEMENT_RETENTION_DAYS,
@@ -81,8 +82,12 @@ async function privacyRetention(container: MedusaContainer) {
     )
   }
 
-  // 2f — štítky bez objednávky (jméno a adresa příjemce) 13 měsíců
+  // 2f — štítky bez objednávky (jméno a adresa příjemce) a e-mail o nich 13 měsíců
   result.labels = Number(await knex("shipping_label").where("created_at", "<", before(SHIPPING_LABEL_RETENTION_DAYS)).delete())
+  await knex("notification")
+    .where("idempotency_key", "like", `${SHIPPING_LABEL_KEY_PREFIX}%`)
+    .andWhere("created_at", "<", before(SHIPPING_LABEL_RETENTION_DAYS))
+    .delete()
 
   // 3 — nepoužívané účty
   const customerModule = container.resolve(Modules.CUSTOMER)

@@ -72,6 +72,7 @@ import { ContactReceivedEmail } from "./emails/contact-received";
 import { WithdrawalReceivedEmail } from "./emails/withdrawal-received";
 import { AccountInactiveEmail } from "./emails/account-inactive";
 import { ReviewHiddenEmail } from "./emails/review-hidden";
+import { ParcelRegisteredEmail } from "./emails/parcel-registered";
 import { GiftVoucherEmail } from "./emails/gift-voucher";
 import { GiftVoucherPaymentEmail } from "./emails/gift-voucher-payment";
 import { CommissionPriceAgreedEmail } from "./emails/commission-price-agreed";
@@ -183,6 +184,8 @@ enum Templates {
   ACCOUNT_INACTIVE = "account-inactive",
   // Odůvodnění skryté recenze (DSA čl. 17, právní brief G3).
   REVIEW_HIDDEN = "review-hidden",
+  // Zásilka mimo obchod zapsaná u České pošty (stránka Štítky, lib/shipping-label/notice).
+  PARCEL_REGISTERED = "parcel-registered",
   // Dárkové poukazy (stránka Poukazy, lib/gift-voucher-emails.ts).
   GIFT_VOUCHER = "gift-voucher",
   GIFT_VOUCHER_PAYMENT = "gift-voucher-payment",
@@ -276,6 +279,7 @@ const templates: {[key in Templates]?: (props: unknown) => React.ReactNode} = {
   [Templates.WITHDRAWAL_RECEIVED]: WithdrawalReceivedEmail,
   [Templates.ACCOUNT_INACTIVE]: AccountInactiveEmail,
   [Templates.REVIEW_HIDDEN]: ReviewHiddenEmail,
+  [Templates.PARCEL_REGISTERED]: ParcelRegisteredEmail,
   [Templates.GIFT_VOUCHER]: GiftVoucherEmail,
   [Templates.GIFT_VOUCHER_PAYMENT]: GiftVoucherPaymentEmail,
   [Templates.COMMISSION_PRICE_AGREED]: CommissionPriceAgreedEmail,
@@ -354,6 +358,8 @@ export enum EmailTemplates {
   ACCOUNT_INACTIVE = "account-inactive",
   // Odůvodnění skryté recenze (DSA čl. 17, právní brief G3).
   REVIEW_HIDDEN = "review-hidden",
+  // Zásilka mimo obchod zapsaná u České pošty (stránka Štítky, lib/shipping-label/notice).
+  PARCEL_REGISTERED = "parcel-registered",
   // Dárkové poukazy (stránka Poukazy, lib/gift-voucher-emails.ts).
   GIFT_VOUCHER = "gift-voucher",
   GIFT_VOUCHER_PAYMENT = "gift-voucher-payment",
@@ -696,6 +702,8 @@ class ResendNotificationProviderService extends AbstractNotificationProviderServ
         return "Váš účet tři roky nikdo nepoužil — zrušíme ho"
       case Templates.REVIEW_HIDDEN:
         return "Vaše recenze v e-shopu není — důvod"
+      case Templates.PARCEL_REGISTERED:
+        return "Posílám vám balík — číslo zásilky"
       case Templates.GIFT_VOUCHER:
         return "Dárkový poukaz do Keramické zahrady"
       case Templates.GIFT_VOUCHER_PAYMENT:

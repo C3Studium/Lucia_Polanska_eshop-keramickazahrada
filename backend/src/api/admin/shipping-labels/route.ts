@@ -1,7 +1,8 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 
-import { popisPrijemce, ShippingLabelSchema } from "../../../lib/shipping-label/input"
+import { popisPrijemce, ShippingLabelSchema, variabilniSymbolStitku, type ShippingLabelInput } from "../../../lib/shipping-label/input"
+import { sendParcelNotice } from "../../../lib/shipping-label/notice"
 import { postCodeOf, senderOf } from "../../../lib/shipping-label/sender"
 import { cpSettings, jeZkusebniPosta, submitShippingLabel } from "../../../lib/shipping-label/submit"
 import { labelDetail, labelRow } from "../../../lib/shipping-label/view"
@@ -38,7 +39,10 @@ export const POST = async (req: AuthenticatedMedusaRequest, res: MedusaResponse)
     const messages = [...new Set(parsed.error.issues.map((issue) => issue.message))]
     throw new MedusaError(MedusaError.Types.INVALID_DATA, messages.join(" "))
   }
-  const input = parsed.data
+  const input: ShippingLabelInput = {
+    ...parsed.data,
+    cod_vs: parsed.data.cod_amount ? variabilniSymbolStitku() : null,
+  }
   const service = req.scope.resolve<ShippingLabelModuleService>(SHIPPING_LABEL_MODULE)
   const logger = req.scope.resolve(ContainerRegistrationKeys.LOGGER)
 
@@ -81,7 +85,11 @@ export const POST = async (req: AuthenticatedMedusaRequest, res: MedusaResponse)
 
   const result = await submitShippingLabel(input, settings)
   if (result.state === "done") {
-    logger.info(`[štítky] podána zásilka ${result.codes.join(", ")} (${input.service}, bez objednávky)`)
+    logger.info(
+      `[štítky] podána zásilka ${result.codes.join(", ")} (${input.service}, bez objednávky${
+        input.cod_amount ? `, dobírka ${input.cod_amount} Kč / VS ${input.cod_vs}` : ""
+      })`
+    )
   } else {
     logger.error(`[štítky] ${label.id}: ${result.error}`)
   }
@@ -96,5 +104,9 @@ export const POST = async (req: AuthenticatedMedusaRequest, res: MedusaResponse)
   label = { ...label, ...update }
   await service.updateShippingLabels(update as any)
 
-  res.json({ label: await labelDetail(label) })
+  /* E-mail příjemci až po uložení: i kdyby neodešel, štítek je v bezpečí. */
+  const emailSent =
+    result.state === "done" ? await sendParcelNotice(req.scope, { id: label.id, parcel_codes: result.codes }, input) : false
+
+  res.json({ label: await labelDetail(label), email_sent: emailSent })
 }

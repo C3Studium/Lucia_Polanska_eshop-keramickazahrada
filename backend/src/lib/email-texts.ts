@@ -75,6 +75,7 @@ const KATEGORIE: Record<string, string> = {
   "order-shipment": "doprava",
   "order-ready-pickup": "doprava",
   "order-delivered": "doprava",
+  "parcel-registered": "doprava",
   "payment-received": "platby",
   "payment-failed": "platby",
   "payment-pending": "platby",

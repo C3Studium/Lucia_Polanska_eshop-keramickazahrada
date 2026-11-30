@@ -344,9 +344,10 @@ export const NAVOD: NavodTema[] = [
     klipy: [],
     kroky: [
       "Štítky → krok Komu: na adresu, nebo do Balíkovny. Výdejní místo najdete podle města nebo PSČ, nebo na mapě.",
-      "Krok Balík: počet, velikost, váha a jestli je zásilka křehká.",
+      "Krok Balík: počet, velikost, váha a jestli je zásilka křehká. Když má pošta vybrat peníze, napište částku do Dobírky (jen na adresu).",
       "Krok Kontrola: zkontrolujte údaje a klikněte na „Vytvořit štítek“. Zásilka se zapíše u pošty.",
-      "Štítek uložte, nebo pošlete tlačítkem „Sdílet“. Najdete ho i dole ve Vytvořených štítcích.",
+      "Štítek uložte, nebo pošlete tlačítkem „Sdílet“. Najdete ho i dole ve Vytvořených štítcích, u dobírky i s variabilním symbolem.",
+      "Příjemci s e-mailem odejde číslo zásilky a informace o osobních údajích. Bez e-mailu mu po telefonu řekněte, že jeho údaje použijete k doručení.",
     ],
     pozor:
       "Zapsanou zásilku odsud nejde zrušit — když ji nakonec nepošlete, jen ji neodnesete na poštu. Odkaz „Jen prázdný štítek“ poště nic neposílá.",

@@ -159,6 +159,10 @@ export const UlozitSdilet = ({ pdf, soubor }: { pdf: string; soubor: string }) =
   );
 };
 
+/** „1 500 Kč · VS 9796067100" — podle VS se dobírka najde na výpisu z účtu. */
+export const popisDobirky = (castka: number, vs: string | null) =>
+  `Dobírka ${castka.toLocaleString("cs-CZ")} Kč${vs ? ` · VS ${vs}` : ""}`;
+
 export const sledovani = (cislo: string) =>
   `https://www.postaonline.cz/trackandtrace/-/zasilka/cislo?parcelNumbers=${encodeURIComponent(cislo)}`;
 

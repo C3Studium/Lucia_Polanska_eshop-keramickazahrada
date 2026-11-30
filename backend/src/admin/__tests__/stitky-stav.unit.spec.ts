@@ -1,4 +1,4 @@
-import { adresatNaStitek, chybyBaliku, chybyKomu, maxBaliku, pozadavek, VYCHOZI, type Stav } from "../components/stitky/stav"
+import { adresatNaStitek, chybaDobirky, chybyBaliku, chybyKomu, maxBaliku, pozadavek, VYCHOZI, type Stav } from "../components/stitky/stav"
 import { ShippingLabelSchema } from "../../lib/shipping-label/input"
 
 /** Formulář stránky Štítky: co chybí a co se pošle serveru. */
@@ -30,6 +30,21 @@ describe("co ve formuláři chybí", () => {
   })
 })
 
+describe("dobírka", () => {
+  it("prázdná je v pořádku, jinak celé koruny do 100 000", () => {
+    expect(chybaDobirky(plny)).toBeUndefined()
+    expect(chybaDobirky({ ...plny, dobirka: "1 500" })).toBeUndefined()
+    expect(chybaDobirky({ ...plny, dobirka: "15,50" })).toContain("celých korunách")
+    expect(chybaDobirky({ ...plny, dobirka: "abc" })).toBeTruthy()
+    expect(chybaDobirky({ ...plny, dobirka: "100001" })).toContain("100 000")
+  })
+  it("do Balíkovny se neposílá, ani když zůstala vyplněná", () => {
+    expect(pozadavek({ ...plny, dobirka: "1 500" }, "klic-0001").cod_amount).toBe(1500)
+    expect(pozadavek({ ...plny, sluzba: "NB", dobirka: "1 500" }, "klic-0001").cod_amount).toBeNull()
+    expect(chybaDobirky({ ...plny, sluzba: "NB", dobirka: "abc" })).toBeUndefined()
+  })
+})
+
 describe("co formulář pošle, server přijme", () => {
   it("na adresu", () => {
     const body = pozadavek({ ...plny, krehke: true, hodnota: "2 500" }, "klic-0001")
@@ -41,6 +56,7 @@ describe("co formulář pošle, server přijme", () => {
     const body = pozadavek(s, "klic-0001")
     expect(ShippingLabelSchema.safeParse(body).success).toBe(true)
     expect(body).toMatchObject({ point: vydejna, fragile: false, recipient: { street: "", city: "", postal_code: "" } })
-    expect(adresatNaStitek(s)).toEqual({ name: "Jana Nováková", street: "", city: "Písek 1", postal_code: "39701" })
+    expect(adresatNaStitek(s)).toEqual({ name: "Jana Nováková", person: "", street: "", city: "Písek 1", postal_code: "39701" })
+    expect(adresatNaStitek({ ...plny, firma: "Firma s.r.o." })).toMatchObject({ name: "Firma s.r.o.", person: "Jana Nováková" })
   })
 })

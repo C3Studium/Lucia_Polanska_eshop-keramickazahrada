@@ -20,7 +20,7 @@ export type BalikStitku = {
 }
 
 /** Na adresu: ulice, město a PSČ; do Balíkovny: místo a jeho PSČ. */
-export type AdresatStitku = { name: string; street: string; city: string; postal_code: string }
+export type AdresatStitku = { name: string; /** Osoba pod firmou. */ person?: string; street: string; city: string; postal_code: string }
 
 export type PodobaStitku = {
   service: "DR" | "NB"
@@ -32,6 +32,8 @@ export type PodobaStitku = {
   postCode: string
   parcels: BalikStitku[]
   fragile: boolean
+  /** Dobírka v Kč; pošta ji tiskne jen na první balík. Prázdný štítek ji nemá. */
+  cod?: number | null
 }
 
 export type PrvekTextu = {
@@ -75,6 +77,9 @@ export const radkyOdesilatele = (sender: { name: string; address: string }): str
 export const vahaNaStitku = (kg: number | null): string =>
   typeof kg === "number" && kg > 0 ? kg.toFixed(3).replace(".", ",") : ""
 
+/** „1 500" — bez haléřů, pošta je u dobírky nebere (na štítek píše „=1500"). */
+export const castkaNaStitku = (castka: number): string => String(Math.round(castka)).replace(/\B(?=(\d{3})+$)/g, " ")
+
 /** Značky pod adresou: první stojí na 5,67 a další vždy o 34,02 bodu dál. */
 const ZNACKA = { x: 5.67, y: 188.34, strana: 28.35, krok: 34.02 }
 
@@ -107,16 +112,20 @@ export const prvkyStitku = (stitek: PodobaStitku, index: number): Prvek[] => {
   }
 
   if (stitek.recipient) {
-    const { name, street, city, postal_code } = stitek.recipient
+    const { name, person = "", street, city, postal_code } = stitek.recipient
     const psc = pscSMezerou(postal_code)
     const radek = (hodnota: string, y: number, size: number, bold: boolean) => text(hodnota, 34.04, y, size, { bold, max: 258 })
+    /* S osobou pod firmou se firma posune o řádek výš. */
+    const osoba = person.trim()
     if (naAdresu) {
-      radek(name, 275.22, 12, true)
+      radek(name, osoba ? 291.69 : 275.22, 12, true)
+      radek(osoba, 275.22, 12, false)
       radek(street, 259.49, 12, false)
       radek(city, 243.76, 14, true)
       radek(psc, 226.49, 15, true)
     } else {
-      radek(name, 259.49, 12, true)
+      radek(name, osoba ? 275.22 : 259.49, 12, true)
+      radek(osoba, 259.49, 12, false)
       radek("Balíkovna", 243.76, 12, false)
       radek(`${psc} ${city}`.trim(), 226.49, 15, true)
     }
@@ -133,6 +142,11 @@ export const prvkyStitku = (stitek: PodobaStitku, index: number): Prvek[] => {
     const tady = misto()
     prvky.push({ typ: "obrazek", klic, x: tady, y: ZNACKA.y, w: ZNACKA.strana, h: ZNACKA.strana })
     return tady
+  }
+  if (naAdresu && stitek.cod && index === 0) {
+    prvky.push({ typ: "obrazek", klic: "dobirka", x, y: ZNACKA.y, w: 85.04, h: ZNACKA.strana })
+    text(`=${Math.round(stitek.cod)}`, x + 70.5, 190.34, 14, { bold: true, zarovnani: "vpravo", max: 66 })
+    x += 85.04 + (ZNACKA.krok - ZNACKA.strana)
   }
   /* Do Balíkovny jde každý balík zvlášť, pošta tam 1/2 netiskne. */
   if (naAdresu && celkem > 1) {

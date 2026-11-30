@@ -13,6 +13,8 @@ export const labelRow = (label: any) => {
     state: label.state as "sending" | "done" | "failed" | "unknown",
     title: label.title as string,
     parcel_codes: codes,
+    cod_amount: input.cod_amount ?? null,
+    cod_vs: input.cod_vs ?? null,
     error: (label.error as string | null) ?? null,
     created_at: label.created_at,
     filename: nazevSouboru({ recipient: input.recipient ?? ({} as any) }, codes[0] ?? String(label.id).slice(-6)),

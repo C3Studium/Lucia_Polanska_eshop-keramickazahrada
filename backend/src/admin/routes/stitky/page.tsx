@@ -6,12 +6,14 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { VELIKOSTI_BALIKU } from "../../../lib/shipping-label/sizes";
 import { NahledStitku } from "../../components/nahled-stitku";
 import { NavodTip } from "../../components/navod-tip";
-import { CisloZasilky, Kroky, Otazka, PocetBaliku, Pole, UlozitSdilet, Vyber } from "../../components/stitky/kousky";
+import { CisloZasilky, Kroky, Otazka, PocetBaliku, Pole, popisDobirky, UlozitSdilet, Vyber } from "../../components/stitky/kousky";
 import {
   adresatNaStitek,
   balikyNaStitek,
+  chybaDobirky,
   chybyBaliku,
   chybyKomu,
+  dobirkaNaStitek,
   krehkeNaStitek,
   maxBaliku,
   novyKlic,
@@ -63,6 +65,8 @@ const StitkyInner = () => {
   const [ukazChyby, setUkazChyby] = useState(false);
   const [ukazany, setUkazany] = useState(0);
   const [vysledek, setVysledek] = useState<DetailStitku | null>(null);
+  /* `null` = neví se (totéž vyplnění už jednou prošlo) — o e-mailu se nic netvrdí. */
+  const [emailOdesel, setEmailOdesel] = useState<boolean | null>(null);
   const [hotovyPrazdny, setHotovyPrazdny] = useState<{ filename: string; pdf_base64: string } | null>(null);
   /* Jeden klíč = jedno vyplnění: dvojklik ani výpadek spojení nepodá dvakrát. */
   const klic = useRef(novyKlic());
@@ -116,12 +120,11 @@ const StitkyInner = () => {
 
   const vytvor = useMutation({
     mutationFn: () =>
-      sdk.client
-        .fetch<{ label: DetailStitku }>("/admin/shipping-labels", { method: "POST", body: pozadavek(stav, klic.current) })
-        .then((r) => r.label),
-    onSuccess: async (label) => {
+      sdk.client.fetch<{ label: DetailStitku; email_sent?: boolean }>("/admin/shipping-labels", { method: "POST", body: pozadavek(stav, klic.current) }),
+    onSuccess: async ({ label, email_sent }) => {
       zmenaKroku.current = Date.now();
       setVysledek(label);
+      setEmailOdesel(email_sent ?? null);
       await queryClient.invalidateQueries({ queryKey: ["shipping-labels"] });
     },
     onError: (error) => toast.error(ceskaChyba(error, "Štítek se nepodařilo vytvořit.")),
@@ -182,7 +185,7 @@ const StitkyInner = () => {
       if (!hotovyPrazdny) posli(vytvorPrazdny);
       return;
     }
-    const chybi = krok === 0 ? Object.values(chybyKomu(stav)) : krok === 1 ? chybyBaliku(stav).flatMap((c) => Object.values(c)) : [];
+    const chybi = krok === 0 ? Object.values(chybyKomu(stav)) : krok === 1 ? [...chybyBaliku(stav).flatMap((c) => Object.values(c)), chybaDobirky(stav)].filter(Boolean) : [];
     if (chybi.length) {
       setUkazChyby(true);
       requestAnimationFrame(() =>
@@ -281,6 +284,19 @@ const StitkyInner = () => {
         </span>
         <Switch checked={krehke} disabled={doBalikovny} onCheckedChange={(zapnuto) => zmen({ krehke: zapnuto })} aria-label="Křehké" />
       </label>
+      {!prazdny && !doBalikovny && (
+        <div className="max-w-[260px]">
+          <Pole
+            id="stitek-dobirka"
+            popisek="Dobírka v Kč (nepovinné)"
+            hodnota={stav.dobirka}
+            onZmena={(dobirka) => zmen({ dobirka })}
+            chyba={ukazChyby ? chybaDobirky(stav) : undefined}
+            inputMode="numeric"
+            maxLength={9}
+          />
+        </div>
+      )}
       {!prazdny && (
         <div className="max-w-[260px]">
           <Pole id="stitek-hodnota" popisek="Hodnota v Kč (nepovinné)" hodnota={stav.hodnota} onZmena={(hodnota) => zmen({ hodnota })} inputMode="decimal" maxLength={9} />
@@ -304,6 +320,7 @@ const StitkyInner = () => {
       radky: [
         ...stav.baliky.map((b, i) => `${pocet > 1 ? `${i + 1}. ` : ""}velikost ${b.velikost ?? "?"}, ${b.vaha} kg`),
         krehke ? "Křehké" : "",
+        dobirkaNaStitek(stav) ? `Dobírka ${dobirkaNaStitek(stav)?.toLocaleString("cs-CZ")} Kč — vybere ji pošta` : "",
         stav.hodnota.trim() ? `Hodnota ${stav.hodnota.trim()} Kč` : "",
       ],
       krok: 1,
@@ -334,6 +351,11 @@ const StitkyInner = () => {
       <Text className="text-ui-fg-subtle">
         Zásilka se zapíše u České pošty. Zrušit ji odsud nejde — když ji nakonec nepošlete, jen ji neodnesete na poštu.
       </Text>
+      <Text className="text-ui-fg-subtle">
+        {stav.email.trim()
+          ? `Na ${stav.email.trim()} odejde e-mail s číslem zásilky a informací o osobních údajích.`
+          : "Bez e-mailu řekněte příjemci po telefonu, že jeho údaje použijete k doručení a předáte je České poště. Podrobnosti najde na webu v Ochraně osobních údajů."}
+      </Text>
       {udaje.data?.test_environment && <Text className="text-ui-fg-error">Pošta běží ve zkušebním režimu — štítek není platný.</Text>}
       {bezPristupu && <Text className="text-ui-fg-error">Chybí přístupy k České poště, štítek teď nejde vytvořit.</Text>}
     </>
@@ -360,6 +382,14 @@ const StitkyInner = () => {
           ))}
         </div>
       )}
+      {vysledek.cod_amount ? <Text>{popisDobirky(vysledek.cod_amount, vysledek.cod_vs)}</Text> : null}
+      {vysledek.state === "done" && stav.email.trim() && emailOdesel !== null ? (
+        <Text className={emailOdesel ? "text-ui-fg-subtle" : "text-ui-fg-error"}>
+          {emailOdesel
+            ? `E-mail s číslem zásilky odešel na ${stav.email.trim()}.`
+            : "E-mail příjemci se nepodařilo odeslat. Pošlete mu prosím číslo zásilky sama."}
+        </Text>
+      ) : null}
       {vysledek.pdf_base64 && <UlozitSdilet pdf={vysledek.pdf_base64} soubor={vysledek.filename} />}
       {vysledek.state === "done" ? (
         <Button type="button" size="xlarge" variant="secondary" className="min-h-[56px] w-full" onClick={novy}>
@@ -385,6 +415,7 @@ const StitkyInner = () => {
             postCode: udaje.data?.post_code ?? "",
             parcels: balikyNaStitek(stav),
             fragile: krehke && (prazdny || index === 0),
+            cod: prazdny ? null : dobirkaNaStitek(stav),
           }}
           index={index}
           misto={prazdny ? undefined : vysledek?.parcel_codes[index] ?? "čárový kód přidá pošta"}

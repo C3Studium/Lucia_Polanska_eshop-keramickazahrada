@@ -22,6 +22,7 @@ export type Stav = {
   baliky: Balik[];
   krehke: boolean;
   hodnota: string;
+  dobirka: string;
 };
 
 export const VYCHOZI: Stav = {
@@ -37,6 +38,7 @@ export const VYCHOZI: Stav = {
   baliky: [{ velikost: null, vaha: "" }],
   krehke: false,
   hodnota: "",
+  dobirka: "",
 };
 
 /** Pošta vezme na jednu adresu 5 balíků, do Balíkovny jeden. Prázdných štítků 20. */
@@ -75,12 +77,23 @@ export const chybyBaliku = (s: Stav): { velikost?: string; vaha?: string }[] =>
     };
   });
 
+/** Dobírka jen na adresu; do Balíkovny se nepošle, ani když zůstala vyplněná. */
+export const dobirkaNaStitek = (s: Stav): number | null => (s.sluzba === "DR" ? cisloZPole(s.dobirka) : null);
+
+export const chybaDobirky = (s: Stav): string | undefined => {
+  if (s.sluzba !== "DR" || !s.dobirka.trim()) return undefined;
+  const castka = cisloZPole(s.dobirka);
+  if (!castka || !Number.isInteger(castka)) return "Napište částku v celých korunách.";
+  return castka > 100_000 ? "Nejvýš 100 000 Kč." : undefined;
+};
+
 export const balikyNaStitek = (s: Stav) => s.baliky.map((b) => ({ size: b.velikost, weight_kg: cisloZPole(b.vaha) }));
 
 export const krehkeNaStitek = (s: Stav): boolean => s.krehke && s.sluzba === "DR";
 
 export const adresatNaStitek = (s: Stav): PodobaStitku["recipient"] => ({
   name: s.firma.trim() || s.jmeno.trim(),
+  person: s.firma.trim() ? s.jmeno.trim() : "",
   street: s.sluzba === "DR" ? s.ulice.trim() : "",
   city: s.sluzba === "DR" ? s.mesto.trim() : s.vydejna?.name ?? "",
   postal_code: s.sluzba === "DR" ? s.psc : s.vydejna?.zip ?? "",
@@ -101,6 +114,7 @@ export const pozadavek = (s: Stav, klic: string) => ({
   point: s.sluzba === "NB" ? s.vydejna : null,
   fragile: krehkeNaStitek(s),
   declared_value: cisloZPole(s.hodnota),
+  cod_amount: dobirkaNaStitek(s),
   parcels: balikyNaStitek(s),
 });
 

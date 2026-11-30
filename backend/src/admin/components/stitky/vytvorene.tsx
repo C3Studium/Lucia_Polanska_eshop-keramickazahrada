@@ -3,13 +3,15 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { ceskaChyba } from "../../lib/ceska-chyba";
 import { sdk } from "../../lib/sdk";
-import { CisloZasilky, UlozitSdilet } from "./kousky";
+import { CisloZasilky, popisDobirky, UlozitSdilet } from "./kousky";
 
 export type RadekStitku = {
   id: string;
   state: "sending" | "done" | "failed" | "unknown";
   title: string;
   parcel_codes: string[];
+  cod_amount: number | null;
+  cod_vs: string | null;
   error: string | null;
   created_at: string;
   filename: string;
@@ -52,6 +54,7 @@ export const VytvoreneStitky = ({ radky }: { radky: RadekStitku[] }) => {
                   {radek.parcel_codes.map((cislo) => (
                     <CisloZasilky key={cislo} cislo={cislo} />
                   ))}
+                  {radek.cod_amount ? <Text size="small">{popisDobirky(radek.cod_amount, radek.cod_vs)}</Text> : null}
                   {radek.state !== "done" && (
                     <Text size="small" className="text-ui-fg-error max-w-2xl">
                       {radek.error ?? "Zkontrolujte zásilku v portálu pošty."}

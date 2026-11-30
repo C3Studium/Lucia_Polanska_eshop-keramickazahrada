@@ -19,6 +19,8 @@ import type { LegalDocumentVersion } from "../../types"
  * Znění od 1. 12. 2026 (právní brief 29. 11. 2026, F1/F3): kontakt info@ všude (schránka
  * Seznam Email Profi podle MX domény, ověřeno 29. 11. 2026), Ahrefs Web Analytics, provozní deník 30 dní,
  * záznamy o volbě cookies, veřejné odstoupení a nahlášení recenzí, lhůty schválené Matějem.
+ * 30. 11. 2026: zásilky mimo e-shop (stránka Štítky) — řádek v přehledu a oddíl o údajích,
+ * které dostaneme po telefonu nebo od někoho jiného (čl. 13 a 14 GDPR).
  */
 const ochranaOsobnichUdaju: LegalDocumentVersion = {
   slug: "ochrana-osobnich-udaju",
@@ -65,6 +67,13 @@ const ochranaOsobnichUdaju: LegalDocumentVersion = {
               "plnění smlouvy (čl. 6 odst. 1 písm. b) GDPR)",
               "po dobu trvání smlouvy a práv z ní, nejdéle 4 roky od dodání; doklady podle účetních a daňových předpisů (až 10 let)",
               "platební brána, dopravce, fakturační systém, rozesílání e-mailů, hosting, účetní",
+            ],
+            [
+              "Zásilky objednané mimo e-shop (telefonicky, e-mailem nebo osobně)",
+              "jméno nebo firma, doručovací adresa nebo výdejní místo, telefon, e-mail, údaje o balíku, u dobírky vybíraná částka, číslo zásilky",
+              "plnění smlouvy nebo kroky před jejím uzavřením na vaši žádost (písm. b); posíláme-li zásilku někomu jinému, než kdo ji objednal, náš oprávněný zájem ji doručit (písm. f)",
+              "13 měsíců od zapsání zásilky u pošty, kvůli jejímu dohledání a reklamaci; doklady podle účetních a daňových předpisů (až 10 let)",
+              "dopravce, rozesílání e-mailů, hosting",
             ],
             [
               "Dárkové poukazy",
@@ -226,6 +235,24 @@ const ochranaOsobnichUdaju: LegalDocumentVersion = {
       ],
     },
     {
+      id: "po-telefonu",
+      title: "Údaje po telefonu nebo od někoho jiného",
+      blocks: [
+        {
+          type: "p",
+          text: "Když si u nás objednáte po telefonu, e-mailem nebo osobně, zapíšeme si jen údaje potřebné k doručení a zásilku s nimi zaregistrujeme u České pošty. Váš souhlas k tomu nepotřebujeme, protože bez těchto údajů bychom objednávku nemohli splnit (čl. 6 odst. 1 písm. b) GDPR).",
+        },
+        {
+          type: "p",
+          text: "Pokud vám zásilku posíláme na objednávku někoho jiného (například jako dárek), dostali jsme vaše jméno, adresu a kontakt od něj. Použijeme je jen k doručení této zásilky, na základě oprávněného zájmu ji doručit (písm. f)).",
+        },
+        {
+          type: "p",
+          text: "Máme-li na vás e-mail, pošleme vám hned po zapsání zásilky její číslo a informaci o zpracování údajů podle čl. 13 a 14 GDPR. Jinak vám ji sdělíme po telefonu a podrobnosti najdete na této stránce. Proti zpracování na základě oprávněného zájmu můžete kdykoli vznést námitku na {{seller.email}}.",
+        },
+      ],
+    },
+    {
       id: "prijemci",
       title: "Komu údaje předáváme",
       blocks: [
@@ -237,7 +264,7 @@ const ochranaOsobnichUdaju: LegalDocumentVersion = {
           type: "ul",
           items: [
             "**Comgate a.s.** — platební brána (platby kartou, Apple Pay, Google Pay, online převody a vracení peněz),",
-            "**Česká pošta, s.p.** — doručení zásilek a výběr výdejního místa Balíkovny (jméno, adresa nebo výdejní místo, telefon a e-mail kvůli avízu),",
+            "**Česká pošta, s.p.** — doručení zásilek a výběr výdejního místa Balíkovny (jméno, adresa nebo výdejní místo, telefon a e-mail kvůli avízu, u dobírky vybíraná částka),",
             "**iDoklad** (Seyfor, a. s., Brno) — fakturační systém, ve kterém vystavujeme faktury a dobropisy,",
             "**Resend** (Plus Five Five, Inc., USA) — služba, přes kterou obchod odesílá e-maily (potvrzení objednávek, oznámení o odeslání, odpovědi na reklamace),",
             "**Cloudflare (R2)** — úložiště souborů, například fotografií k reklamacím, zadání zakázek a dokumentů,",
@@ -299,7 +326,7 @@ const ochranaOsobnichUdaju: LegalDocumentVersion = {
         },
         {
           type: "p",
-          text: "K objednávce, rezervaci, zakázce nebo reklamaci vám posíláme provozní e-maily — ty jsou součástí plnění smlouvy. Jako našemu zákazníkovi vám kromě nich můžeme poslat jednu žádost o hodnocení zakoupeného výrobku po doručení a upozornění na zlevnění výrobku, který máte v oblíbených. Posíláme je na základě oprávněného zájmu podle § 7 odst. 3 zákona č. 480/2004 Sb., o některých službách informační společnosti — jde o naše vlastní výrobky, obdobné těm, o které jste projevili zájem. V každém takovém e-mailu je odkaz, kterým další jedním kliknutím odmítnete; odmítnout je můžete i e-mailem na {{seller.email}}.",
+          text: "K objednávce, zásilce, rezervaci, zakázce nebo reklamaci vám posíláme provozní e-maily — ty jsou součástí plnění smlouvy. Jako našemu zákazníkovi vám kromě nich můžeme poslat jednu žádost o hodnocení zakoupeného výrobku po doručení a upozornění na zlevnění výrobku, který máte v oblíbených. Posíláme je na základě oprávněného zájmu podle § 7 odst. 3 zákona č. 480/2004 Sb., o některých službách informační společnosti — jde o naše vlastní výrobky, obdobné těm, o které jste projevili zájem. V každém takovém e-mailu je odkaz, kterým další jedním kliknutím odmítnete; odmítnout je můžete i e-mailem na {{seller.email}}.",
         },
         {
           type: "p",

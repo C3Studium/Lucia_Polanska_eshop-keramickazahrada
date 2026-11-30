@@ -216,7 +216,7 @@ describe("celé tělo podání", () => {
     }
   })
 
-  it("firma vytlačí jméno a příjmení, ne naopak", () => {
+  it("s firmou je jméno na vlastním řádku pod ní (aditionAddress)", () => {
     const telo: any = sestavPodani(
       zakladni({ prijemce: { ...zakladni().prijemce, company: "Keramická zahrada s.r.o." } })
     )
@@ -225,6 +225,13 @@ describe("celé tělo podání", () => {
     expect(telo.parcelServiceData.parcelAddress).not.toHaveProperty("companyName")
     expect(telo.parcelServiceData.parcelAddress).not.toHaveProperty("firstName")
     expect(telo.parcelServiceData.parcelAddress).not.toHaveProperty("surname")
+    const { first_name, last_name } = zakladni().prijemce as any
+    expect(telo.parcelServiceData.parcelAddress.aditionAddress).toBe(`${first_name} ${last_name}`)
+    /* Jen firma bez jména: žádný prázdný řádek. */
+    const jenFirma: any = sestavPodani(
+      zakladni({ prijemce: { ...zakladni().prijemce, first_name: "", last_name: null, company: "Firma" } as any })
+    )
+    expect(jenFirma.parcelServiceData.parcelAddress).not.toHaveProperty("aditionAddress")
   })
 
   it("bez firmy jde jméno a příjmení", () => {

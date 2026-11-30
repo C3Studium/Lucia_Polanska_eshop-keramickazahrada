@@ -71,6 +71,26 @@ describe("prázdný štítek — co na něm je", () => {
     const nb = stitek({ service: "NB", recipient: { name: "Jana Nováková", street: "", city: "Písek 1", postal_code: "39701" } })
     expect(texty(nb)).toEqual(expect.arrayContaining(["Jana Nováková", "Balíkovna", "397 01 Písek 1"]))
     for (const p of prvkyStitku(nb, 0)) if (p.typ !== "cara") expect(p.y).toBeGreaterThan(170)
+    /* Firma i jméno: firma tučně nahoře, jméno pod ní, nic se nepřekrývá. */
+    for (const service of ["DR", "NB"] as const) {
+      const s = stitek({ service, recipient: { ...adresat, name: "Rodinná firma", person: "Jana Nováková" } })
+      const radky = prvkyStitku(s, 0).filter((p): p is PrvekTextu => p.typ === "text" && p.x === 34.04 && p.y < 306)
+      expect(radky[0]).toMatchObject({ text: "Rodinná firma", bold: true })
+      expect(radky[1]).toMatchObject({ text: "Jana Nováková", bold: false })
+      expect(new Set(radky.map((r) => r.y)).size).toBe(radky.length)
+      expect(radky[0].y).toBeLessThan(306)
+    }
+  })
+  it("dobírka: značka jen na prvním balíku a jen na adresu, značky se vejdou před váhu", () => {
+    const s = stitek({ fragile: true, cod: 1500, parcels: [{ size: "XL", weight_kg: 1 }, { size: "XL", weight_kg: 1 }] })
+    expect(obrazky(s, 0)).toEqual(["logoAdresa", "dobirka", "kusy", "dum", "krehke", "vaha"])
+    expect(texty(s, 0)).toContain("=1500")
+    expect(obrazky(s, 1)).not.toContain("dobirka")
+    expect(obrazky(stitek({ service: "NB", cod: 1500 }))).not.toContain("dobirka")
+    for (const p of prvkyStitku(s, 0)) {
+      if (p.typ === "obrazek" && p.klic !== "vaha" && p.klic !== "logoAdresa") expect(p.x + p.w).toBeLessThan(235)
+      if (p.typ === "text" && p.text === "XL") expect(p.x).toBeLessThan(225)
+    }
   })
   it("adresa odesílatele po řádcích jako u pošty, PSČ a váha", () => {
     expect(radkyOdesilatele(sender)).toEqual(["Lucie Polanská", "Putim 229", "Putim", "397 01"])

@@ -18,6 +18,7 @@ import { COPY as COPY_COMMISSION_INQUIRY_RECEIVED } from "./emails/commission-in
 import { COPY as COPY_COMMISSION_MESSAGE } from "./emails/commission-message"
 import { COPY as COPY_COMMISSION_PRICE_AGREED } from "./emails/commission-price-agreed"
 import { COPY as COPY_CONTACT_RECEIVED } from "./emails/contact-received"
+import { COPY as COPY_PARCEL_REGISTERED } from "./emails/parcel-registered"
 import { COPY as COPY_WITHDRAWAL_RECEIVED } from "./emails/withdrawal-received"
 import { COPY as COPY_ACCOUNT_INACTIVE } from "./emails/account-inactive"
 import { COPY as COPY_REVIEW_HIDDEN } from "./emails/review-hidden"
@@ -69,6 +70,7 @@ export const EMAIL_COPY: Record<string, Localized<Record<string, unknown>>> = {
   "commission-message": COPY_COMMISSION_MESSAGE as unknown as Localized<Record<string, unknown>>,
   "commission-price-agreed": COPY_COMMISSION_PRICE_AGREED as unknown as Localized<Record<string, unknown>>,
   "contact-received": COPY_CONTACT_RECEIVED as unknown as Localized<Record<string, unknown>>,
+  "parcel-registered": COPY_PARCEL_REGISTERED as unknown as Localized<Record<string, unknown>>,
   "withdrawal-received": COPY_WITHDRAWAL_RECEIVED as unknown as Localized<Record<string, unknown>>,
   "account-inactive": COPY_ACCOUNT_INACTIVE as unknown as Localized<Record<string, unknown>>,
   "review-hidden": COPY_REVIEW_HIDDEN as unknown as Localized<Record<string, unknown>>,

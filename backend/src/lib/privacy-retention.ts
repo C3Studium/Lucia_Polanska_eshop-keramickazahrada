@@ -9,6 +9,7 @@
  * - hlídání dostupnosti do odeslání upozornění, nejdéle **1 rok**;
  * - nepovolená / skrytá recenze **1 rok** od skrytí;
  * - záznamy o volbě v liště cookies **3 roky**;
+ * - zásilky mimo e-shop (stránka Štítky) a e-mail o nich **13 měsíců**;
  * - oznámení o odstoupení, která nešla spárovat, a nahlášení recenzí **3 roky**
  *   (promlčecí lhůta spotřebitelských nároků).
  * (Lhůty schválil Matěj 29. 11., zapsané v novém znění zásad.)
@@ -24,8 +25,9 @@ export const RESTOCK_RETENTION_DAYS = 365
 export const HIDDEN_REVIEW_RETENTION_DAYS = 365
 export const CONSENT_RECORD_RETENTION_DAYS = 3 * 365
 export const STATEMENT_RETENTION_DAYS = 3 * 365
-/** Štítky bez objednávky: 13 měsíců — tak dlouho drží podací číslo Česká pošta. */
+/** Štítky bez objednávky i e-mail příjemci: 13 měsíců — tak dlouho drží podací číslo Česká pošta. */
 export const SHIPPING_LABEL_RETENTION_DAYS = 396
+export const SHIPPING_LABEL_KEY_PREFIX = "shipping-label:"
 /** Notifikace s oznámeními a nahlášeními (zvonek, e-mail majitelce, potvrzení odesílateli). */
 export const STATEMENT_KEY_PREFIXES = [
   "mn:withdrawal-manual:",

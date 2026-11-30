@@ -396,3 +396,13 @@ Nálezy z kontroly a z testovacích objednávek v izolovaném sandboxu (`backend
 - Texty o vracení peněz („neplatili kartou“, „zpět na kartu“) obecně: „online přes ComGate“,
   „stejnou cestou, jakou jste platili“ — ComGate bere i převod a peněženky.
 - Stránka newsletteru čte stav z adresy jen z vlastních klíčů (`?stav=constructor`).
+
+## Zásilky mimo e-shop (30. 11. 2026, znění 2026-12-01)
+
+- **Zásady OÚ:** řádek „Zásilky objednané mimo e-shop“ (13 měsíců, plní ho `jobs/privacy-retention`)
+  a oddíl „Údaje po telefonu nebo od někoho jiného“.
+- **E-mail `parcel-registered`** příjemci hned po zapsání zásilky: číslo + informace podle čl. 13 a 14
+  GDPR, právo na námitku zvlášť (čl. 21 odst. 4). **Není to souhlas:** mlčení souhlasem není (bod 32
+  odůvodnění GDPR) a souhlas není potřeba — čl. 6 odst. 1 písm. b), u zásilky objednané někým jiným
+  písm. f). Bez e-mailu sděluje informaci Lucie po telefonu (připomíná to krok Kontrola).
+- **Neřeší to** potvrzení smlouvy uzavřené po telefonu (§ 1824 odst. 2 a § 1824a OZ).

@@ -350,8 +350,13 @@ export const sestavPodani = (vstup: VstupPodani): Record<string, unknown> => {
 
   /*
    * Firma a fyzická osoba se vylučují: ČP chce buď `company`, nebo jméno a
-   * příjmení. Firma má přednost, protože když ji zákazník vyplnil, je to
-   * doručovací adresa firmy.
+   * příjmení (s obojím firmu na štítek nevytiskne). Firma má přednost, protože
+   * když ji zákazník vyplnil, je to doručovací adresa firmy.
+   *
+   * Jméno k firmě patří do `aditionAddress` (tak, s jedním „d"): na štítku je
+   * pak pod firmou vlastní řádek se jménem (b2b-test 30. 11. 2026, na adresu
+   * i do Balíkovny; pošta ho zkrátí asi na 45 znaků). Bez toho jméno na
+   * štítku chybělo — našla to Lucie na první skutečné zásilce na firmu.
    *
    * Pole se jmenuje `company` — `companyName` schéma odmítne celé podání
    * (HTTP 400 „not allowed by the schema", b2b-test 30. 11. 2026), takže
@@ -360,6 +365,8 @@ export const sestavPodani = (vstup: VstupPodani): Record<string, unknown> => {
   const firma = String(prijemce.company ?? "").trim()
   if (firma) {
     parcelAddress.company = firma
+    const osoba = [jmeno, prijmeni].filter(Boolean).join(" ")
+    if (osoba) parcelAddress.aditionAddress = osoba
   } else {
     if (jmeno) parcelAddress.firstName = jmeno
     if (prijmeni) parcelAddress.surname = prijmeni

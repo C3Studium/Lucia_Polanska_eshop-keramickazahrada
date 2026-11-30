@@ -4,6 +4,7 @@ import {
   popisPrijemce,
   rozdelJmeno,
   ShippingLabelSchema,
+  variabilniSymbolStitku,
 } from "../shipping-label/input"
 import { cpSettings, submitShippingLabel } from "../shipping-label/submit"
 
@@ -90,7 +91,8 @@ describe("podání České poště", () => {
   })
   it("firma jde do pole `company`, Balíkovna na výdejnu", () => {
     const firma = podaniZeStitku(parse({ recipient: { ...recipient, company: "Firma s.r.o." } }), odesilatel) as any
-    expect(firma.parcelServiceData.parcelAddress.company).toBe("Firma s.r.o.")
+    expect(firma.parcelServiceData.parcelAddress).toMatchObject({ company: "Firma s.r.o.", aditionAddress: "Jana Nováková" })
+    expect(firma.parcelServiceData.parcelAddress).not.toHaveProperty("surname")
     const nb = podaniZeStitku(parse({ service: "NB", point: { zip: "100 00", name: "Praha", address: "" } }), odesilatel) as any
     expect(nb.parcelServiceData.parcelAddress.address).toEqual({ street: "Balíkovna", zipCode: "10000" })
   })
@@ -98,7 +100,42 @@ describe("podání České poště", () => {
     expect(rozdelJmeno("Anna Marie Dvořáková")).toEqual({ first_name: "Anna Marie", last_name: "Dvořáková" })
     expect(rozdelJmeno("Dvořák")).toEqual({ first_name: "", last_name: "Dvořák" })
     expect(popisPrijemce(parse({}))).toBe("Jana Nováková, Opava")
+    expect(popisPrijemce(parse({ recipient: { ...recipient, company: "Firma s.r.o." } }))).toBe("Firma s.r.o., Jana Nováková, Opava")
     expect(nazevSouboru(parse({}), "DR1")).toBe("Stitek-jana-novakova-DR1.pdf")
+  })
+})
+
+describe("dobírka", () => {
+  it("částka, služba 41 a vlastní variabilní symbol jdou do podání", () => {
+    const vs = variabilniSymbolStitku(new Date("2026-11-30T20:00:00Z"))
+    const telo = podaniZeStitku({ ...parse({ cod_amount: 1500, fragile: true }), cod_vs: vs }, odesilatel) as any
+    expect(telo.parcelServiceData.parcelParams).toMatchObject({ amount: 1500, vsVoucher: vs, insuredValue: 1500 })
+    expect(telo.parcelServiceData.parcelServices).toEqual(["7", "M", "11", "41"])
+  })
+  it("udaná hodnota má přednost, bez dobírky se částka neposílá", () => {
+    const s = podaniZeStitku({ ...parse({ cod_amount: 1500, declared_value: 2000 }), cod_vs: "9000000001" }, odesilatel) as any
+    expect(s.parcelServiceData.parcelParams.insuredValue).toBe(2000)
+    const bez = podaniZeStitku(parse({}), odesilatel) as any
+    expect(bez.parcelServiceData.parcelParams.amount).toBeUndefined()
+    expect(bez.parcelServiceData.parcelServices).not.toContain("41")
+  })
+  it("variabilní symbol: deset číslic, jiný po vteřině, nepotká se s číslem objednávky", () => {
+    const a = variabilniSymbolStitku(new Date(1_796_000_000_000))
+    const b = variabilniSymbolStitku(new Date(1_796_000_001_000))
+    expect(a).toMatch(/^9\d{9}$/)
+    expect(b).not.toBe(a)
+  })
+  it("jen na adresu, celé koruny, do 100 000", () => {
+    const nb = { service: "NB", point: { zip: "10000", name: "Praha 10", address: "" } }
+    expect(messages({ ...nb, cod_amount: 500 })[0]).toContain("na adresu")
+    expect(messages({ cod_amount: 99.5 })[0]).toContain("celých korunách")
+    expect(messages({ cod_amount: 100_001 })[0]).toContain("100 000")
+    expect(messages({ cod_amount: null })).toEqual([])
+  })
+  it("bez variabilního symbolu se nepodá nic", async () => {
+    const call = jest.fn()
+    expect(await submitShippingLabel(parse({ cod_amount: 500 }), settings, call as never)).toMatchObject({ state: "failed" })
+    expect(call).not.toHaveBeenCalled()
   })
 })
 

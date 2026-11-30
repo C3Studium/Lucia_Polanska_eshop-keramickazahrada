@@ -8,6 +8,11 @@ jest.mock("../shipping-label/submit", () => ({
   ...jest.requireActual("../shipping-label/submit"),
   submitShippingLabel: (...args: unknown[]) => submit(...args),
 }))
+const mail = jest.fn()
+jest.mock("../customer-email", () => ({
+  ...jest.requireActual("../customer-email"),
+  sendCustomerEmail: (...args: unknown[]) => mail(...args),
+}))
 jest.mock("../merchant-settings", () => ({
   getLegalFacts: async () => ({ facts: { "seller.name": "Lucie Polanská", "seller.address": "Putim 229", "seller.phone": "+420", "seller.email": "info@keramickazahrada.cz" } }),
 }))
@@ -59,6 +64,7 @@ describe("POST /admin/shipping-labels", () => {
   const env = { ...process.env }
   beforeEach(() => {
     submit.mockReset().mockResolvedValue({ state: "done", codes: ["DR1U"], pdf: "UERG", error: null })
+    mail.mockReset().mockResolvedValue(true)
     for (const key of CP) process.env[key] = "1"
   })
   afterAll(() => {
@@ -117,6 +123,42 @@ describe("POST /admin/shipping-labels", () => {
     await expect(run(POST, service, { body: body() })).rejects.toThrow("přístupy")
     expect(service.rows).toHaveLength(0)
     expect(submit).not.toHaveBeenCalled()
+  })
+
+  const sEmailem = { recipient: { ...body().recipient, email: "jana@example.com" } }
+
+  it("po zapsání odejde příjemci jeden e-mail s číslem a kam jde", async () => {
+    const service = makeService()
+    const prvni = await run(POST, service, { body: body({ ...sEmailem, cod_amount: 1500 }) })
+    expect(prvni.email_sent).toBe(true)
+    await run(POST, service, { body: body({ ...sEmailem, cod_amount: 1500 }) })
+    expect(mail).toHaveBeenCalledTimes(1)
+    expect(mail.mock.calls[0][1]).toMatchObject({
+      template: "parcel-registered",
+      to: "jana@example.com",
+      key: "shipping-label:sl_1",
+      locale: "cs",
+      data: { customerName: "Jana Nováková", parcelCodes: ["DR1U"], deliveryTo: "Těšínská 42, 746 01 Opava" },
+    })
+    expect(mail.mock.calls[0][1].data.codAmount.replace(/\s/g, " ")).toBe("1 500 Kč")
+    expect(prvni.label.cod_vs).toMatch(/^9\d{9}$/)
+    expect(submit.mock.calls[0][0].cod_vs).toBe(prvni.label.cod_vs)
+  })
+
+  it("bez e-mailu ani po odmítnutí se nic neposílá; výpadek e-mailu štítek nezahodí", async () => {
+    expect((await run(POST, makeService(), { body: body() })).email_sent).toBe(false)
+    submit.mockResolvedValueOnce({ state: "failed", error: "ne" })
+    await run(POST, makeService(), { body: body(sEmailem) })
+    expect(mail).not.toHaveBeenCalled()
+    mail.mockRejectedValue(new Error("Resend"))
+    const { label, email_sent } = await run(POST, makeService(), { body: body(sEmailem) })
+    expect(label.state).toBe("done")
+    expect(email_sent).toBe(false)
+  })
+
+  it("variabilní symbol si formulář vymyslet nemůže", async () => {
+    await run(POST, makeService(), { body: body({ cod_vs: "0000000096" }) })
+    expect(submit.mock.calls[0][0].cod_vs).toBeNull()
   })
 
   it("seznam nenese PDF", async () => {
