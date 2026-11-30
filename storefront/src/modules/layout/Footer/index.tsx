@@ -11,6 +11,7 @@ import { useContactDialog } from "@modules/layout/ContactDialog"
 import { useContactEmails } from "@lib/context/contact-emails"
 import { CONTACT_EMAILS_BLOCK, CONTACT_EMAIL_LABELS } from "@lib/constants/contact"
 import type { MerchantIdentity } from "@lib/data/merchant"
+import { NEWSLETTER_SIGNUP_OPEN } from "@lib/constants/newsletter"
 import { subscribeToNewsletter } from "@lib/data/newsletter"
 import { openCookiePreferences } from "@lib/util/cookie-consent"
 import PremiumActionButton from "@modules/common/components/premium-action-button"
@@ -371,6 +372,7 @@ export default function Footer({
           </div>
 
           <div className="footer__utility">
+            {NEWSLETTER_SIGNUP_OPEN && (
             <section
               className="footer__newsletter"
               aria-labelledby="newsletter-title"
@@ -390,6 +392,7 @@ export default function Footer({
               </div>
               <Newsletter block={newsletterCopy} />
             </section>
+            )}
 
             <nav className="footer__navigation" aria-label="Navigace v patičce">
               <FooterLinkGroup

@@ -245,7 +245,7 @@ const ochranaOsobnichUdaju: LegalDocumentVersion = {
             "**Supabase** — provoz obsahu webu (texty a fotografie stránek),",
             "**nástroj na rozesílku newsletteru**: {{privacy.newsletterTool}},",
             "**účetní**, který pro nás vede účetnictví,",
-            "**Seznam.cz, a.s.** (Praha) — e-mailová schránka {{seller.email}} (služba Email Profi), na kterou nám píšete s dotazy, k objednávkám, zakázkám, reklamacím a odstoupení,",
+            "**Seznam.cz, a.s.** (Praha) — e-mailová schránka {{seller.email}} (služba Email Profi), na kterou nám píšete s dotazy, k objednávkám, zakázkám, reklamacím a odstoupení; zprávy se z ní přeposílají do další pracovní schránky prodávající, takže je zpracovává i její poskytovatel,",
             "**Google** — jen když v okně Kontakt sami kliknutím načtete mapu, a statistiky Google Analytics jen tehdy, pokud je zapneme a vy s nimi souhlasíte,",
             "**Ahrefs** (Ahrefs Pte. Ltd., Singapur) — statistiky návštěvnosti webu bez cookies, jen s vaším souhlasem s analytickými cookies.",
           ],

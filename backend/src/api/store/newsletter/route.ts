@@ -12,6 +12,7 @@ import {
   withNewsletterCountry,
 } from "../../../lib/newsletter-link"
 import { localeForCountry } from "../../../lib/email-locale"
+import { NEWSLETTER_SIGNUP_OPEN } from "../../../lib/newsletter-signup"
 import { NEWSLETTER_MODULE } from "../../../modules/newsletter"
 import type NewsletterModuleService from "../../../modules/newsletter/service"
 import { PostStoreNewsletterSchema } from "./validators"
@@ -67,6 +68,12 @@ const withinLimit = (now: number): boolean => {
  * and the admin's Newsletter page shows the misconfiguration.
  */
 export async function POST(req: MedusaRequest<PostStoreNewsletter>, res: MedusaResponse) {
+  // Formulář se neukazuje; tohle je pro stránku otevřenou ještě před vypnutím.
+  if (!NEWSLETTER_SIGNUP_OPEN) {
+    res.status(403).json({ message: "Přihlášení k odběru novinek je teď vypnuté." })
+    return
+  }
+
   const body = (req.validatedBody || req.body) as PostStoreNewsletter
   const rawEmail = typeof body?.email === "string" ? body.email : ""
   const email = normalizeEmail(rawEmail)
