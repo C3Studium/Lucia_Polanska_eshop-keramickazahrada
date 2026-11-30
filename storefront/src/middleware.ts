@@ -284,6 +284,16 @@ export async function middleware(request: NextRequest) {
 
   // check if the url is a static asset
   if (request.nextUrl.pathname.includes(".")) {
+    /*
+     * „Soubor" s další cestou za sebou (`/xmlrpc.php/store`,
+     * `/product-sitemap.xml/products/x`) v obchodě není — žádná složka
+     * v `public/` tečku v názvu nemá. Prázdná 404 hned tady; přes stránku
+     * by odešlo až 800 kB i s chybovým stavem.
+     */
+    const [first, ...rest] = request.nextUrl.pathname.split("/").filter(Boolean)
+    if (first?.includes(".") && rest.length) {
+      return new NextResponse(null, { status: 404 })
+    }
     return NextResponse.next()
   }
 
