@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { backendUrl } from "@lib/config"
+import { publicBackendUrl as backendUrl } from "@lib/config"
 import { getAdminBridgeSession } from "@lib/data/admin-bridge"
 
 /**

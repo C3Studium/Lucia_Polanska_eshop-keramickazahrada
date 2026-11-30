@@ -82,10 +82,58 @@ async function fetchPublishableKey(backendUrl) {
   )
 }
 
+/**
+ * Soukromá síť Railway (30. 11. 2026).
+ *
+ * Obchod četl katalog z backendu přes veřejnou adresu, takže každá odpověď
+ * šla ven do internetu a zpátky — a odchozí data backendu se platí. Uvnitř
+ * projektu je síť zdarma. `MEDUSA_INTERNAL_URL` (jedna nebo víc adres
+ * oddělených čárkou) se proto při startu vyzkouší, a když odpoví, čte z ní
+ * celý server. Prohlížeč dál dostává veřejnou `NEXT_PUBLIC_MEDUSA_BACKEND_URL`.
+ *
+ * Jen pro `start`: při sestavení soukromá síť není. Když vnitřní adresa
+ * neodpoví (backend se zrovna nasazuje, síť ještě nenaběhla), zůstane veřejná
+ * — pomalejší cesta je lepší než obchod bez katalogu.
+ */
+async function pickInternalBackend(environment) {
+  const candidates = (environment.MEDUSA_INTERNAL_URL || "")
+    .split(",")
+    .map((value) => value.trim().replace(/\/+$/, ""))
+    .filter(Boolean)
+
+  if (!candidates.length) return
+
+  for (let attempt = 1; attempt <= 40; attempt += 1) {
+    for (const base of candidates) {
+      try {
+        const response = await fetch(`${base}/health`, {
+          signal: AbortSignal.timeout(2000),
+        })
+        if (response.ok) {
+          environment.MEDUSA_BACKEND_URL = base
+          console.log(`Backend po soukromé síti: ${base}`)
+          return
+        }
+      } catch {
+        /* zkusí se další adresa nebo další kolo */
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+  }
+
+  console.warn(
+    "Backend po soukromé síti neodpověděl, zůstává veřejná adresa (MEDUSA_INTERNAL_URL)."
+  )
+}
+
 async function main() {
   loadLocalEnvironment()
 
   const childEnvironment = { ...process.env }
+
+  if (command === "start") {
+    await pickInternalBackend(childEnvironment)
+  }
 
   /*
    * Otisk verze do klientského balíku. `NEXT_PUBLIC_*` Next zapéká při

@@ -28,8 +28,16 @@ import { getAuthHeaders, getCacheOptions } from "./cookies"
  */
 const KATALOG_REVALIDATE = 300
 
-/** Celý katalog pro filtry obchodu — viz `listStoreCatalogue`. */
-const KATALOG_FILTR_REVALIDATE = 60
+/**
+ * Celý katalog pro filtry obchodu — viz `listStoreCatalogue`.
+ *
+ * Do 30. 11. 2026 to bylo 60 s: tři stránky po stu výrobcích se tak z backendu
+ * četly každou minutu, ať se něco změnilo, nebo ne (95 % jeho odchozích dat).
+ * Sklad po objednávce teď hlásí backend sám (`reservation-item.*`,
+ * `inventory-level.*` v `subscribers/revalidate-storefront.ts`), takže lhůta
+ * je jen pojistka jako u zbytku katalogu.
+ */
+const KATALOG_FILTR_REVALIDATE = KATALOG_REVALIDATE
 import { getRegion, retrieveRegion } from "./regions"
 import { StoreProductReview } from "../../types/global"
 import { toCzechErrorMessage } from "@lib/util/error-messages"
@@ -443,9 +451,9 @@ export const listStoreCatalogue = async ({
 
   /*
    * Bez hledání se filtruje nad celým katalogem v paměti (13. 11. 2026).
-   * Katalog se stáhne jednou a drží se minutu — klik na filtr pak nečeká na
-   * backend (dřív 1,2–2,6 s). Minuta je strop pro „Prodáno" v mřížce; detail
-   * výrobku a košík čtou sklad živě. Hledání jde dál přes Medusu (`q`).
+   * Katalog se stáhne jednou a drží se, dokud backend neohlásí změnu (nejdéle
+   * `KATALOG_FILTR_REVALIDATE`) — klik na filtr pak nečeká na backend (dřív
+   * 1,2–2,6 s). Košík čte sklad živě. Hledání jde dál přes Medusu (`q`).
    */
   {
     const celyKatalog = await fetchAllPages(

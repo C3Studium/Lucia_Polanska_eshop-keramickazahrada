@@ -76,3 +76,29 @@ export async function onRequestError(
     /* Hlásič chyb nesmí být další chyba. */
   }
 }
+
+/**
+ * Paměť serveru do logu (30. 11. 2026) — řádek za deset minut.
+ *
+ * Paměť je na Railway tři čtvrtiny účtu a graf ukazuje jedno číslo. Tady je
+ * rozpad: halda JavaScriptu, buffery mimo haldu (zmenšování fotek) a zbytek,
+ * který drží systémový alokátor. Podle toho se nastavuje strop, ne od oka.
+ * Čte se `railway logs -s Storefront | grep "\[pamet\]"`.
+ */
+export async function register(): Promise<void> {
+  if (process.env.NEXT_RUNTIME !== "nodejs") return
+  if (process.env.NODE_ENV !== "production") return
+
+  const mb = (bajty: number): number => Math.round(bajty / 1024 / 1024)
+  const zapis = () => {
+    const pamet = process.memoryUsage()
+    console.log(
+      `[pamet] rss=${mb(pamet.rss)} heapUsed=${mb(pamet.heapUsed)} heapTotal=${mb(pamet.heapTotal)} ` +
+        `external=${mb(pamet.external)} arrayBuffers=${mb(pamet.arrayBuffers)} ` +
+        `uptimeMin=${Math.round(process.uptime() / 60)}`
+    )
+  }
+
+  const casovac = setInterval(zapis, 10 * 60 * 1000)
+  casovac.unref?.()
+}
