@@ -81,6 +81,15 @@ const nextConfig = {
     // allowed for decorative images that don't pass an explicit quality.
     // Listing the values now is also what Next 16 will require.
     qualities: [75, 100],
+    /*
+     * Zmenšená fotka se drží 31 dní (30. 11. 2026). Bez toho platila lhůta ze
+     * zdroje: 4 h u fotek z R2, 60 s u souborů z `public/` — server tak tytéž
+     * fotky stahoval a přepočítával pořád dokola (9–24 GB příchozích dat denně).
+     * Fotka s novým obsahem má vždy novou adresu, takže stará nikomu nezůstane.
+     */
+    minimumCacheTTL: 60 * 60 * 24 * 31,
+    /* Strop keše zmenšených fotek na disku kontejneru (nejstarší vypadnou). */
+    maximumDiskCacheSize: 400 * 1024 * 1024,
     remotePatterns: [
       {
         protocol: "http",
@@ -139,6 +148,18 @@ const nextConfig = {
    * (právní brief E1, 29. 11. 2026; `src/lib/util/cms-media.ts`). Middleware tuhle
    * cestu nechává být (matcher v `src/middleware.ts`).
    */
+  /*
+   * Soubory z `public/assets` a písma: prohlížeč je drží den a dalších 30 dní
+   * použije starou kopii, zatímco si na pozadí ověří novou. Dřív `max-age=0`,
+   * tedy dotaz na server při každé stránce.
+   */
+  async headers() {
+    const value = "public, max-age=86400, stale-while-revalidate=2592000"
+    return ["/assets/:path*", "/fonts/:path*"].map((source) => ({
+      source,
+      headers: [{ key: "Cache-Control", value }],
+    }))
+  },
   async rewrites() {
     const supabase = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/+$/, "")
     return supabase
