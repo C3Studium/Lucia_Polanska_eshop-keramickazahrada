@@ -43,7 +43,7 @@ type Row = { cells: Para[][]; fill?: RGB }
 const toBytes = (base64: string) => new Uint8Array(Buffer.from(base64, "base64"))
 
 /** Znaky, které font nemá (emoji, typografické uvozovky…), nahradí nebo vypustí. */
-const makeSanitizer = (font: PDFFont) => {
+export const makeSanitizer = (font: PDFFont) => {
   const supported = new Set<number>(font.getCharacterSet())
   const fallback: Record<string, string> = {
     "„": '"',

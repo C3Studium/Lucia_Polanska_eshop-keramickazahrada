@@ -207,8 +207,9 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
       : null
 
   const parcelDefaults = parcelDefaultsFor({
-    items: order?.items ?? [],
+    items: (order?.items ?? []).map((item: any) => ({ ...item, quantity: lineQuantityOf(item) })),
     balikovnaPickup: viaBalikovna,
+    fragile: (order?.shipping_methods ?? []).some((method: any) => method?.data?.fragile === true),
   })
 
   const withContext = (body: LabelResponse): LabelResponse => ({
@@ -479,7 +480,8 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
    * štítku: Medusa metadata slučuje, vynechaný klíč by přežil.
    * Balíkovna na výdejnu jen jeden balík (víc ČP tiše zahodí).
    */
-  const volba = (req.body ?? {}) as { size?: unknown; packages?: unknown }
+  const volba = (req.body ?? {}) as { size?: unknown; packages?: unknown; weight_kg?: unknown; fragile?: unknown }
+  const vaha = Number(volba.weight_kg)
   const naVydejnu = (order.shipping_methods ?? []).some((method: any) =>
     isBalikovnaPickupMethod(method)
   )
@@ -490,6 +492,8 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
         ...(order.metadata ?? {}),
         cp_parcel_size: jeVelikost(volba.size) ? volba.size : "",
         cp_parcel_count: naVydejnu ? 1 : pocetKusu(volba.packages ?? 1, "DR"),
+        cp_parcel_weight: Number.isFinite(vaha) && vaha > 0 && vaha <= 50 ? vaha : "",
+        cp_parcel_fragile: naVydejnu || typeof volba.fragile !== "boolean" ? "" : volba.fragile ? "1" : "0",
         ...(isTest ? { cp_test_zip: "10000" } : {}),
       },
     },

@@ -4,12 +4,16 @@ import {
   Button,
   Container,
   Heading,
+  Input,
   Skeleton,
+  Switch,
   Text,
   toast,
 } from "@medusajs/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { cisloZPole } from "../../lib/shipping-label/sizes";
 import { sdk } from "../lib/sdk";
 import { Volby } from "../components/nastaveni-kousky";
 import { useExpertMode } from "../lib/expert-mode";
@@ -40,7 +44,7 @@ type LabelResponse = {
   filename?: string | null;
   generated_at?: string | null;
   /** Předvyplnění: velikost podle výrobků, 1 balík, max. počet balíků. */
-  parcel_defaults?: { size: Velikost; packages: number; max_packages: number };
+  parcel_defaults?: { size: Velikost; packages: number; max_packages: number; weight_kg?: number | null; fragile?: boolean };
   /** Jak zásilka odešla. */
   parcel?: { size: string | null; count: number } | null;
   /** Víc balíků: každý jako samostatné PDF („1/2", „2/2"). */
@@ -54,6 +58,19 @@ const VELIKOSTI: { value: Velikost; label: string }[] = [
   { value: "L", label: "L" },
   { value: "XL", label: "XL" },
 ];
+
+/**
+ * „Další štítek" (30. 11. 2026): formulář stránky Štítky s adresou z téhle
+ * objednávky — druhý balík, náhradní kus, nebo jen adresní štítek. Objednávka
+ * ani její zásilka se tím nemění.
+ */
+const DalsiStitek = ({ orderId }: { orderId: string }) => (
+  <div className="px-6 py-3">
+    <Button size="small" variant="transparent" asChild>
+      <Link to={`/stitky?objednavka=${orderId}`} data-testid="dalsi-stitek">Další štítek</Link>
+    </Button>
+  </div>
+);
 
 /**
  * Štítek České pošty na detailu objednávky (doplněk k frontě Denní práce).
@@ -100,6 +117,10 @@ export const CpLabelPanel = ({ order }: { order: AdminOrder }) => {
   const maxBaliku = Math.max(1, defaults?.max_packages ?? 1);
   const naAdresu = maxBaliku > 1;
   const pocet = Math.min(baliku, maxBaliku);
+  /* Váha a Křehké (30. 11. 2026): prázdné / nezměněné = automatika jako dřív. */
+  const [vaha, setVaha] = useState("");
+  const [krehke, setKrehke] = useState<boolean | null>(null);
+  const zvoleneKrehke = krehke ?? defaults?.fragile ?? false;
 
   const generate = useMutation<LabelResponse, Error, boolean>({
     mutationFn: (test: boolean) =>
@@ -107,7 +128,12 @@ export const CpLabelPanel = ({ order }: { order: AdminOrder }) => {
         `/admin/merchant-orders/${order.id}/label${test ? "?test=1" : ""}`,
         {
           method: "POST",
-          body: { size: zvolenaVelikost, packages: pocet },
+          body: {
+            size: zvolenaVelikost,
+            packages: pocet,
+            weight_kg: cisloZPole(vaha),
+            ...(krehke === null ? {} : { fragile: krehke }),
+          },
         }
       ),
     onSuccess: async (result, test) => {
@@ -164,6 +190,7 @@ export const CpLabelPanel = ({ order }: { order: AdminOrder }) => {
                 } — štítek se tu netiskne.`}
           </Text>
         </div>
+        <DalsiStitek orderId={order.id} />
       </Container>
     );
   }
@@ -414,6 +441,53 @@ export const CpLabelPanel = ({ order }: { order: AdminOrder }) => {
                           </Button>
                         </div>
                       </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span>
+                          <Text size="small" weight="plus">Váha</Text>
+                          <Text size="xsmall" className="text-ui-fg-subtle">
+                            {vaha
+                              ? pocet > 1 ? "Celkem za všechny balíky" : "Změněno ručně"
+                              : defaults?.weight_kg
+                                ? `Podle výrobků: ${String(defaults.weight_kg).replace(".", ",")} kg`
+                                : "Výrobky váhu nemají — nechte prázdné, nebo doplňte"}
+                          </Text>
+                        </span>
+                        <span className="flex items-center gap-2">
+                          <Input
+                            aria-label="Váha v kg"
+                            className="w-20 text-right"
+                            inputMode="decimal"
+                            value={vaha}
+                            placeholder={defaults?.weight_kg ? String(defaults.weight_kg).replace(".", ",") : ""}
+                            disabled={generate.isPending}
+                            onChange={(event) => setVaha(event.target.value)}
+                          />
+                          <Text size="small" className="text-ui-fg-subtle">kg</Text>
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span>
+                          <Text size="small" weight="plus">Křehké</Text>
+                          <Text size="xsmall" className="text-ui-fg-subtle">
+                            {!naAdresu
+                              ? "Do Balíkovny křehké nejde."
+                              : krehke === null
+                                ? "Podle dopravy objednávky"
+                                : "Změněno ručně"}
+                          </Text>
+                        </span>
+                        <Switch
+                          aria-label="Křehké"
+                          checked={naAdresu && zvoleneKrehke}
+                          disabled={generate.isPending || !naAdresu}
+                          onCheckedChange={setKrehke}
+                        />
+                      </div>
+                      {naAdresu && zvoleneKrehke && pocet > 1 && (
+                        <Text size="xsmall" className="text-ui-fg-subtle">
+                          Znak Křehké vytiskne pošta jen na první balík — na ostatní nalepte nálepku.
+                        </Text>
+                      )}
                     </div>
                   )}
                   {/* Zrušená objednávka se nepodává — tlačítko by lhalo. */}
@@ -458,6 +532,7 @@ export const CpLabelPanel = ({ order }: { order: AdminOrder }) => {
           </>
         )}
       </div>
+      <DalsiStitek orderId={order.id} />
     </Container>
   );
 };

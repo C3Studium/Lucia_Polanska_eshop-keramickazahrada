@@ -388,6 +388,10 @@ const medusaConfig = {
       resolve: "./src/modules/consent-log",
     },
     {
+      // Štítky bez objednávky (stránka Štítky) — zásilka ČP nebo jen adresa.
+      resolve: "./src/modules/shipping-label",
+    },
+    {
       // Návod — GIFy k otazníkům v adminu a v obchodě (klíč → soubor).
       resolve: "./src/modules/navod",
     },
