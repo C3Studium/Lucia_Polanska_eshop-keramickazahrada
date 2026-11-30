@@ -1,152 +1,129 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk";
 import { TruckFast } from "@medusajs/icons";
-import { Button, Container, Heading, Text, toast } from "@medusajs/ui";
-import { QueryClientProvider, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { ConfirmDialog } from "../../components/confirm-dialog";
+import { Button, Container, Heading, Input, Switch, Text, toast } from "@medusajs/ui";
+import { QueryClientProvider, useMutation, useQuery } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { cisloZPole, VELIKOSTI_BALIKU, type VelikostBaliku } from "../../../lib/shipping-label/sizes";
+import { NahledStitku } from "../../components/nahled-stitku";
 import { NavodTip } from "../../components/navod-tip";
-import { FormularStitku, NahledAdresniho } from "../../components/stitky/formular";
-import {
-  coChybi,
-  novyKlic,
-  pozadavek,
-  PRAZDNY_STAV,
-  stavZDat,
-  stavZObjednavky,
-  velikostNaStitku,
-  type Druh,
-  type StavStitku,
-} from "../../components/stitky/stav";
-import { SeznamStitku, TlacitkaStitku, sledovani, type DetailStitku, type RadekStitku } from "../../components/stitky/vysledek";
-import { SubTabs } from "../../components/work-tabs";
 import { ceskaChyba } from "../../lib/ceska-chyba";
 import { adminQueryClient } from "../../lib/query-client";
 import { sdk } from "../../lib/sdk";
-import { useUrlPatch, useUrlState } from "../../lib/url-state";
+import { sdiletStitek, stahnoutStitek } from "../../lib/stitky";
 
 /**
- * Štítky (30. 11. 2026, přání Lucie) — balík, který není z objednávky
- * v obchodě: po telefonu, náhradní kus, dárek.
+ * Štítky (30. 11. 2026, přání Lucie) — prázdný štítek České pošty.
  *
- * - **Zásilka České pošty** — stejný štítek jako u objednávky (čárový kód,
- *   velikost, váha, Křehké). Vytvořením se zásilka u pošty zaregistruje,
- *   zrušit nejde — proto potvrzení.
- * - **Adresní štítek** — jen vytištěná adresa; poště se nic neposílá.
- * - **Vytvořené** — znovu stáhnout, použít znovu, smazat.
- *
- * Z objednávky sem vede „Další štítek" (`?objednavka=…`) s vyplněnou adresou.
+ * Vlevo skutečný štítek, vpravo co na něm má být: počet balíků, velikost,
+ * Křehké. Vytvořit → Uložit / Sdílet. Nic víc tu schválně není: adresa se
+ * dopíše rukou, poště se nic neposílá a nic se neukládá.
  */
 
-type Zalozka = "posta" | "adresni" | "vytvorene";
+const MAX_BALIKU = 20;
 
-type Seznam = {
-  labels: RadekStitku[];
-  credentials_ready: boolean;
-  test_environment: boolean;
-  sender: { name: string; address: string; phone: string; email: string };
-};
+type Balik = { velikost: VelikostBaliku | null; vaha: string };
+type Stav = { sluzba: "DR" | "NB"; baliky: Balik[]; krehke: boolean };
+type Hotovy = { filename: string; pdf_base64: string };
 
-const Vysledek = ({ detail, onNovy, onZnovu }: { detail: DetailStitku; onNovy: () => void; onZnovu: () => void }) => {
-  const hotovo = detail.state === "done";
-  return (
-    <div className="flex flex-col gap-y-3" data-testid="vysledek-stitku">
-      <Text size="small" weight="plus" className={hotovo ? "" : "text-ui-fg-error"}>
-        {hotovo
-          ? detail.kind === "post"
-            ? "Štítek je hotový"
-            : "Adresní štítek je hotový"
-          : detail.state === "failed"
-            ? "Pošta zásilku nepřijala"
-            : "Zkontrolujte zásilku v portálu pošty"}
-      </Text>
-      <Text size="small" className="text-ui-fg-subtle break-words">{detail.title}</Text>
-      {detail.parcel_codes.map((cislo) => (
-        <a key={cislo} href={sledovani(cislo)} target="_blank" rel="noreferrer" className="text-ui-fg-interactive hover:text-ui-fg-interactive-hover font-mono text-sm">
-          {cislo}
-        </a>
-      ))}
-      {detail.error && <Text size="small" className="text-ui-fg-error">{detail.error}</Text>}
-      <TlacitkaStitku detail={detail} />
-      {hotovo ? (
-        <Button size="small" variant="secondary" onClick={onNovy}>Nový štítek</Button>
-      ) : (
-        <Button size="small" variant="secondary" onClick={onZnovu}>
-          {detail.state === "failed" ? "Opravit a zkusit znovu" : "V portálu zásilka není — zkusit znovu"}
-        </Button>
-      )}
-    </div>
-  );
-};
+const VYCHOZI: Stav = { sluzba: "DR", baliky: [{ velikost: null, vaha: "" }], krehke: false };
+
+/**
+ * Velké tlačítko s výběrem — kliknutí na vybranou velikost ji zase zruší.
+ * Pevná modrá: modrá z adminu je pod bílým textem málo kontrastní (ve tmavém 2,5 : 1).
+ */
+const Vyber = ({
+  vybrano,
+  onClick,
+  nazev,
+  popis,
+  ...rest
+}: {
+  vybrano: boolean;
+  onClick: () => void;
+  nazev: string;
+  popis?: string;
+  "aria-label"?: string;
+}) => (
+  <button
+    type="button"
+    aria-pressed={vybrano}
+    onClick={onClick}
+    className={`flex min-h-[56px] min-w-0 flex-col items-center justify-center rounded-lg px-1 py-1.5 ${
+      vybrano ? "bg-[#1d4ed8] text-white" : "bg-ui-bg-base shadow-borders-base text-ui-fg-base hover:bg-ui-bg-base-hover"
+    }`}
+    {...rest}
+  >
+    <span className="text-base font-medium leading-tight">{nazev}</span>
+    {popis && <span className={`whitespace-nowrap text-xs leading-tight ${vybrano ? "" : "text-ui-fg-subtle"}`}>{popis}</span>}
+  </button>
+);
+
+const Otazka = ({ nazev, children }: { nazev: string; children: ReactNode }) => (
+  <section className="flex flex-col gap-y-2">
+    <Text size="large" weight="plus">
+      {nazev}
+    </Text>
+    {children}
+  </section>
+);
 
 const StitkyInner = () => {
-  const queryClient = useQueryClient();
-  const [params] = useSearchParams();
-  const zapis = useUrlPatch();
-  const [zalozka, setZalozka] = useUrlState<Zalozka>("zalozka", "posta");
-  const objednavka = params.get("objednavka");
-  const [stav, setStav] = useState<StavStitku>(PRAZDNY_STAV);
-  const [vysledek, setVysledek] = useState<DetailStitku | null>(null);
-  const [potvrdit, setPotvrdit] = useState(false);
-  /* Jeden klíč = jedno vyplnění: dvojklik ani výpadek spojení nepodá dvakrát. */
-  const klic = useRef(novyKlic());
+  const [stav, setStav] = useState<Stav>(VYCHOZI);
+  const [ukazany, setUkazany] = useState(0);
+  const [hotovy, setHotovy] = useState<Hotovy | null>(null);
 
-  const druh: Druh = zalozka === "adresni" ? "address" : "post";
-  const zmen = (cast: Partial<StavStitku>) => setStav((s) => ({ ...s, ...cast }));
-
-  const seznam = useQuery<Seznam>({
+  const udaje = useQuery<{ sender: { name: string; address: string }; post_code: string }>({
     queryKey: ["shipping-labels"],
     queryFn: () => sdk.client.fetch("/admin/shipping-labels"),
   });
 
-  const predvyplneni = useQuery<{ order: { id: string; display_id: number }; prefill: any }>({
-    queryKey: ["shipping-label-prefill", objednavka],
-    queryFn: () => sdk.client.fetch("/admin/shipping-labels/prefill", { query: { order_id: objednavka } }),
-    enabled: Boolean(objednavka),
-    retry: false,
-    staleTime: Infinity,
-  });
-  const naplneno = useRef<string | null>(null);
-  useEffect(() => {
-    if (!objednavka || !predvyplneni.data || naplneno.current === objednavka) return;
-    naplneno.current = objednavka;
-    setStav(stavZObjednavky(predvyplneni.data.prefill));
-    setVysledek(null);
-    klic.current = novyKlic();
-  }, [objednavka, predvyplneni.data]);
+  /* Změna zahodí hotové PDF — nestáhne se štítek s něčím jiným, než je na náhledu. */
+  const zmen = (cast: Partial<Stav>) => {
+    setStav((s) => ({ ...s, ...cast }));
+    setHotovy(null);
+  };
+  const pocet = stav.baliky.length;
+  const doBalikovny = stav.sluzba === "NB";
+  const krehke = stav.krehke && !doBalikovny;
+  const index = Math.min(ukazany, pocet - 1);
+
+  const nastavPocet = (n: number) => {
+    const baliky = stav.baliky.slice(0, n);
+    /* Další balík přebírá velikost posledního — nejčastěji jsou stejné. */
+    while (baliky.length < n) baliky.push({ velikost: baliky[baliky.length - 1].velikost, vaha: "" });
+    zmen({ baliky });
+    setUkazany(n - 1);
+  };
+  const zmenBalik = (i: number, cast: Partial<Balik>) => {
+    zmen({ baliky: stav.baliky.map((b, j) => (j === i ? { ...b, ...cast } : b)) });
+    setUkazany(i);
+  };
+  const parcels = stav.baliky.map((b) => ({ size: b.velikost, weight_kg: cisloZPole(b.vaha) }));
 
   const vytvor = useMutation({
     mutationFn: () =>
-      sdk.client
-        .fetch<{ label: DetailStitku }>("/admin/shipping-labels", {
-          method: "POST",
-          body: pozadavek(druh, stav, klic.current, objednavka),
-        })
-        .then((r) => r.label),
-    onSuccess: async (label) => {
-      setVysledek(label);
-      await queryClient.invalidateQueries({ queryKey: ["shipping-labels"] });
-      if (label.state === "done") toast.success(label.kind === "post" ? "Štítek České pošty je hotový" : "Adresní štítek je hotový");
-      else toast.error(label.state === "failed" ? "Pošta zásilku nepřijala" : "Není jisté, jestli zásilka vznikla");
-    },
+      sdk.client.fetch<Hotovy>("/admin/shipping-labels", {
+        method: "POST",
+        body: { service: stav.sluzba, parcels, fragile: krehke },
+      }),
+    onSuccess: setHotovy,
     onError: (error) => toast.error(ceskaChyba(error, "Štítek se nepodařilo vytvořit.")),
   });
 
-  const novy = () => {
-    setStav(PRAZDNY_STAV);
-    setVysledek(null);
-    klic.current = novyKlic();
-    naplneno.current = null;
-    if (objednavka) zapis({ objednavka: null });
+  const kTisku = { url: "", tracking_number: null, pdf_base64: hotovy?.pdf_base64 ?? null };
+  const uloz = () => {
+    if (!hotovy || !stahnoutStitek(kTisku, hotovy.filename)) toast.error("Štítek se nepodařilo uložit.");
   };
-  const znovu = () => {
-    setVysledek(null);
-    klic.current = novyKlic();
+  const sdilej = async () => {
+    if (!hotovy) return;
+    const vysledek = await sdiletStitek(kTisku, hotovy.filename);
+    if (vysledek === "unsupported") {
+      uloz();
+      toast.info("Sdílení na tomhle zařízení nejde — štítek se uložil.");
+    } else if (vysledek === "error") {
+      toast.error("Sdílení se nepodařilo.");
+    }
   };
-
-  const chybi = coChybi(druh, stav);
-  const bezPristupu = druh === "post" && seznam.data?.credentials_ready === false;
-  const prijemce = stav.firma || stav.jmeno;
 
   return (
     <Container className="divide-y p-0">
@@ -155,142 +132,119 @@ const StitkyInner = () => {
           <Heading>Štítky</Heading>
           <NavodTip tema="stitky.novy" />
         </span>
-        <Text size="small" className="text-ui-fg-subtle mt-1 max-w-2xl">
-          Štítek na balík, který není z objednávky v obchodě — třeba po telefonu.
-          Štítek České pošty je stejný jako u objednávek: s váhou, velikostí i Křehkým.
+        <Text className="text-ui-fg-subtle mt-1 max-w-2xl">
+          Prázdný štítek České pošty. Vyberte, co na něm má být — adresu dopíšete rukou.
         </Text>
       </header>
 
-      <SubTabs
-        tabs={[
-          { key: "posta", label: "Zásilka České pošty" },
-          { key: "adresni", label: "Adresní štítek" },
-          { key: "vytvorene", label: "Vytvořené", count: seznam.data?.labels.length },
-        ]}
-        active={zalozka}
-        onSelect={(key) => {
-          setZalozka(key as Zalozka);
-          /* Výsledek patří k záložce, kde vznikl. */
-          if (vysledek && key !== "vytvorene" && (key === "adresni" ? "address" : "post") !== vysledek.kind) setVysledek(null);
-        }}
-      />
-
-      {zalozka === "vytvorene" ? (
-        <SeznamStitku
-          radky={seznam.data?.labels ?? []}
-          nacita={seznam.isLoading}
-          chyba={seznam.isError ? seznam.error : null}
-          onPouzit={(detail) => {
-            setStav(stavZDat(detail.data));
-            setVysledek(null);
-            klic.current = novyKlic();
-            setZalozka(detail.kind === "address" ? "adresni" : "posta");
-          }}
-        />
-      ) : (
-        <div className="grid gap-6 px-6 py-5 min-[1100px]:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="flex min-w-0 flex-col gap-y-5">
-            {objednavka && (
-              <div className="bg-ui-bg-subtle flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2">
-                <Text size="small">
-                  {predvyplneni.isError
-                    ? ceskaChyba(predvyplneni.error, "Objednávku se nepodařilo načíst.")
-                    : predvyplneni.data
-                      ? `Vyplněno podle objednávky #${predvyplneni.data.order.display_id}. Objednávka se tím nemění.`
-                      : "Načítám objednávku…"}
+      <div className="grid gap-8 px-6 py-6 min-[1000px]:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
+        <div className="min-w-0">
+          <div className="mx-auto flex w-full max-w-[260px] flex-col gap-y-3 min-[1000px]:sticky min-[1000px]:top-4 min-[1000px]:max-w-[400px]">
+            <NahledStitku
+              stitek={{ service: stav.sluzba, sender: udaje.data?.sender ?? null, postCode: udaje.data?.post_code ?? "", parcels, fragile: krehke }}
+              index={index}
+            />
+            {pocet > 1 && (
+              <div className="flex items-center justify-between gap-2">
+                <Button size="large" variant="secondary" aria-label="Předchozí štítek" disabled={index === 0} onClick={() => setUkazany(index - 1)}>
+                  ←
+                </Button>
+                <Text weight="plus" aria-live="polite">
+                  Štítek {index + 1} z {pocet}
                 </Text>
-                <Link to={`/orders/${objednavka}`} className="text-ui-fg-interactive hover:text-ui-fg-interactive-hover txt-compact-small">
-                  Zpět na objednávku
-                </Link>
+                <Button size="large" variant="secondary" aria-label="Další štítek" disabled={index === pocet - 1} onClick={() => setUkazany(index + 1)}>
+                  →
+                </Button>
               </div>
             )}
-            <FormularStitku druh={druh} stav={stav} zmen={zmen} />
           </div>
-
-          <aside className="min-w-0">
-            <div className="flex flex-col gap-y-4 min-[1100px]:sticky min-[1100px]:top-4">
-              {druh === "address" && !vysledek && <NahledAdresniho stav={stav} odesilatel={seznam.data?.sender} />}
-              <div className="bg-ui-bg-subtle flex flex-col gap-y-3 rounded-lg p-4">
-                {vysledek ? (
-                  <Vysledek detail={vysledek} onNovy={novy} onZnovu={znovu} />
-                ) : (
-                  <>
-                    <Text size="small" weight="plus">
-                      {druh === "post" ? "Štítek České pošty" : "Adresní štítek"}
-                    </Text>
-                    <Text size="small" className="text-ui-fg-subtle">
-                      {druh === "post"
-                        ? "S čárovým kódem, jako u objednávek. Zásilka se zároveň zapíše u České pošty — v jejich aplikaci už nic nevyplňujete."
-                        : "Jen adresa k nalepení. České poště se nic neposílá, balík podáte u přepážky."}
-                    </Text>
-                    {seznam.data?.test_environment && druh === "post" && (
-                      <Text size="small" className="text-ui-fg-error">
-                        Pošta běží ve zkušebním režimu — štítek není platný.
-                      </Text>
-                    )}
-                    {bezPristupu ? (
-                      <Text size="small" className="text-ui-fg-error">
-                        Chybí přístupy k České poště, štítek teď nejde vytvořit.
-                      </Text>
-                    ) : chybi.length > 0 ? (
-                      <Text size="small" className="text-ui-fg-subtle" data-testid="co-chybi">
-                        Ještě doplňte: {chybi.join(", ")}.
-                      </Text>
-                    ) : null}
-                    <Button
-                      variant="primary"
-                      isLoading={vytvor.isPending}
-                      disabled={vytvor.isPending || bezPristupu || chybi.length > 0}
-                      onClick={() => (druh === "post" ? setPotvrdit(true) : vytvor.mutate())}
-                    >
-                      {druh === "post"
-                        ? stav.baliky.length > 1
-                          ? `Vytvořit ${stav.baliky.length} ${stav.baliky.length < 5 ? "štítky" : "štítků"}`
-                          : "Vytvořit štítek"
-                        : "Vytvořit adresní štítek"}
-                    </Button>
-                    {(stav !== PRAZDNY_STAV || objednavka) && (
-                      <Button size="small" variant="transparent" onClick={novy}>
-                        Vymazat formulář
-                      </Button>
-                    )}
-                  </>
-                )}
-              </div>
-            </div>
-          </aside>
         </div>
-      )}
 
-      <ConfirmDialog
-        open={potvrdit}
-        onOpenChange={setPotvrdit}
-        destructive={false}
-        title="Vytvořit štítek České pošty?"
-        description={
-          stav.sluzba === "NB"
-            ? `${prijemce} — Balíkovna ${stav.vydejna?.name ?? ""}`
-            : `${prijemce}, ${stav.ulice}, ${stav.psc} ${stav.mesto}`
-        }
-        items={stav.baliky.map((balik, index) =>
-          [
-            stav.baliky.length > 1 ? `Balík ${index + 1}` : "Balík",
-            `${balik.vaha} kg`,
-            `velikost ${velikostNaStitku(balik) ?? "?"}`,
-            stav.krehke && stav.sluzba === "DR" && index === 0 ? "Křehké" : null,
-          ]
-            .filter(Boolean)
-            .join(" · ")
-        )}
-        consequence="Zásilka se zapíše u České pošty a zrušit ji odsud nejde. Když balík nakonec nepošlete, jen ho neodevzdáte."
-        confirmLabel="Vytvořit štítek"
-        cancelLabel="Zpět"
-        isPending={vytvor.isPending}
-        onConfirm={() => {
-          setPotvrdit(false);
-          vytvor.mutate();
-        }}
-      />
+        <div className="flex min-w-0 max-w-[560px] flex-col gap-y-6">
+          <Otazka nazev="Kam balík jede">
+            <div className="grid grid-cols-2 gap-2">
+              <Vyber vybrano={!doBalikovny} onClick={() => zmen({ sluzba: "DR" })} nazev="Na adresu" />
+              <Vyber vybrano={doBalikovny} onClick={() => zmen({ sluzba: "NB" })} nazev="Do Balíkovny" />
+            </div>
+          </Otazka>
+
+          <Otazka nazev="Počet balíků">
+            <div className="flex items-center gap-3" role="group" aria-label="Počet balíků">
+              <Button size="xlarge" variant="secondary" className="min-h-[56px] min-w-[64px] text-xl" aria-label="Ubrat balík" disabled={pocet <= 1} onClick={() => nastavPocet(pocet - 1)}>
+                −
+              </Button>
+              <span className="min-w-[2ch] text-center text-2xl font-medium" aria-live="polite">
+                {pocet}
+              </span>
+              <Button size="xlarge" variant="secondary" className="min-h-[56px] min-w-[64px] text-xl" aria-label="Přidat balík" disabled={pocet >= MAX_BALIKU} onClick={() => nastavPocet(pocet + 1)}>
+                +
+              </Button>
+            </div>
+          </Otazka>
+
+          {stav.baliky.map((balik, i) => (
+            <Otazka key={i} nazev={pocet > 1 ? `Velikost — balík ${i + 1}` : "Velikost"}>
+              <div className="grid grid-cols-4 gap-2" data-testid={`velikost-${i + 1}`}>
+                {VELIKOSTI_BALIKU.map(({ value, max }) => (
+                  <Vyber
+                    key={value}
+                    vybrano={balik.velikost === value}
+                    onClick={() => zmenBalik(i, { velikost: balik.velikost === value ? null : value })}
+                    nazev={value}
+                    popis={`do ${max} cm`}
+                    aria-label={`Velikost ${value}, nejdelší strana do ${max} cm${pocet > 1 ? `, balík ${i + 1}` : ""}`}
+                  />
+                ))}
+              </div>
+              <label className="flex items-center gap-2">
+                <Text className="text-ui-fg-subtle">Váha (nepovinné)</Text>
+                <Input
+                  aria-label={pocet > 1 ? `Váha balíku ${i + 1} v kg` : "Váha v kg"}
+                  className="w-24 text-right"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={balik.vaha}
+                  onChange={(e) => zmenBalik(i, { vaha: e.target.value })}
+                />
+                <Text className="text-ui-fg-subtle">kg</Text>
+              </label>
+            </Otazka>
+          ))}
+
+          <label className="bg-ui-bg-base shadow-borders-base flex min-h-[56px] items-center justify-between gap-4 rounded-lg px-4 py-2">
+            <span className="min-w-0">
+              <Text size="large" weight="plus">
+                Křehké
+              </Text>
+              {doBalikovny && <Text className="text-ui-fg-subtle">Do Balíkovny křehké nejde, pošta ho nevezme.</Text>}
+            </span>
+            <Switch checked={krehke} disabled={doBalikovny} onCheckedChange={(zapnuto) => zmen({ krehke: zapnuto })} aria-label="Křehké" />
+          </label>
+
+          <div className="flex flex-col gap-y-3">
+            {hotovy ? (
+              <>
+                <Text size="large" weight="plus" role="status">
+                  {pocet > 1 ? "Štítky jsou hotové" : "Štítek je hotový"}
+                </Text>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button size="xlarge" variant="primary" className="min-h-[56px] w-full" onClick={uloz}>
+                    Uložit
+                  </Button>
+                  <Button size="xlarge" variant="secondary" className="min-h-[56px] w-full" onClick={() => void sdilej()}>
+                    Sdílet
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <Button size="xlarge" variant="primary" className="min-h-[56px] w-full" isLoading={vytvor.isPending} disabled={vytvor.isPending} onClick={() => vytvor.mutate()}>
+                {pocet > 1 ? `Vytvořit ${pocet} ${pocet < 5 ? "štítky" : "štítků"}` : "Vytvořit štítek"}
+              </Button>
+            )}
+            <Text className="text-ui-fg-subtle">České poště se nic neposílá. Čárový kód doplní pošta u přepážky.</Text>
+          </div>
+        </div>
+      </div>
     </Container>
   );
 };

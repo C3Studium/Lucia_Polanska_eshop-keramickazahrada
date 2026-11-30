@@ -12,7 +12,6 @@ import {
 } from "@medusajs/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { cisloZPole } from "../../lib/shipping-label/sizes";
 import { sdk } from "../lib/sdk";
 import { Volby } from "../components/nastaveni-kousky";
@@ -58,19 +57,6 @@ const VELIKOSTI: { value: Velikost; label: string }[] = [
   { value: "L", label: "L" },
   { value: "XL", label: "XL" },
 ];
-
-/**
- * „Další štítek" (30. 11. 2026): formulář stránky Štítky s adresou z téhle
- * objednávky — druhý balík, náhradní kus, nebo jen adresní štítek. Objednávka
- * ani její zásilka se tím nemění.
- */
-const DalsiStitek = ({ orderId }: { orderId: string }) => (
-  <div className="px-6 py-3">
-    <Button size="small" variant="transparent" asChild>
-      <Link to={`/stitky?objednavka=${orderId}`} data-testid="dalsi-stitek">Další štítek</Link>
-    </Button>
-  </div>
-);
 
 /**
  * Štítek České pošty na detailu objednávky (doplněk k frontě Denní práce).
@@ -190,7 +176,6 @@ export const CpLabelPanel = ({ order }: { order: AdminOrder }) => {
                 } — štítek se tu netiskne.`}
           </Text>
         </div>
-        <DalsiStitek orderId={order.id} />
       </Container>
     );
   }
@@ -532,7 +517,6 @@ export const CpLabelPanel = ({ order }: { order: AdminOrder }) => {
           </>
         )}
       </div>
-      <DalsiStitek orderId={order.id} />
     </Container>
   );
 };

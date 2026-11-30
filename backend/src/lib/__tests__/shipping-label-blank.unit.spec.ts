@@ -1,0 +1,145 @@
+jest.mock("../merchant-settings", () => ({
+  getLegalFacts: async () => ({ facts: { "seller.name": "Lucie Polanská", "seller.address": "Putim 229, 397 01 Putim" } }),
+}))
+
+import { readFileSync } from "fs"
+import { join } from "path"
+import { PDFDocument } from "pdf-lib"
+
+import { GET, POST } from "../../api/admin/shipping-labels/route"
+
+import { prvkyStitku, pscSMezerou, radkyOdesilatele, vahaNaStitku, type PrazdnyStitek, type PrvekTextu } from "../shipping-label/blank-layout"
+import { BlankLabelSchema, generateBlankLabelPdf, nazevPrazdneho } from "../shipping-label/blank-pdf"
+
+/** Prázdný štítek České pošty (stránka Štítky, 30. 11. 2026). Bez sítě. */
+
+const sender = { name: "Lucie Polanská", address: "Putim 229, 397 01 Putim" }
+const stitek = (over: Partial<PrazdnyStitek> = {}): PrazdnyStitek => ({
+  service: "DR",
+  sender,
+  postCode: "39701",
+  parcels: [{ size: "M", weight_kg: null }],
+  fragile: false,
+  ...over,
+})
+const texty = (s: PrazdnyStitek, i = 0) =>
+  prvkyStitku(s, i).filter((p): p is PrvekTextu => p.typ === "text").map((p) => p.text)
+const obrazky = (s: PrazdnyStitek, i = 0) => prvkyStitku(s, i).flatMap((p) => (p.typ === "obrazek" ? [p.klic] : []))
+const pages = async (s: PrazdnyStitek) => (await PDFDocument.load(await generateBlankLabelPdf(s))).getPages()
+
+describe("prázdný štítek — co na něm je", () => {
+  it("velikost, Křehké a počet balíků", () => {
+    const s = stitek({ fragile: true, parcels: [{ size: "S", weight_kg: null }, { size: "XL", weight_kg: 4.2 }] })
+    expect(obrazky(s)).toEqual(["logoAdresa", "kusy", "dum", "krehke", "vaha"])
+    expect(texty(s, 0)).toEqual(expect.arrayContaining(["1", "2", "S", "VELIKOST"]))
+    expect(texty(s, 0)).not.toContain("4,200")
+    expect(texty(s, 1)).toEqual(expect.arrayContaining(["2", "XL", "4,200"]))
+    /* Na rozdíl od pošty je Křehké na každém balíku. */
+    expect(obrazky(s, 1)).toContain("krehke")
+  })
+  it("jeden balík bez výběru: žádné 1/1, žádná velikost, žádné Křehké", () => {
+    const s = stitek({ parcels: [{ size: null, weight_kg: null }] })
+    expect(obrazky(s)).toEqual(["logoAdresa", "dum", "vaha"])
+    expect(texty(s)).toEqual(["ODESÍLATEL", "From", "ADRESÁT", "To", "PP: 397 01", "Lucie Polanská", "Putim 229", "Putim", "397 01", "Pozn.:"])
+  })
+  it("Balíkovna má své logo a značku, bez 1/2 a bez Křehkého", () => {
+    const s = stitek({ service: "NB", fragile: true, parcels: [{ size: "S", weight_kg: null }, { size: "S", weight_kg: null }] })
+    expect(obrazky(s)).toEqual(["logoBalikovna", "posta", "vaha"])
+  })
+  it("bez odesílatele a bez podací pošty zůstanou jen popisky", () => {
+    expect(texty(stitek({ sender: null, postCode: "" }))).toEqual(["ODESÍLATEL", "From", "ADRESÁT", "To", "M", "VELIKOST", "Pozn.:"])
+  })
+  it("značky se skládají zleva a nevjedou do váhy", () => {
+    const s = stitek({ fragile: true, parcels: [{ size: "XL", weight_kg: 1 }, { size: "XL", weight_kg: 1 }] })
+    for (const p of prvkyStitku(s, 0)) {
+      if (p.typ === "obrazek" && p.klic !== "vaha" && p.klic !== "logoAdresa") expect(p.x + p.w).toBeLessThan(235)
+    }
+  })
+  it("místo pro adresáta a pro čárový kód zůstává prázdné", () => {
+    for (const p of prvkyStitku(stitek({ fragile: true }), 0)) {
+      if (p.typ === "cara") continue
+      const vAdrese = p.x > 28.4 && p.y > 221.2 && p.y < 306
+      const vKodu = p.y < 170
+      expect([p.typ, vAdrese || vKodu]).toEqual([p.typ, false])
+    }
+  })
+  it("adresa odesílatele po řádcích jako u pošty, PSČ a váha", () => {
+    expect(radkyOdesilatele(sender)).toEqual(["Lucie Polanská", "Putim 229", "Putim", "397 01"])
+    expect(radkyOdesilatele({ name: "", address: "" })).toEqual([])
+    expect(pscSMezerou("74601")).toBe("746 01")
+    expect(pscSMezerou("SW1A 1AA")).toBe("SW1A 1AA")
+    expect(vahaNaStitku(4.2)).toBe("4,200")
+    expect(vahaNaStitku(null)).toBe("")
+  })
+})
+
+describe("prázdný štítek — PDF", () => {
+  const pet = Array.from({ length: 5 }, () => ({ size: "S" as const, weight_kg: 1 }))
+  it("strana na balík, velikost jako štítek pošty", async () => {
+    const a6 = await pages(stitek({ parcels: pet }))
+    expect(a6.length).toBe(5)
+    expect([Math.round(a6[0].getWidth()), Math.round(a6[0].getHeight())]).toEqual([298, 420])
+  })
+  it("vykreslí všechny podoby i dlouhého odesílatele s diakritikou", async () => {
+    const dlouhy = { name: "Zahradnictví a květinářství U Zlatého slunce s.r.o. — Ťuňťa Ďábelská Žlutoučká", address: "Ulice Příšerně dlouhého jména 1234/56" }
+    for (const service of ["DR", "NB"] as const) {
+      for (const size of ["S", "M", "L", "XL", null] as const) {
+        expect((await pages(stitek({ service, fragile: true, sender: dlouhy, parcels: [{ size, weight_kg: 12.5 }] }))).length).toBe(1)
+      }
+    }
+  })
+  it("nic není povinné, jen aspoň jeden balík a nejvýš 20", () => {
+    expect(BlankLabelSchema.parse({ parcels: [{}] })).toEqual({
+      service: "DR",
+      parcels: [{ size: null, weight_kg: null }],
+      fragile: false,
+    })
+    expect(BlankLabelSchema.safeParse({ parcels: [] }).success).toBe(false)
+    expect(BlankLabelSchema.safeParse({ parcels: Array.from({ length: 21 }, () => ({})) }).success).toBe(false)
+    expect(nazevPrazdneho({ service: "NB", parcels: [{ size: null, weight_kg: null }] })).toBe("Prazdny-stitek-Balikovna.pdf")
+  })
+})
+
+describe("/admin/shipping-labels", () => {
+  const run = async (handler: any, body?: unknown) => {
+    const res: any = { json: (value: unknown) => { res.value = value } }
+    await handler({ body, scope: { resolve: () => ({}) } }, res)
+    return res.value
+  }
+  const puvodni = process.env.BALIKOVNA_API_POST_CODE
+  afterEach(() => {
+    if (puvodni === undefined) delete process.env.BALIKOVNA_API_POST_CODE
+    else process.env.BALIKOVNA_API_POST_CODE = puvodni
+  })
+
+  it("vrátí odesílatele a podací poštu pro náhled, i bez přístupů k poště", async () => {
+    process.env.BALIKOVNA_API_POST_CODE = " 39701 "
+    expect(await run(GET)).toEqual({ sender: { name: "Lucie Polanská", address: "Putim 229, 397 01 Putim" }, post_code: "39701" })
+    delete process.env.BALIKOVNA_API_POST_CODE
+    expect((await run(GET)).post_code).toBe("")
+  })
+  it("vrátí PDF se stranou na balík", async () => {
+    const stitek = await run(POST, { parcels: [{ size: "S" }, { size: "M", weight_kg: 2 }], fragile: true })
+    expect(stitek.filename).toBe("Prazdny-stitek-Na-adresu-2-ks.pdf")
+    expect((await PDFDocument.load(Buffer.from(stitek.pdf_base64, "base64"))).getPageCount()).toBe(2)
+  })
+  it("chyba ve formuláři je česky a PDF nevznikne", async () => {
+    await expect(run(POST, { parcels: [{ weight_kg: 51 }] })).rejects.toThrow("mezi 0 a 50 kg")
+    await expect(run(POST, { parcels: Array.from({ length: 21 }, () => ({})) })).rejects.toThrow("nejvýš 20")
+  })
+})
+
+it("prázdný štítek nesahá na spojení s Českou poštou", () => {
+  const src = join(__dirname, "..", "..")
+  const soubory = [
+    "api/admin/shipping-labels/route.ts",
+    "lib/shipping-label/blank-pdf.ts",
+    "lib/shipping-label/blank-layout.ts",
+    "lib/shipping-label/blank-images.ts",
+    "lib/shipping-label/sender.ts",
+  ]
+  for (const soubor of soubory) {
+    const importy = [...readFileSync(join(src, soubor), "utf8").matchAll(/from "([^"]+)"/g)].map((m) => m[1])
+    expect(importy.filter((i) => /ceskaPosta|\/modules\//.test(i))).toEqual([])
+  }
+})

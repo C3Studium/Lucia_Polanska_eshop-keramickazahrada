@@ -28,8 +28,11 @@ const PURE_MODULE_ALLOWLIST = [
   "lib/legal-facts",
   // Důvody skrytí recenze (právní brief G3) — jen pole textů.
   "lib/review-hide-reasons",
-  // Velikost balíku z rozměrů — stejné pravidlo na stránce Štítky i na serveru.
+  // Velikosti balíku a číslo z pole — stránka Štítky, štítek objednávky i server.
   "lib/shipping-label/sizes",
+  // Prázdný štítek: rozložení a obrázky — z téhož náhled v adminu i PDF.
+  "lib/shipping-label/blank-layout",
+  "lib/shipping-label/blank-images",
   // Texty obchodu: klíče, popisky, výchozí znění a kontrola hodnot pro
   // stránku „Texty obchodu" — tytéž, které hlídají zápis do nastavení.
   "lib/shop-texty",

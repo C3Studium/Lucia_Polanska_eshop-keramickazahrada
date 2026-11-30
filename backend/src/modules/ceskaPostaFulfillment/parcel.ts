@@ -60,15 +60,6 @@ export type VstupPodani = {
   velikost?: VelikostZasilky
   /** Kolik balíků jede na adresu (1–5). Víc než 1 = vícekusová zásilka, jen `DR`. */
   pocetKusu?: number
-  /**
-   * Váha a velikost každého balíku zvlášť (stránka Štítky, 30. 11. 2026).
-   * Bez něj se váha dělí rovným dílem a velikost je společná (`vaha`,
-   * `velikost`, `pocetKusu`). Vzor České pošty posílá každý kus s vlastní
-   * váhou i velikostí (parcelService – DR Multiparcel).
-   */
-  kusy?: Array<{ vaha: number; velikost?: VelikostZasilky }>
-  /** Poznámka vytištěná na štítku („Pozn.:"). */
-  poznamka?: string | null
 }
 
 /**
@@ -315,16 +306,14 @@ export const sestavPodani = (vstup: VstupPodani): Record<string, unknown> => {
   const prijmeni = String(prijemce.last_name ?? "").trim()
 
   /* Víc balíků jen na adresu — Balíkovna je tiše zahodí (viz `MAX_KUSU`). */
-  const kusu = pocetKusu(vstup.kusy?.length ?? vstup.pocetKusu ?? 1, serviceCode)
-  const vahy = vstup.kusy?.length
-    ? vstup.kusy.slice(0, kusu).map((kus) => kus.vaha)
-    : rozdelVahu(vstup.vaha, kusu)
+  const kusu = pocetKusu(vstup.pocetKusu ?? 1, serviceCode)
+  const vahy = rozdelVahu(vstup.vaha, kusu)
 
   const parcelParams: Record<string, unknown> = {
     recordID: "1",
     prefixParcelCode: serviceCode,
     /* ČP chce váhu jako řetězec v kilogramech. */
-    weight: String(kusu > 1 || vstup.kusy?.length ? vahy[0] : vstup.vaha),
+    weight: String(kusu > 1 ? vahy[0] : vstup.vaha),
     currency: "CZK",
     ...(kusu > 1 ? { sequenceParcel: 1, quantityParcel: kusu } : {}),
   }
@@ -335,9 +324,6 @@ export const sestavPodani = (vstup: VstupPodani): Record<string, unknown> => {
    * s nulovým součtem (dárek, reklamace) se pošle aspoň koruna.
    */
   parcelParams.insuredValue = Math.max(1, Math.round(Number(vstup.udanaCena ?? 0)))
-
-  const poznamka = String(vstup.poznamka ?? "").trim()
-  if (poznamka) parcelParams.notePrint = poznamka
 
   if (dobirka) {
     /*
@@ -422,7 +408,7 @@ export const sestavPodani = (vstup: VstupPodani): Record<string, unknown> => {
             },
             addParcelDataServices: [
               SLUZBY.vicekusova,
-              vstup.kusy?.[index + 1]?.velikost ?? vstup.velikost ?? "M",
+              vstup.velikost ?? "M",
               ...(vstup.sluzby.includes(SLUZBY.krehce) ? [SLUZBY.krehce] : []),
             ],
           })),
