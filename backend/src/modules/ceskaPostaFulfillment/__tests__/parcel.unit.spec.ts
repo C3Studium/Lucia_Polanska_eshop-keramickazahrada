@@ -220,7 +220,9 @@ describe("celé tělo podání", () => {
     const telo: any = sestavPodani(
       zakladni({ prijemce: { ...zakladni().prijemce, company: "Keramická zahrada s.r.o." } })
     )
-    expect(telo.parcelServiceData.parcelAddress.companyName).toBe("Keramická zahrada s.r.o.")
+    expect(telo.parcelServiceData.parcelAddress.company).toBe("Keramická zahrada s.r.o.")
+    // `companyName` ČP odmítne celé (HTTP 400, b2b-test 30. 11. 2026).
+    expect(telo.parcelServiceData.parcelAddress).not.toHaveProperty("companyName")
     expect(telo.parcelServiceData.parcelAddress).not.toHaveProperty("firstName")
     expect(telo.parcelServiceData.parcelAddress).not.toHaveProperty("surname")
   })

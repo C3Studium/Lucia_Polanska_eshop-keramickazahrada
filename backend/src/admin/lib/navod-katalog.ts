@@ -335,6 +335,24 @@ export const NAVOD: NavodTema[] = [
     ],
     kde: "/kurzy-sprava",
   },
+  {
+    klic: "stitky.novy",
+    sekce: "objednavky",
+    nazev: "Štítek na balík bez objednávky",
+    proc:
+      "Když posíláte něco, co nešlo přes obchod — objednávku po telefonu, náhradní kus, dárek. Štítek České pošty je stejný jako u objednávek: má čárový kód, velikost, váhu i Křehké.",
+    klipy: [],
+    kroky: [
+      "Štítky → „Zásilka České pošty“.",
+      "Vyplňte příjemce, počet balíků, u každého váhu a rozměry. Velikost se vybere sama podle nejdelší strany.",
+      "Zapněte „Křehké“, když to potřebujete, a klikněte na „Vytvořit štítek“.",
+      "Štítek si stáhněte, pošlete do telefonu nebo vytiskněte. Všechny najdete v záložce „Vytvořené“.",
+      "Chcete jen adresu k nalepení? Záložka „Adresní štítek“ — vyberete, co na něm bude.",
+    ],
+    pozor:
+      "Štítek České pošty zásilku u pošty rovnou zapíše a zrušit ji odsud nejde. U adresního štítku se poště nic neposílá.",
+    kde: "/stitky",
+  },
   /* ————————————————— Poukazy ————————————————— */
   {
     klic: "poukazy.novy",

@@ -58,17 +58,29 @@ export type ParcelDefaults = {
   packages: number
   /** Kolik balíků jde zvolit: na adresu 5, Balíkovna (výdejna) jen 1. */
   max_packages: number
+  /** Součet hmotností výrobků; `null` = výrobky ji nemají, podá se výchozí. */
+  weight_kg: number | null
+  /** Jede zásilka jako Křehké (podle dopravy objednávky)? */
+  fragile: boolean
 }
 
 /** Co widget štítku předvyplní, z řádků objednávky. */
 export const parcelDefaultsFor = (input: {
-  items: Array<{ metadata?: Record<string, unknown> | null; variant_id?: string | null; product_id?: string | null }>
+  items: Array<{ metadata?: Record<string, unknown> | null; variant_id?: string | null; product_id?: string | null; quantity?: number }>
   balikovnaPickup: boolean
+  fragile?: boolean
 }): ParcelDefaults => {
-  const classes = (input.items ?? [])
-    .filter((item) => !isServiceLine(item as never) && !item?.metadata?.packaging_fee && !item?.metadata?.dobirka_fee)
-    .map((item) => String(item?.metadata?.ship_class ?? ""))
+  const goods = (input.items ?? []).filter(
+    (item) => !isServiceLine(item as never) && !item?.metadata?.packaging_fee && !item?.metadata?.dobirka_fee
+  )
+  const classes = goods.map((item) => String(item?.metadata?.ship_class ?? ""))
+  const grams = goods.reduce(
+    (sum, item) => sum + (Number(item?.metadata?.ship_weight_g) || 0) * (Number(item?.quantity) || 0),
+    0
+  )
   return {
+    weight_kg: grams > 0 ? Math.round(grams) / 1000 : null,
+    fragile: Boolean(input.fragile) && !input.balikovnaPickup,
     size: velikostPodleTrid(classes),
     packages: 1,
     max_packages: input.balikovnaPickup ? 1 : MAX_KUSU,

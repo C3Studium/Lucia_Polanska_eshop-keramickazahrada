@@ -37,6 +37,8 @@ describe("předvyplnění velikosti a počtu balíků", () => {
       size: "S",
       packages: 1,
       max_packages: 5,
+      weight_kg: null,
+      fragile: false,
     })
     expect(parcelDefaultsFor({ items: [item("velke")], balikovnaPickup: false }).size).toBe("M")
   })

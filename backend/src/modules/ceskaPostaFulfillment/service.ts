@@ -59,6 +59,22 @@ export const vydejnaZMetadat = (
 }
 
 /**
+ * Váha a Křehké, které majitelka zvolila ve widgetu štítku (30. 11. 2026) —
+ * route `merchant-orders/:id/label` je otiskne do metadat těsně před podáním.
+ * Prázdné = nevybráno, platí součet výrobků a příznak z dopravy.
+ */
+export const volbaStitkuZMetadat = (
+  metadata: Record<string, unknown> | null | undefined
+): { vaha: number | null; krehke: boolean | null } => {
+  const vaha = Number(metadata?.cp_parcel_weight)
+  const krehke = metadata?.cp_parcel_fragile
+  return {
+    vaha: Number.isFinite(vaha) && vaha > 0 ? vaha : null,
+    krehke: krehke === "1" ? true : krehke === "0" ? false : null,
+  }
+}
+
+/**
  * Česká pošta / Balíkovna fulfilment provider (WorkflowPlan.md D8, P4-1).
  *
  * ## Naming, and what the admin actually shows
@@ -496,7 +512,9 @@ class CeskaPostaFulfillmentService extends AbstractFulfillmentProviderService {
     order: Partial<FulfillmentOrderDTO> | undefined,
     data: Record<string, unknown>
   ): Promise<CreateFulfillmentResult> {
-    const vaha = this.parcelWeight(items)
+    /* Váha a Křehké z widgetu štítku; bez volby platí automatika jako dřív. */
+    const volba = volbaStitkuZMetadat((order?.metadata ?? {}) as Record<string, unknown>)
+    const vaha = volba.vaha ?? this.parcelWeight(items)
     const oznaceni = order?.display_id ?? order?.id ?? "?"
 
     /* Co se vrátí, když se podat nepodaří — vždy se stejným vysvětlením. */
@@ -568,7 +586,7 @@ class CeskaPostaFulfillmentService extends AbstractFulfillmentProviderService {
         },
         sluzby: sluzbyProZasilku({
           serviceCode: kod,
-          krehke: Boolean(data?.fragile),
+          krehke: volba.krehke ?? Boolean(data?.fragile),
           maDobirku: Boolean(dobirka),
           velikost,
         }),
