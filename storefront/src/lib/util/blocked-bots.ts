@@ -1,16 +1,31 @@
 /**
- * Roboti, kterým obchod nedává ZMENŠENÉ FOTKY (`/_next/image`). Stránky číst
- * smějí — Matěj 30. 11. 2026 večer: dohledatelnost v AI se nesmí zabít.
+ * Roboti Mety pro AI (rozhodnutí Matěje 30. 11. 2026).
  *
- * Jen sběrači pro AI Mety: za noc 30. 11. udělali 54 % požadavků a 86 % přepočtů
- * fotek (brali každou v největší velikosti). NIKDY sem nepřidávat `facebookexternalhit` (náhledy
- * odkazů), Googlebot, SeznamBot ani Bingbot.
+ * - `meta-externalagent` sbírá obsah na TRÉNOVÁNÍ modelů → nedostane nic.
+ *   Za noc 30. 11. udělal 8 150 požadavků a většinu přepočtů fotek, zákazníky
+ *   nevodí.
+ * - `meta-webindexer` plní vyhledávání Meta AI → stránky číst smí (jinak by
+ *   obchod v Meta AI nebyl k nalezení), jen nedostane zmenšené fotky
+ *   (`/_next/image`) — ty byly ten drahý kus.
+ *
+ * Ostatní roboti AI (GPTBot, ClaudeBot, Perplexity…) a analytika se neblokují.
+ * NIKDY sem nepřidávat `facebookexternalhit` (náhledy odkazů), Googlebot,
+ * SeznamBot ani Bingbot.
  *
  * Bez importů — čte to middleware (Edge), robots.txt i `node --test`.
  */
-export const BLOCKED_BOTS = ["meta-externalagent", "meta-webindexer"] as const
 
-const PATTERN = new RegExp(BLOCKED_BOTS.join("|"), "i")
+/** Nedostanou vůbec nic. */
+export const BLOCKED_BOTS = ["meta-externalagent"] as const
+
+/** Stránky ano, zmenšené fotky ne. */
+export const NO_PHOTO_BOTS = ["meta-webindexer"] as const
+
+const BLOCKED = new RegExp(BLOCKED_BOTS.join("|"), "i")
+const NO_PHOTO = new RegExp([...BLOCKED_BOTS, ...NO_PHOTO_BOTS].join("|"), "i")
 
 export const isBlockedBot = (userAgent: string | null | undefined): boolean =>
-  Boolean(userAgent) && PATTERN.test(String(userAgent))
+  Boolean(userAgent) && BLOCKED.test(String(userAgent))
+
+export const isPhotoBlockedBot = (userAgent: string | null | undefined): boolean =>
+  Boolean(userAgent) && NO_PHOTO.test(String(userAgent))

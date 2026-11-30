@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { studioPreviewNeedsResolve, studioPreviewPageFor } from "@lib/studio-preview/pages"
 import { legacyRedirect } from "@lib/seo/legacy-wordpress"
 import { decideCountry, REGION_CHOICE_COOKIE } from "@lib/util/region-choice"
-import { isBlockedBot } from "@lib/util/blocked-bots"
+import { isBlockedBot, isPhotoBlockedBot } from "@lib/util/blocked-bots"
 
 // Prefer server-side URL, then public; normalize trailing slash
 const RAW_BACKEND_URL =
@@ -169,12 +169,16 @@ const LEGACY_WORDPRESS_URL =
  * Middleware to handle region selection and onboarding status.
  */
 export async function middleware(request: NextRequest) {
-  /* Roboti AI Mety smějí číst stránky (dohledatelnost v AI), ale zmenšenou
-     fotku nedostanou — přepočet fotek pro ně byl 86 % té práce a většina
-     odeslaných dat (kvůli nim je v matcheru i `/_next/image`). Ostatním se
-     fotka pustí bez další práce. */
+  /* Robot Mety na trénování modelů nedostane nic. Její vyhledávací robot smí
+     číst stránky (dohledatelnost v Meta AI), ale zmenšenou fotku nedostane —
+     přepočet fotek byl 86 % té práce (kvůli tomu je v matcheru i
+     `/_next/image`). Ostatním se fotka pustí bez další práce. */
+  const robot = request.headers.get("user-agent")
+  if (isBlockedBot(robot)) {
+    return new NextResponse(null, { status: 403, headers: { "cache-control": "no-store" } })
+  }
   if (request.nextUrl.pathname.startsWith("/_next/image")) {
-    if (isBlockedBot(request.headers.get("user-agent"))) {
+    if (isPhotoBlockedBot(robot)) {
       return new NextResponse(null, { status: 403, headers: { "cache-control": "no-store" } })
     }
     return NextResponse.next()

@@ -8,12 +8,24 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-const { isBlockedBot, BLOCKED_BOTS } = await import("../src/lib/util/blocked-bots.ts")
+const { isBlockedBot, isPhotoBlockedBot, BLOCKED_BOTS, NO_PHOTO_BOTS } = await import("../src/lib/util/blocked-bots.ts")
 
-test("sběrači pro AI Mety jsou odmítnutí", () => {
+test("robot Mety na trénování je odmítnutý celý", () => {
   assert.equal(isBlockedBot("meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)"), true)
-  assert.equal(isBlockedBot("Mozilla/5.0 (compatible; meta-webindexer/1.1)"), true)
   assert.equal(isBlockedBot("META-ExternalAgent/1.1"), true)
+  assert.equal(isPhotoBlockedBot("meta-externalagent/1.1"), true)
+})
+
+test("vyhledávací robot Mety čte stránky, fotky ne", () => {
+  assert.equal(isBlockedBot("Mozilla/5.0 (compatible; meta-webindexer/1.1)"), false)
+  assert.equal(isPhotoBlockedBot("Mozilla/5.0 (compatible; meta-webindexer/1.1)"), true)
+})
+
+test("ostatní roboti AI dostanou stránky i fotky", () => {
+  for (const ua of ["Mozilla/5.0 (compatible; GPTBot/1.2; +https://openai.com/gptbot)", "ClaudeBot/1.0", "PerplexityBot/1.0", "OAI-SearchBot/1.0"]) {
+    assert.equal(isBlockedBot(ua), false, ua)
+    assert.equal(isPhotoBlockedBot(ua), false, ua)
+  }
 })
 
 test("náhledy odkazů, vyhledávače a lidé projdou", () => {
@@ -27,9 +39,10 @@ test("náhledy odkazů, vyhledávače a lidé projdou", () => {
     "",
     null,
     undefined,
-  ]) assert.equal(isBlockedBot(ua), false, String(ua))
+  ]) { assert.equal(isBlockedBot(ua), false, String(ua)); assert.equal(isPhotoBlockedBot(ua), false, String(ua)) }
 })
 
 test("seznam je krátký a bez facebookexternalhit", () => {
-  assert.deepEqual([...BLOCKED_BOTS], ["meta-externalagent", "meta-webindexer"])
+  assert.deepEqual([...BLOCKED_BOTS], ["meta-externalagent"])
+  assert.deepEqual([...NO_PHOTO_BOTS], ["meta-webindexer"])
 })
