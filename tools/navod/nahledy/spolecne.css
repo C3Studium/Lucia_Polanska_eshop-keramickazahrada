@@ -1,0 +1,30 @@
+@font-face { font-family: "Sentient"; src: url("../../../storefront/public/fonts/Sentient/fonts/Sentient-Light.woff2") format("woff2"); font-weight: 300; }
+@font-face { font-family: "Sentient"; src: url("../../../storefront/public/fonts/Sentient/fonts/Sentient-Regular.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "Sentient"; src: url("../../../storefront/public/fonts/Sentient/fonts/Sentient-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "Sansation"; src: url("../../../storefront/public/fonts/Sansation/fonts/Sansation-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Sansation"; src: url("../../../storefront/public/fonts/Sansation/fonts/Sansation-Light.ttf"); font-weight: 300; }
+@font-face { font-family: "Sansation"; src: url("../../../storefront/public/fonts/Sansation/fonts/Sansation-Bold.ttf"); font-weight: 700; }
+@font-face { font-family: "OoohBaby"; src: url("../../../storefront/public/fonts/Oooh_Baby/fonts/OoohBaby-Regular.ttf"); }
+
+:root {
+  --ink: #20211c;
+  --ink-2: #262820;
+  --ink-deep: #141511;
+  --cream: #ffe8d6;
+  --cream-soft: #f7f0e4;
+  --olive: #7b8467;
+  --olive-light: #b9bf98;
+  --clay: #a85042;
+  --line-dark: rgba(255, 232, 214, 0.16);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1200px; height: 630px; overflow: hidden; }
+body { font-family: "Sansation", sans-serif; -webkit-font-smoothing: antialiased; }
+.label {
+  font-family: "Sansation", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+.podpis { font-family: "OoohBaby", cursive; }

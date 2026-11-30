@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><link rel="stylesheet" href="spolecne.css">
+<style>
+  body { background: var(--ink-deep); }
+  .karta {
+    position: absolute; inset: 22px;
+    border-radius: 34px;
+    background:
+      radial-gradient(circle at 1px 1px, rgba(255,232,214,.06) 1px, transparent 0) 0 0 / 22px 22px,
+      linear-gradient(135deg, #262820 0%, #20211c 55%, #1b1c17 100%);
+    overflow: hidden;
+    box-shadow: inset 0 0 0 1px var(--line-dark);
+  }
+  .znacka { position: absolute; left: 58px; top: 50px; display: flex; align-items: center; gap: 18px; }
+  .znacka img { height: 60px; }
+  .znacka .t1 { color: var(--cream); font-size: 17px; letter-spacing: .26em; font-weight: 700; text-transform: uppercase; }
+  .znacka .t2 { color: rgba(255,232,214,.6); font-size: 11px; letter-spacing: .34em; text-transform: uppercase; margin-top: 4px; }
+  h1 {
+    position: absolute; left: 58px; top: 182px; width: 640px;
+    font-family: "Sentient", serif; font-weight: 300;
+    font-size: 66px; line-height: 1.02; letter-spacing: -.01em;
+    color: var(--cream);
+  }
+  h1 em { font-style: italic; color: var(--olive-light); }
+  .podnadpis { position: absolute; left: 58px; top: 418px; color: rgba(255,232,214,.78); display: flex; align-items: center; gap: 12px; font-size: 12.5px; }
+  .podnadpis i { width: 8px; height: 8px; border-radius: 50%; background: var(--olive-light); display: inline-block; }
+  .web { position: absolute; left: 58px; bottom: 50px; color: var(--cream); font-size: 15px; letter-spacing: .08em;
+    border: 1px solid rgba(255,232,214,.45); border-radius: 999px; padding: 10px 20px; }
+  .kruh {
+    position: absolute; right: -40px; top: 40px; width: 560px; height: 560px; border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #3a3c33 0%, #2a2c24 55%, #22231d 100%);
+  }
+  .foto {
+    position: absolute; right: 20px; top: 54px; width: 470px; height: 554px;
+    border-radius: 235px 235px 0 0; overflow: hidden;
+    background: url("../../../storefront/public/assets/img/ome/3.png") 56% 30% / cover no-repeat;
+    filter: grayscale(1) contrast(1.06);
+    mask-image: linear-gradient(to bottom, #000 82%, transparent 100%);
+  }
+  .oblouk { position: absolute; left: 470px; top: 470px; }
+  .podpis-lu { position: absolute; right: 70px; bottom: 40px; color: var(--cream); font-size: 34px; opacity: .92; }
+</style></head>
+<body>
+  <div class="karta">
+    <div class="kruh"></div>
+    <div class="foto"></div>
+    <div class="znacka">
+      <img src="../../../storefront/public/assets/icons/logowhite.svg" alt="">
+      <div><div class="t1">Keramická zahrada</div><div class="t2">Lucie Polanská</div></div>
+    </div>
+    <h1>Autorská keramika <em>pro zahradu i&nbsp;domov.</em></h1>
+    <div class="podnadpis label"><i></i>Ruční výroba · Ateliér v Putimi · E-shop</div>
+    <svg class="oblouk" width="260" height="90" viewBox="0 0 260 90" fill="none">
+      <path d="M4 84 C 70 10, 170 -4, 232 46" stroke="rgba(255,232,214,.38)" stroke-width="1.6" fill="none"/>
+      <circle cx="234" cy="47" r="5.5" fill="#b9bf98"/>
+    </svg>
+    <div class="web">keramickazahrada.cz</div>
+    <div class="podpis podpis-lu">— Lucie Polanská</div>
+  </div>
+</body></html>

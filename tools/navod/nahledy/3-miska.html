@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><link rel="stylesheet" href="spolecne.css">
+<style>
+  body { background: var(--ink); }
+  .foto {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 640px;
+    background: url("../../../storefront/public/assets/img/vyroba/6.png") 50% 55% / cover no-repeat;
+  }
+  .foto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 70%, rgba(32,33,28,.55) 100%); }
+  .panel {
+    position: absolute; left: 640px; right: 0; top: 0; bottom: 0; padding: 58px 60px 54px 62px;
+    background:
+      radial-gradient(circle at 1px 1px, rgba(255,232,214,.05) 1px, transparent 0) 0 0 / 22px 22px,
+      var(--ink);
+    display: flex; flex-direction: column;
+  }
+  .znacka { display: flex; align-items: center; gap: 16px; }
+  .znacka img { height: 56px; }
+  .znacka .t1 { color: var(--cream); font-size: 15px; letter-spacing: .24em; font-weight: 700; text-transform: uppercase; }
+  .stred { margin-top: auto; margin-bottom: auto; }
+  .label { color: var(--olive-light); margin-bottom: 20px; }
+  h1 { font-family: "Sentient", serif; font-weight: 300; font-size: 54px; line-height: 1.04; color: var(--cream); letter-spacing: -.01em; }
+  h1 em { font-style: italic; color: var(--olive-light); }
+  .popis { margin-top: 20px; color: rgba(255,232,214,.78); font-size: 16.5px; line-height: 1.55; font-weight: 300; }
+  .dole { display: flex; align-items: center; justify-content: space-between; }
+  .web { color: var(--cream); font-size: 15px; letter-spacing: .08em; border: 1px solid rgba(255,232,214,.45); border-radius: 999px; padding: 10px 20px; }
+  .podpis { color: var(--cream); font-size: 30px; opacity: .9; }
+</style></head>
+<body>
+  <div class="foto"></div>
+  <div class="panel">
+    <div class="znacka"><img src="../../../storefront/public/assets/icons/logowhite.svg" alt=""><div class="t1">Keramická zahrada</div></div>
+    <div class="stred">
+      <div class="label">Ručně · v malém počtu</div>
+      <h1>Pečlivě zabaleno, <em>s&nbsp;láskou vyrobeno.</em></h1>
+      <p class="popis">Autorská keramika z ateliéru v Putimi.<br>Doprava po Česku i do zahraničí.</p>
+    </div>
+    <div class="dole"><div class="web">keramickazahrada.cz</div><div class="podpis">Lucie</div></div>
+  </div>
+</body></html>

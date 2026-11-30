@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><link rel="stylesheet" href="spolecne.css">
+<style>
+  body { background: var(--cream); }
+  .tecky { position: absolute; inset: 0; background: radial-gradient(circle at 1px 1px, rgba(32,33,28,.07) 1px, transparent 0) 0 0 / 22px 22px; }
+  .levy { position: absolute; left: 64px; top: 0; bottom: 0; width: 380px; display: flex; flex-direction: column; justify-content: center; }
+  .levy img { width: 118px; margin-bottom: 30px; }
+  .levy .label { color: var(--olive); margin-bottom: 18px; }
+  h1 { font-family: "Sentient", serif; font-weight: 300; font-size: 56px; line-height: 1.02; color: var(--ink); letter-spacing: -.01em; }
+  h1 em { font-style: italic; color: var(--olive); }
+  .popis { margin-top: 22px; font-size: 17px; line-height: 1.5; color: #4d4941; font-weight: 300; max-width: 330px; }
+  .web { margin-top: 30px; align-self: flex-start; background: var(--ink); color: var(--cream); font-size: 15px; letter-spacing: .08em;
+    border-radius: 999px; padding: 12px 22px; }
+  .okno {
+    position: absolute; left: 470px; top: 64px; width: 860px; height: 540px;
+    border-radius: 20px; overflow: hidden; background: #fff;
+    box-shadow: 0 40px 80px -20px rgba(32,33,28,.45), 0 0 0 1px rgba(32,33,28,.12);
+    transform: rotate(-2.2deg);
+    transform-origin: left center;
+  }
+  .lista { height: 34px; background: #ecdcc9; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+  .lista i { width: 11px; height: 11px; border-radius: 50%; background: #c9b6a2; display: inline-block; }
+  .lista span { margin-left: 18px; background: #f7f0e4; border-radius: 999px; padding: 4px 16px; font-size: 12px; color: #6b6459; }
+  .snimek { height: 506px; background: url("web.png") center top / cover no-repeat; }
+</style></head>
+<body>
+  <div class="tecky"></div>
+  <div class="levy">
+    <img src="../../../storefront/public/assets/icons/logo.svg" alt="">
+    <div class="label">E-shop Lucie Polanské</div>
+    <h1>Keramická <em>zahrada</em></h1>
+    <p class="popis">Autorská keramika pro zahradu i domov, ručně z ateliéru v Putimi.</p>
+    <div class="web">keramickazahrada.cz</div>
+  </div>
+  <div class="okno">
+    <div class="lista"><i></i><i></i><i></i><span>keramickazahrada.cz</span></div>
+    <div class="snimek"></div>
+  </div>
+</body></html>

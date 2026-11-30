@@ -40,3 +40,6 @@ next-env.d.ts
 
 # Snímky a stav nástrojů valecms (pc-devices, browser, devices)
 .valecms/
+
+# Plný stažený ceník ČP (2 MB): znovu ho stáhne docs/cp-kalkulacka/stahni.mjs
+docs/cp-kalkulacka/cp-ceny-zahranici.full.json
