@@ -359,6 +359,7 @@ const PRAVNI_UDAJE = [
     ['voucher.remainder', 'co se stane se zůstatkem poukazu'],
     ['privacy.newsletterTool', 'nástroj na rozesílku newsletteru'],
     ['privacy.hosting', 'hosting a jeho sídlo'],
+    ['privacy.analyticsTransfer', 'kde Ahrefs zpracovává data a o co se předání opírá'],
     ['withdrawal.returnCostEstimate', 'odhad nákladů na vrácení zboží poštou'],
     ['delivery.dispatchTime', 'dodací lhůta zboží skladem'],
 ] as const
