@@ -319,7 +319,7 @@ function ProductRail({ products }: ProductRailProps) {
                   alt=""
                   fill
                   draggable={false}
-                  quality={100}
+                  quality={90}
                   /* První podmínka je telefon na šířku (phs/phl): karta tam má
                      34vw, ne 78vw, a bez ní by si telefon stahoval dvakrát větší
                      obrázek, než jaký zobrazí. Pořadí je závazné, platí první

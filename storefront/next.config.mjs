@@ -76,11 +76,11 @@ const nextConfig = {
     return config
   },
   images: {
-    // Product photography ships at quality 100 everywhere (2026-08-16 — the
-    // old mix of 50–90 looked visibly compressed on retina screens); 75 stays
-    // allowed for decorative images that don't pass an explicit quality.
-    // Listing the values now is also what Next 16 will require.
-    qualities: [75, 100],
+    // Fotky výrobků jdou v kvalitě 90 (1. 12. 2026, rozhodnutí Matěje): proti
+    // 100 je soubor zhruba poloviční a rozdíl není okem vidět. 100 zůstává
+    // jen fotce, která zastupuje shader (FAQImageShader), 75 dekoracím bez
+    // vlastní kvality. Next 16 bude seznam hodnot vyžadovat.
+    qualities: [75, 90, 100],
     /*
      * Zmenšená fotka se drží 31 dní (30. 11. 2026). Bez toho platila lhůta ze
      * zdroje: 4 h u fotek z R2, 60 s u souborů z `public/` — server tak tytéž

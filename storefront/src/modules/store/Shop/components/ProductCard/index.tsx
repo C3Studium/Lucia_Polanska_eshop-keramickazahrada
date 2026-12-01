@@ -411,7 +411,7 @@ function ProductCard({
               alt={product.title || "Keramický výrobek"}
               fill
               priority={priority}
-              quality={100}
+              quality={90}
               sizes={IMAGE_SIZES}
             />
           </div>
@@ -428,7 +428,7 @@ function ProductCard({
                   alt=""
                   fill
                   loading="lazy"
-                  quality={100}
+                  quality={90}
                   sizes={IMAGE_SIZES}
                 />
               </motion.div>
