@@ -105,3 +105,28 @@ describe("čeká na odeslání", () => {
     ).toBe(true)
   })
 })
+
+/**
+ * Hlídka hlásí poruchy, ne práci majitelky (1. 12. 2026): #95 byla čtyři dny
+ * ve fázi „Připravujeme" a hlášení o ní chodilo vývojáři dokola.
+ */
+describe("nikdo si objednávku nepřevzal", () => {
+  const { nikdoNeprevzal } = require("../kontroly")
+
+  it("bez fáze nebo „Nové“ = nikdo na ni nesáhl", () => {
+    expect(nikdoNeprevzal(null)).toBe(true)
+    expect(nikdoNeprevzal(undefined)).toBe(true)
+    expect(nikdoNeprevzal("received")).toBe(true)
+  })
+
+  it("co majitelka připravuje nebo balí, není porucha", () => {
+    expect(nikdoNeprevzal("working")).toBe(false)
+    expect(nikdoNeprevzal("shipping")).toBe(false)
+    expect(nikdoNeprevzal("shipped")).toBe(false)
+  })
+
+  it("zakázková výroba se do dvou dnů neodesílá nikdy", () => {
+    expect(nikdoNeprevzal("received", true)).toBe(false)
+    expect(nikdoNeprevzal(null, true)).toBe(false)
+  })
+})

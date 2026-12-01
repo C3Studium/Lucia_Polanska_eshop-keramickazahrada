@@ -25,6 +25,10 @@ type Statistics = {
     completed: number;
     abandoned: number;
     abandonment_rate: number;
+    /** Lidé, kteří nechali e-mail a neobjednali; starší server je neposílá. */
+    abandoned_known?: number;
+    /** Košíky se zbožím bez e-mailu. */
+    abandoned_anonymous?: number;
   };
   top_products: Array<{
     product_id: string;
@@ -168,13 +172,15 @@ const StatistikyInner = () => {
               value={formatAmount(data.orders.average_order_value, currency)}
             />
             <Stat
-              label="Nedokončené košíky"
+              label="Nedokončené nákupy"
               value={String(data.carts.abandoned)}
               hint={
                 data.carts.started > 0
-                  ? `z ${data.carts.started} rozdělaných (${Math.round(
+                  ? `z ${data.carts.started} započatých (${Math.round(
                       data.carts.abandonment_rate * 100
-                    )} %)`
+                    )} %) · ${data.carts.abandoned_known ?? 0} nechalo e-mail, ${
+                      data.carts.abandoned_anonymous ?? 0
+                    } bez kontaktu`
                   : "zatím žádné"
               }
             />

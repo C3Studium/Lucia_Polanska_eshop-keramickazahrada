@@ -1,6 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { getOrdersListWorkflow } from "@medusajs/medusa/core-flows"
+import { cartFunnel } from "../../../../lib/cart-funnel"
 
 /**
  * Business insight over a period — orders, takings, best sellers, abandoned
@@ -188,18 +189,25 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
   // ---- Carts ---------------------------------------------------------------
   // „Started but never finished" is the question, so carts with no items are
   // excluded — an empty cart is a page view, not an abandoned purchase.
+  // Počítají se LIDÉ, ne košíky, a dokončené = skutečné objednávky
+  // (lib/cart-funnel, 1. 12. 2026: košíků bylo víc než návštěv).
   const { data: allCarts } = await query.graph({
     entity: "cart",
-    fields: ["id", "created_at", "completed_at", "items.id"],
+    fields: ["id", "created_at", "completed_at", "email", "items.id"],
     filters: dateFilter,
     pagination: { take: MAX_CARTS, skip: 0 },
   })
 
-  const withItems = (allCarts as any[]).filter((cart) => (cart.items || []).length > 0)
-  const cartsWithItems = withItems.filter((cart) => inCurrent(cart.created_at))
-  const previousCarts = withItems.filter((cart) => !inCurrent(cart.created_at))
-  const completedCarts = cartsWithItems.filter((cart) => cart.completed_at)
-  const abandonedCarts = cartsWithItems.length - completedCarts.length
+  const funnel = cartFunnel(
+    (allCarts as any[]).filter((cart) => inCurrent(cart.created_at)),
+    orders,
+    new Date(now)
+  )
+  const previousFunnel = cartFunnel(
+    (allCarts as any[]).filter((cart) => !inCurrent(cart.created_at)),
+    previousOrders,
+    new Date(now)
+  )
 
   res.status(200).json({
     period,
@@ -214,12 +222,7 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
       average_order_value: paidOrders.length ? revenue / paidOrders.length : 0,
       buyers: buyersOf(paidOrders),
     },
-    carts: {
-      started: cartsWithItems.length,
-      completed: completedCarts.length,
-      abandoned: abandonedCarts,
-      abandonment_rate: cartsWithItems.length ? abandonedCarts / cartsWithItems.length : 0,
-    },
+    carts: funnel,
     // Stejná čísla za předchozí stejně dlouhé období (u „vše" null).
     previous:
       days === null
@@ -232,7 +235,7 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
               ? sumRevenue(previousPaid) / previousPaid.length
               : 0,
             buyers: buyersOf(previousPaid),
-            carts_started: previousCarts.length,
+            carts_started: previousFunnel.started,
           },
     series,
     top_products: topProducts,
