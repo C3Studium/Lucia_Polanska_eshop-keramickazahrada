@@ -6,6 +6,8 @@ import { MADE_TO_ORDER_MODULE } from "../../../../modules/made-to-order"
 import type MadeToOrderModuleService from "../../../../modules/made-to-order/service"
 import { MERCHANT_ORDER_MODULE } from "../../../../modules/merchant-order"
 import type MerchantOrderModuleService from "../../../../modules/merchant-order/service"
+import { PARCEL_TRACKING_MODULE } from "../../../../modules/parcel-tracking"
+import type ParcelTrackingModuleService from "../../../../modules/parcel-tracking/service"
 
 /**
  * Objednávky — the advanced order worklist (admin-advanced-plan.md).
@@ -265,6 +267,29 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
   const stageByOrder = new Map(
     (states as any[]).map((state) => [state.order_id, state])
   )
+
+  /*
+   * Stav zásilky u pošty do řádku (1. 12. 2026): že balík leží na poště
+   * nevyzvednutý, bylo vidět až na detailu. Sledování je doplněk — když
+   * modul neodpoví, seznam se vypíše bez něj.
+   */
+  const parcelByOrder = new Map<string, any>()
+  if (orderIds.length) {
+    try {
+      const tracking = req.scope.resolve<ParcelTrackingModuleService>(
+        PARCEL_TRACKING_MODULE
+      )
+      const parcels = (await tracking.listParcelTrackings(
+        { order_id: orderIds } as never,
+        {
+          select: ["order_id", "phase", "stored_at", "delivered_at", "returned_at"],
+        } as never
+      )) as any[]
+      for (const parcel of parcels) parcelByOrder.set(parcel.order_id, parcel)
+    } catch {
+      /* bez sledování */
+    }
+  }
   // Od 20. 10. 2026 má objednávka zakázek víc (jedna na položku, § 0c) — řádek
   // objednávky sčítá dluh přes všechny a fázi bere z první živé.
   const productionsByOrder = new Map<string, any[]>()
@@ -388,6 +413,14 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
         commissions_count: commissions.length,
         outstanding,
         is_personal_pickup: isPickup,
+        parcel: parcelByOrder.has(order.id)
+          ? {
+              phase: parcelByOrder.get(order.id).phase ?? null,
+              stored_at: parcelByOrder.get(order.id).stored_at ?? null,
+              delivered_at: parcelByOrder.get(order.id).delivered_at ?? null,
+              returned_at: parcelByOrder.get(order.id).returned_at ?? null,
+            }
+          : null,
         shipped: fulfillments.some((f: any) => f?.shipped_at),
         delivered: fulfillments.some((f: any) => f?.delivered_at),
         /* Packed but not handed over — the „Na poštu" pile. */
