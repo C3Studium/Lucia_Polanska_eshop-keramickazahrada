@@ -38,7 +38,7 @@ export default function VerticalImageCarousel({
           alt={activeImage.alt}
           fill
           sizes="100vw"
-          quality={100}
+          quality={90}
         />
       </div>
 

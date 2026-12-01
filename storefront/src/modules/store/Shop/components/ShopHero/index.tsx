@@ -63,7 +63,7 @@ export default function ShopHero({ productCount, onExplore }: ShopHeroProps) {
           alt="Lucie Polanská při ruční tvorbě keramiky"
           fill
           priority
-          quality={100}
+          quality={90}
           sizes="100vw"
         />
       </motion.div>

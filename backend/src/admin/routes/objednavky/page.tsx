@@ -48,6 +48,7 @@ import {
 } from "../../lib/workbench";
 import { PoptavkyList } from "../zakazkova-vyroba/poptavky/page";
 import { formatDateTime } from "../../lib/format";
+import { PARCEL_TONE, parcelLine, type ParcelSummary } from "../../lib/parcel-line";
 import { useUrlState } from "../../lib/url-state";
 import {
   asNumber,
@@ -105,6 +106,8 @@ type WorkbenchOrder = {
   is_personal_pickup: boolean;
   shipped: boolean;
   delivered: boolean;
+  /** Stav zásilky u pošty (sledování ČP); starší server ho neposílá. */
+  parcel?: ParcelSummary | null;
   /** Packed, waiting for her to physically hand it to the carrier. */
   awaiting_handover: boolean;
 };
@@ -1098,6 +1101,8 @@ const OrderListRow = ({
      a „…" na něj klikne. */
   const diaryTrigger = useRef<HTMLButtonElement>(null);
   const cislo = `#${order.display_id}`;
+  /* Osobní odběr poštou nejde — sledování se ho netýká. */
+  const zasilka = order.is_personal_pickup ? null : parcelLine(order.parcel);
 
   return (
     <article
@@ -1168,16 +1173,30 @@ const OrderListRow = ({
             mimo dílnu
           </Text>
         )}
-        {/* „Na cestě" jen u zásilky — osobní odběr nikam nejede. */}
-        {order.shipped && !order.delivered && !order.is_personal_pickup && (
-          <Text size="xsmall" className="text-ui-fg-subtle mt-0.5">
-            na cestě
+        {/* Co o zásilce ví pošta (sledování ČP) — totéž co panel na detailu.
+            Nevyzvednutá den a déle se zvýrazní (admin/lib/parcel-line). */}
+        {zasilka ? (
+          <Text
+            size="xsmall"
+            weight={zasilka.tone === "warn" || zasilka.tone === "bad" ? "plus" : "regular"}
+            className={`mt-0.5 ${PARCEL_TONE[zasilka.tone]}`}
+          >
+            {zasilka.text}
           </Text>
-        )}
-        {order.delivered && (
-          <Text size="xsmall" className="text-ui-fg-subtle mt-0.5">
-            doručeno
-          </Text>
+        ) : (
+          <>
+            {/* „Na cestě" jen u zásilky — osobní odběr nikam nejede. */}
+            {order.shipped && !order.delivered && !order.is_personal_pickup && (
+              <Text size="xsmall" className="text-ui-fg-subtle mt-0.5">
+                na cestě
+              </Text>
+            )}
+            {order.delivered && (
+              <Text size="xsmall" className="text-ui-fg-subtle mt-0.5">
+                doručeno
+              </Text>
+            )}
+          </>
         )}
       </div>
 

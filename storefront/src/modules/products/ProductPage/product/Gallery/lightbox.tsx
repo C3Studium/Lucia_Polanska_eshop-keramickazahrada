@@ -61,7 +61,7 @@ export default function Lightbox({
       {fotka && (
         <>
           <div className="product__lightboxImage" onClick={(event) => event.stopPropagation()}>
-            <Image src={fotka.url} alt={fotka.alt} fill sizes="100vw" quality={100} />
+            <Image src={fotka.url} alt={fotka.alt} fill sizes="100vw" quality={90} />
           </div>
           <button
             type="button"
