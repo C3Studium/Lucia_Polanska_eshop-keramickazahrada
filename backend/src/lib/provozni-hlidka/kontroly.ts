@@ -5,6 +5,8 @@ import {
   IDOKLAD_METADATA_KEYS,
 } from "../../modules/idoklad/types"
 import { ACTIVITY_LOG_MODULE } from "../../modules/activity-log"
+import { MADE_TO_ORDER_MODULE } from "../../modules/made-to-order"
+import { MERCHANT_ORDER_MODULE } from "../../modules/merchant-order"
 import type ActivityLogModuleService from "../../modules/activity-log/service"
 import { jeMenaObchodu, MENA_ZAKLADNI, vypisMen } from "../currencies"
 import { isPersonalPickupOrder } from "../personal-pickup"
@@ -300,6 +302,26 @@ const faktury: Kontrola = {
 }
 
 /**
+ * Převzal si objednávku někdo? (1. 12. 2026)
+ *
+ * Hlídka je pošta pro vývojáře a má hlásit poruchy. Objednávka, kterou
+ * majitelka přepnula na „Připravujeme" nebo „K odeslání", není porucha — ví
+ * o ní a pracuje na ní, i když to trvá týden (#95: hlášení chodilo dokola
+ * čtyři dny). Totéž zakázková výroba: ta se neodesílá do dvou dnů nikdy.
+ *
+ * Porucha je, když zaplacená objednávka leží a NIKDO na ni nesáhl: nemá fázi
+ * vůbec (nezaložil se jí řádek Denní práce), nebo je pořád „Nové". To je buď
+ * chyba stroje, nebo objednávka, o které majitelka neví.
+ */
+export const nikdoNeprevzal = (
+  faze: string | null | undefined,
+  jeZakazka = false
+): boolean => {
+  if (jeZakazka) return false
+  return !faze || faze === "received"
+}
+
+/**
  * Zaplaceno a po dvou dnech neodeslané. Není to vždy chyba stroje — může to
  * být i zapomenutá zásilka, a to je přesně ten případ, o kterém se jinak
  * nikdo nedozví.
@@ -342,19 +364,46 @@ const zasilky: Kontrola = {
       pagination: { take: 200, order: { created_at: "DESC" } },
     })
 
-    const lezi = (data as Record<string, unknown>[]).filter(cekaNaOdeslani)
+    const neodeslane = (data as Record<string, unknown>[]).filter(cekaNaOdeslani)
+
+    /* Co už má majitelka v práci (nebo je zakázka), není porucha — viz
+       `nikdoNeprevzal`. Fáze a zakázky se čtou jen pro kandidáty. */
+    const ids = neodeslane.map((objednavka) => String(objednavka.id))
+    const faze = new Map<string, string>()
+    const zakazky = new Set<string>()
+    if (ids.length) {
+      const denniPrace = (c as MedusaContainer).resolve(MERCHANT_ORDER_MODULE) as {
+        listMerchantOrderStates: (filtr: unknown) => Promise<Record<string, unknown>[]>
+      }
+      const vyroba = (c as MedusaContainer).resolve(MADE_TO_ORDER_MODULE) as {
+        listProductionOrders: (filtr: unknown) => Promise<Record<string, unknown>[]>
+      }
+      for (const stav of await denniPrace.listMerchantOrderStates({ order_id: ids })) {
+        faze.set(String(stav.order_id), String(stav.stage ?? ""))
+      }
+      for (const zakazka of await vyroba.listProductionOrders({ order_id: ids })) {
+        zakazky.add(String(zakazka.order_id))
+      }
+    }
+
+    const lezi = neodeslane.filter((objednavka) =>
+      nikdoNeprevzal(faze.get(String(objednavka.id)), zakazky.has(String(objednavka.id)))
+    )
+    const vPraci = neodeslane.length - lezi.length
 
     if (!lezi.length) {
       return {
         stav: "ok",
         zprava:
-          "nic zaplaceného neleží přes dva dny bez odeslání (osobní odběr se nepočítá)",
+          "žádná zaplacená zásilka neleží přes dva dny bez povšimnutí" +
+          (vPraci ? ` (${vPraci} má majitelka v práci nebo jde o zakázku)` : "") +
+          "; osobní odběr se nepočítá",
       }
     }
 
     return {
       stav: "chyba",
-      zprava: `${lezi.length} zaplacených objednávek leží přes dva dny bez odeslání`,
+      zprava: `${lezi.length} zaplacených objednávek leží přes dva dny a nikdo si je nepřevzal (fáze Nové nebo žádná)`,
       detail: podrobnosti(
         lezi.map(
           (objednavka) =>
