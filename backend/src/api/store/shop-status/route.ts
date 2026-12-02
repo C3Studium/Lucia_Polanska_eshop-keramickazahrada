@@ -60,5 +60,7 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
     // option before it is chosen. Display only: the fee itself is added
     // server-side when the payment session is created (`lib/dobirka-fee.ts`).
     dobirka_fee_czk: settings?.dobirka_fee_czk ?? 39,
+    // Dobírka dočasně vypnutá? Selhané čtení ji nevypíná (jako u kurzů).
+    dobirka_enabled: settings?.dobirka_enabled !== false,
   })
 }

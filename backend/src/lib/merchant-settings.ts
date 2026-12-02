@@ -226,6 +226,13 @@ const KEY_SCHEMAS = {
    * zmizí. Nula znamená „dobírka bez příplatku" — položka se pak nepřidává.
    */
   dobirka_fee_czk: z.number().min(0).max(2000),
+  /**
+   * Dobírka v pokladně zapnutá? Vypnout jde dočasně (2. 12. 2026: ČP ještě
+   * nemá službu 41 ve smlouvě, štítek na dobírku nejde podat). Vypnutá =
+   * pokladna ji nenabídne a backend ji při dokončení košíku odmítne;
+   * existující objednávky na dobírku se nemění.
+   */
+  dobirka_enabled: z.boolean(),
   /** Oznámení — an event banner atop the storefront („v sobotu na trhu…"). */
   announcement_enabled: z.boolean(),
   announcement_text: z.string().max(300),
@@ -374,6 +381,7 @@ export const MERCHANT_SETTINGS_DEFAULTS: MerchantSettings = {
   test_mode_enabled: false,
   /* 39 Kč — částka dohodnutá při zavedení dobírky; v administraci jde změnit. */
   dobirka_fee_czk: 39,
+  dobirka_enabled: true,
   low_stock_default_threshold: 3,
   default_parcel_weight_kg: 2.5,
   /* Než majitelka změří své balíky: keramika s výplní a krabicí váží 2–3 kg. */

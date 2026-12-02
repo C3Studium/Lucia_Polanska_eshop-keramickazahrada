@@ -14,6 +14,11 @@ export type ShopStatus = {
       itself is added server-side; this number is display only. */
   dobirka_fee_czk?: number
   /**
+   * Dobírka v pokladně zapnutá? Chybí-li (starší backend), ano. Vypnutá
+   * dočasně v administraci › Doprava a platba (2. 12. 2026, ČP smlouva).
+   */
+  dobirka_enabled?: boolean
+  /**
    * Nabízí pokladna nákup na firmu? Chybí-li (starší build backendu), ano —
    * výchozí stav je zapnuto a volbu nemá schovat chybějící pole.
    */

@@ -21,6 +21,7 @@ describe("merchant settings allowlist", () => {
       "daily_digest_enabled",
       "default_parcel_weight_kg",
       "dev_notification_email",
+      "dobirka_enabled",
       "dobirka_fee_czk",
       "email_texts",
       "international_cp_service",

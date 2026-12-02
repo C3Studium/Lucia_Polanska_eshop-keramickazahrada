@@ -2,6 +2,7 @@ import {
   Container,
   Heading,
   Input,
+  Switch,
   Text,
   toast,
 } from "@medusajs/ui";
@@ -296,6 +297,22 @@ const Inner = () => {
     },
   });
 
+  /* Vypínač dobírky — ukládá se hned, bez lišty Uložit (jako přepínače v seznamech). */
+  const codEnabled = data?.settings ? data.settings.dobirka_enabled !== false : true;
+  const toggleCod = useMutation({
+    mutationFn: async (enabled: boolean) =>
+      sdk.client.fetch("/admin/merchant-settings", {
+        method: "POST",
+        body: { dobirka_enabled: enabled },
+      }),
+    onSuccess: (_result, enabled) =>
+      toast.success(enabled ? "Dobírka je zapnutá." : "Dobírka je vypnutá — pokladna ji nenabízí."),
+    onError: (error) => toast.error(ceskaChyba(error, "Přepnutí se nepodařilo.")),
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["merchant-settings"] });
+    },
+  });
+
   const discard = () => {
     setPriceEdits({});
     setFeeEdit(null);
@@ -400,6 +417,24 @@ const Inner = () => {
       </section>
 
       <DopravaZahranici />
+
+      <section className="flex flex-col gap-y-4 px-6 py-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="max-w-xl">
+            <Text size="small" weight="plus">Dobírka v pokladně</Text>
+            <Text size="xsmall" className="text-ui-fg-subtle mt-0.5">
+              {codEnabled
+                ? "Zákazníci si můžou zvolit platbu na dobírku (Česká pošta na adresu)."
+                : "Vypnuto — pokladna dobírku nenabízí a zákazník uvidí, že je dočasně nedostupná. Objednávky, které už na dobírku jsou, se nemění."}
+            </Text>
+          </div>
+          <Switch
+            checked={codEnabled}
+            disabled={toggleCod.isPending || !data?.settings}
+            onCheckedChange={(checked) => toggleCod.mutate(checked)}
+          />
+        </div>
+      </section>
 
       <section className="flex flex-col gap-y-4 px-6 py-5">
         <div className="flex flex-wrap items-center justify-between gap-3">

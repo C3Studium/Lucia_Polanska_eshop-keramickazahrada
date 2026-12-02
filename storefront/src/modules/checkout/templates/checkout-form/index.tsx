@@ -102,8 +102,16 @@ export default async function CheckoutForm({
   const chosenOption = shippingMethods.find((option) =>
     chosenOptionIds.has(option.id)
   )
+  /*
+   * Doběrečné (částka u dlaždice) a vypínač dobírky — obojí z nastavení
+   * v adminu. Vypnutá dobírka (`dobirka_enabled: false`) se nenabídne vůbec
+   * a zákazník v platbě uvidí proč (`dobirkaPaused`).
+   */
+  const shopStatus = await getShopStatus()
+  const dobirkaPaused = shopStatus?.dobirka_enabled === false
   // Zakázka (i jen s profilem výroby, bez kategorie) dobírku nemá.
   const dobirkaGoodsOk =
+    !dobirkaPaused &&
     cartAllowsDobirka(cart as any) &&
     countryAllowsDobirka(cart as any, countryCode) &&
     !productionMode?.has_made_to_order
@@ -125,7 +133,6 @@ export default async function CheckoutForm({
    * than hardcoded: the owner edits it in the admin. Display only; the fee
    * line itself is added server-side when the payment session is created.
    */
-  const shopStatus = await getShopStatus()
   const dobirkaFeeCzk = allowsDobirka ? shopStatus?.dobirka_fee_czk ?? 0 : 0
   /* Dovolená v pokladně jen informuje — platbu neblokuje (14. 10. 2026). */
   const vacationNotice = vacationSentence(shopStatus?.vacation)
@@ -195,6 +202,7 @@ export default async function CheckoutForm({
         hasPickupShipping={hasPickupShipping}
         allowsDobirka={allowsDobirka}
         dobirkaBlockedByPickupPoint={dobirkaBlockedByPickupPoint}
+        dobirkaPaused={dobirkaPaused && !productionMode?.has_made_to_order}
         dobirkaFeeCzk={dobirkaFeeCzk}
         productionMode={productionMode}
       />

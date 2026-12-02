@@ -59,6 +59,7 @@ const Payment = ({
   hasPickupShipping = false,
   allowsDobirka = false,
   dobirkaBlockedByPickupPoint = false,
+  dobirkaPaused = false,
   dobirkaFeeCzk = 0,
   productionMode,
 }: {
@@ -71,6 +72,8 @@ const Payment = ({
   allowsDobirka?: boolean
   /** Dobírka by šla (zboží, země), ale doprava je Balíkovna — tam jen předem kartou. */
   dobirkaBlockedByPickupPoint?: boolean
+  /** Dobírka dočasně vypnutá v administraci — zákazník se dozví proč chybí. */
+  dobirkaPaused?: boolean
   /** Doběrečné from the admin setting — shown next to the tile; 0 hides it. */
   dobirkaFeeCzk?: number
   /** Zakázková výroba: kolik zaplatit teď. Volba se dělá TADY (ne v Přehledu). */
@@ -451,6 +454,9 @@ const Payment = ({
                 {dobirkaBlockedByPickupPoint && !depositByCard && (
                   <p>
                     {texty["pokladna.platba_balikovna_karta"]}</p>
+                )}
+                {dobirkaPaused && !depositByCard && (
+                  <p>Dobírka je teď dočasně nedostupná — zaplaťte prosím kartou nebo zvolte osobní odběr.</p>
                 )}
               </div>
               {/* One grid, not two lists. Osobní odběr's „Zaplatíte při vyzvednutí" joins

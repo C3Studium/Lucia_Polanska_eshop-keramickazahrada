@@ -6,6 +6,10 @@ import {
   isDobirkaFeeLine,
 } from "../../lib/dobirka-fee"
 import { DOBIRKA_PICKUP_POINT_MESSAGE } from "../../lib/balikovna-point"
+
+/** Dobírka vypnutá v nastavení obchodu — co uvidí zákazník se starým košíkem. */
+export const DOBIRKA_PAUSED_MESSAGE =
+  "Dobírka je teď dočasně nedostupná. Zvolte prosím platbu kartou nebo jiný způsob platby."
 import { productsHaveMadeToOrder } from "../../lib/made-to-order-detection"
 import { getMerchantSetting } from "../../lib/merchant-settings"
 import { isPersonalPickupOrder } from "../../lib/personal-pickup"
@@ -232,6 +236,18 @@ completeCartWorkflow.hooks.validate(
     }
 
     if (!usesDobirka) return
+
+    /*
+     * Dobírka dočasně vypnutá v Doprava a platba (2. 12. 2026: dokud ČP
+     * nedoplní službu 41 do smlouvy, štítek na dobírku nejde podat). Pokladna
+     * ji pak nenabízí; tohle je zadní vrátka pro starý otevřený košík.
+     */
+    if ((await getMerchantSetting(container, "dobirka_enabled")) === false) {
+      throw new MedusaError(
+        MedusaError.Types.NOT_ALLOWED,
+        DOBIRKA_PAUSED_MESSAGE
+      )
+    }
 
     const country = String(
       fullCart.shipping_address?.country_code ?? ""
