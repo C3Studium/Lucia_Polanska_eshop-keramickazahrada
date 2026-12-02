@@ -166,6 +166,33 @@ const emailyZakaznikum: Kontrola = {
  * u ComGate: zákazník zaplatil, brána to ví, obchod ne. Stálo to už třikrát,
  * proto to hlídá hlídka, ne jen smiřovací úloha.
  */
+/** Poskytovatelé platby sbírky — z plateb, a když ještě nejsou, ze sessions. */
+const poskytovateleSbirky = (sbirka: Record<string, unknown>): string[] =>
+  [
+    ...((sbirka.payments ?? []) as Record<string, unknown>[]),
+    ...((sbirka.payment_sessions ?? []) as Record<string, unknown>[]),
+  ]
+    .map((p) => String(p?.provider_id ?? ""))
+    .filter(Boolean)
+
+/**
+ * Visí ComGate platba? Autorizováno a nezachyceno je poplach JEN u ComGate —
+ * tam to znamená, že brána peníze má a obchod o tom neví. Dobírka a platba
+ * u pultu takhle čekají z podstaty, dokud peníze nepřinese pošta / zákazník
+ * (2. 12. 2026: dobírka #98 hlášená 16× jako „nezachycená platba ComGate“).
+ */
+export const visiPlatbaComgate = (objednavka: Record<string, unknown>): boolean =>
+  String(objednavka.status) !== "canceled" &&
+  ((objednavka.payment_collections ?? []) as Record<string, unknown>[]).some(
+    (sbirka) =>
+      String(sbirka.status) === "authorized" &&
+      naCislo(sbirka.captured_amount) < naCislo(sbirka.amount) - 0.005 &&
+      poskytovateleSbirky(sbirka).some((provider) => provider.startsWith("pp_comgate"))
+  )
+
+/** „1 objednávka“, „3 objednávky“, „5 objednávek“. */
+const objednavek = (n: number) => (n === 1 ? "1 objednávka má" : n >= 2 && n <= 4 ? `${n} objednávky mají` : `${n} objednávek má`)
+
 const platby: Kontrola = {
   klic: "platby",
   nazev: "Platby",
@@ -184,30 +211,24 @@ const platby: Kontrola = {
         "payment_collections.status",
         "payment_collections.amount",
         "payment_collections.captured_amount",
+        "payment_collections.payments.provider_id",
+        "payment_collections.payment_sessions.provider_id",
       ],
       filters: { created_at: { $lt: hranice } },
       pagination: { take: 200, order: { created_at: "DESC" } },
     })
 
-    const visi = (data as Record<string, unknown>[]).filter(
-      (objednavka) =>
-        String(objednavka.status) !== "canceled" &&
-        ((objednavka.payment_collections ?? []) as Record<string, unknown>[]).some(
-          (sbirka) =>
-            String(sbirka.status) === "authorized" &&
-            naCislo(sbirka.captured_amount) < naCislo(sbirka.amount) - 0.005
-        )
-    )
+    const visi = (data as Record<string, unknown>[]).filter(visiPlatbaComgate)
 
     if (!visi.length) {
-      return { stav: "ok", zprava: "žádná nezůstala autorizovaná bez zachycení" }
+      return { stav: "ok", zprava: "žádná platba kartou nezůstala bez zachycení" }
     }
 
     return {
       stav: "chyba",
       zprava:
-        `${visi.length} objednávek má přes dvě hodiny autorizovanou, ale ` +
-        "nezachycenou platbu — typicky nenastavená notifikační URL u ComGate",
+        `${objednavek(visi.length)} přes dvě hodiny platbu kartou (ComGate) autorizovanou, ale ` +
+        "nezachycenou — typicky nenastavená notifikační URL u ComGate",
       detail: podrobnosti(
         visi.map((objednavka) => {
           const sbirka = (
@@ -781,6 +802,29 @@ const obnovaKatalogu: Kontrola = {
  * pozadu. Změřeno 8. 11. 2026: backend klepal na starý WordPress na apexu,
  * obchod neměl tajemství, a den práce majitelky se v obchodě neprojevil.
  */
+/**
+ * Čte obchod z tohohle backendu? Veřejná adresa, nebo — od 30. 11. 2026, kvůli
+ * nákladům — soukromá síť Railway (`MEDUSA_INTERNAL_URL`). U soukromé se
+ * porovná se `RAILWAY_PRIVATE_DOMAIN` téhle služby; bez ní stačí, že je to
+ * soukromá síť Railway (2. 12.: 16 planých poplachů „služby si nerozumí“).
+ */
+export const ctePrimoZBackendu = (
+  backendObchodu: string,
+  verejnaAdresa: string,
+  env: Record<string, string | undefined>
+): boolean => {
+  if (backendObchodu === verejnaAdresa) return true
+  let hostitel = ""
+  try {
+    hostitel = new URL(backendObchodu).hostname.toLowerCase()
+  } catch {
+    return false
+  }
+  if (!hostitel.endsWith(".railway.internal")) return false
+  const soukroma = env.RAILWAY_PRIVATE_DOMAIN?.trim().toLowerCase()
+  return soukroma ? hostitel === soukroma : true
+}
+
 const parovani: Kontrola = {
   klic: "parovani",
   nazev: "Spárování služeb",
@@ -857,8 +901,8 @@ const parovani: Kontrola = {
         `Backend klepe na ${obchodUrl}, ale obchod se vydává za ${hlaseni.ja}.`
       )
     }
-    /* Čte obchod z adresy, za kterou se backend vydává? */
-    if (jaUrl && hlaseni.backend && hlaseni.backend !== jaUrl) {
+    /* Čte obchod z adresy, za kterou se backend vydává (nebo z jeho soukromé adresy)? */
+    if (jaUrl && hlaseni.backend && !ctePrimoZBackendu(hlaseni.backend, jaUrl, process.env)) {
       nesoulady.push(
         `Obchod čte z ${hlaseni.backend}, ale backend se vydává za ${jaUrl}.`
       )
