@@ -1,3 +1,18 @@
+/*
+ * `render` z @react-email si react-dom/server načítá dynamickým `import()`,
+ * který jestův CommonJS sandbox bez --experimental-vm-modules odmítne
+ * („A dynamic import callback was invoked…") — test proto od 21. 11. padal.
+ * Stejně jako ostatní testy e-mailů (customer-emails, newsletter-blocks)
+ * vykreslujeme přes renderToStaticMarkup; obsah HTML je tentýž.
+ */
+jest.mock("@react-email/components", () => {
+  const { renderToStaticMarkup } = jest.requireActual("react-dom/server")
+  return {
+    ...jest.requireActual("@react-email/components"),
+    render: async (element: unknown) => renderToStaticMarkup(element as any),
+  }
+})
+
 import {
   EMAIL_CATEGORIES,
   emailTextCatalog,
