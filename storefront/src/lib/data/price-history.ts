@@ -1,4 +1,5 @@
 "use server"
+import { shopFetch } from "@lib/shop-server"
 
 /**
  * Nejnižší cena za 30 dní před slevou (§ 12a ZOS) z backendu
@@ -52,7 +53,7 @@ export async function getPriceReferences(
   url.searchParams.set("currency_code", currency)
 
   try {
-    const response = await fetch(url, {
+    const response = await shopFetch(url, {
       headers: pk
         ? { "x-publishable-api-key": pk, "x-publishable-key": pk }
         : {},

@@ -26,6 +26,26 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 checkEnvVariables()
 
 /**
+ * Doména fotek pro `remotePatterns`. Bez schématu = https (R2 s vlastní
+ * doménou); `http://127.0.0.1:9900` = lokální R2 z `local/` — tam se drží
+ * i schéma a port, jinak by Next fotku z lokálu odmítl.
+ */
+const mediaHostPattern = (value) => {
+  const raw = String(value || "").trim()
+  if (!raw) return []
+  try {
+    const url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`)
+    return [{
+      protocol: url.protocol.replace(":", ""),
+      hostname: url.hostname,
+      ...(url.port ? { port: url.port } : {}),
+    }]
+  } catch {
+    return []
+  }
+}
+
+/**
  * @type {import('next').NextConfig}
  */
 const nextConfig = {
@@ -132,14 +152,8 @@ const nextConfig = {
         protocol: "https",
         hostname: "img.matejforejt.com",
       },
-      ...(process.env.NEXT_PUBLIC_MEDIA_HOST ? [{
-        protocol: "https",
-        hostname: process.env.NEXT_PUBLIC_MEDIA_HOST.replace(/^https?:\/\//, "").replace(/\/.*$/, ""),
-      }] : []),
-      ...(process.env.CMS_MEDIA_HOST ? [{ // Knihovna médií ValeCMS
-        protocol: "https",
-        hostname: process.env.CMS_MEDIA_HOST.replace(/^https?:\/\//, "").replace(/\/.*$/, ""),
-      }] : []),
+      ...mediaHostPattern(process.env.NEXT_PUBLIC_MEDIA_HOST),
+      ...mediaHostPattern(process.env.CMS_MEDIA_HOST), // Knihovna médií ValeCMS
     ],
   },
   /*

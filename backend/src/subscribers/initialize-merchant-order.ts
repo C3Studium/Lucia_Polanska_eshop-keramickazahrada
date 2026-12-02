@@ -15,19 +15,10 @@ import { MERCHANT_ORDER_MODULE } from "../modules/merchant-order"
 import MerchantOrderModuleService from "../modules/merchant-order/service"
 import { ensureMadeToOrderInvoices } from "../lib/idoklad-invoice"
 import { ensureBalanceCollection } from "../lib/balance-payment"
+import { toNumber } from "../lib/amount"
 
 /** Event po založení VŠECH zakázek objednávky (Z11: PDF Potvrzení zakázky per zakázka). */
 export const PRODUCTION_ORDERS_CREATED_EVENT = "made-to-order.production-orders-created"
-
-const toNumber = (value: unknown): number => {
-  if (typeof value === "number") return value
-  if (typeof value === "string") return Number(value)
-  if (value && typeof value === "object") {
-    const candidate = value as Record<string, unknown>
-    return Number(candidate.value ?? candidate.numeric_ ?? candidate.raw ?? 0)
-  }
-  return Number(value ?? 0)
-}
 
 const round2 = (value: number) => Math.round(value * 100) / 100
 

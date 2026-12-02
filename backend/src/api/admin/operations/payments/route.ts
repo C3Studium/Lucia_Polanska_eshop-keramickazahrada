@@ -1,6 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { getOrdersListWorkflow } from "@medusajs/medusa/core-flows"
 import { isPaymentProblem } from "../../../../modules/merchant-order/payment-state"
+import { toNumber } from "../../../../lib/amount"
 
 /**
  * Money in, and money that did not arrive (§3.3, §15 #2).
@@ -16,21 +17,6 @@ import { isPaymentProblem } from "../../../../modules/merchant-order/payment-sta
 const asPositiveInt = (value: unknown, fallback: number) => {
   const parsed = Number(value)
   return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : fallback
-}
-
-const toNumber = (value: unknown): number => {
-  if (typeof value === "number") {
-    return Number.isFinite(value) ? value : 0
-  }
-  if (typeof value === "string") {
-    const parsed = Number(value)
-    return Number.isFinite(parsed) ? parsed : 0
-  }
-  if (value && typeof value === "object") {
-    const candidate = value as Record<string, unknown>
-    return toNumber(candidate.value ?? candidate.numeric_ ?? candidate.raw_ ?? 0)
-  }
-  return 0
 }
 
 const ORDER_FIELDS = [

@@ -1,5 +1,6 @@
 "use server"
 
+import { shopFetch } from "@lib/shop-server"
 import { backendUrl, sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
 import { toCzechErrorMessage } from "@lib/util/error-messages"
@@ -863,7 +864,7 @@ export const getCustomerWishlistItems = async (): Promise<any[]> => {
   }
 
   try {
-    const res = await fetch(
+    const res = await shopFetch(
       `${backendUrl}/store/customers/me/wishlists`,
       {
         method: "GET",

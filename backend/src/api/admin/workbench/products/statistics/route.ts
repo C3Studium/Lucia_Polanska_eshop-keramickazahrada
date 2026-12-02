@@ -12,6 +12,7 @@ import { MADE_TO_ORDER_MODULE } from "../../../../../modules/made-to-order"
 import type MadeToOrderModuleService from "../../../../../modules/made-to-order/service"
 import { PRODUCT_REVIEW_MODULE } from "../../../../../modules/product-review"
 import { WISHLIST_MODULE } from "../../../../../modules/wishlist"
+import { toNumber } from "../../../../../lib/amount"
 
 /**
  * Produkty+ → Statistiky — the product domain measured, in one response
@@ -37,14 +38,6 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
   const wishlist = req.scope.resolve<any>(WISHLIST_MODULE)
 
   const round = (value: number) => Math.round(value * 100) / 100
-  const toNumber = (value: unknown): number => {
-    const parsed = Number(
-      typeof value === "object" && value !== null
-        ? ((value as any).value ?? (value as any).numeric_ ?? 0)
-        : value
-    )
-    return Number.isFinite(parsed) ? parsed : 0
-  }
   const yearAgo = new Date()
   yearAgo.setFullYear(yearAgo.getFullYear() - 1)
   const monthAgo = new Date()

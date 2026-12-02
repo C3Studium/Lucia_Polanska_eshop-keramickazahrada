@@ -12,16 +12,7 @@ import { isPersonalPickupOrder } from "../../../../../lib/personal-pickup"
 import { isAgreedPriceCommission } from "../../../../../lib/made-to-order/agreed-price"
 import { readCommissionPieces } from "../../../../../lib/commission-brief"
 import { isDepositRequest } from "../../../../../lib/made-to-order/payment-kind"
-
-const toNumber = (value: unknown): number => {
-  if (typeof value === "number") return value
-  if (typeof value === "string") return Number(value)
-  if (value && typeof value === "object") {
-    const source = value as Record<string, unknown>
-    return Number(source.value ?? source.numeric_ ?? source.raw ?? 0)
-  }
-  return Number(value ?? 0)
-}
+import { toNumber } from "../../../../../lib/amount"
 
 /**
  * Merchant-facing projection of a made-to-order order. Medusa's native order

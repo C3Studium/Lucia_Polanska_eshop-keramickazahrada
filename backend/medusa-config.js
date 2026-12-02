@@ -31,6 +31,7 @@ import {
   R2_SECRET_ACCESS_KEY,
   R2_BUCKET,
   R2_PUBLIC_URL,
+  R2_PRIVATE_BUCKET,
   JWT_EXPIRES_IN,
   SEGMENT_WRITE_KEY,
   COMGATE_MERCHANT,
@@ -261,6 +262,8 @@ const medusaConfig = {
               bucket: R2_BUCKET,
               region: 'auto',
               publicUrl: R2_PUBLIC_URL,
+              privateBucket: R2_PRIVATE_BUCKET,
+              privateUrlBase: BACKEND_URL,
             }
           }] : MINIO_ENDPOINT && MINIO_ACCESS_KEY && MINIO_SECRET_KEY ? [{
             resolve: './src/modules/minio-file',
@@ -516,8 +519,10 @@ const medusaConfig = {
       resolve: '@medusajs/payment',
       options: {
         providers: [
-          // Custom Comgate provider
-          {
+          // ComGate jen s přístupem — bez něj by modul plateb spadl a backend
+          // by se nespustil vůbec (čerstvá kopie šablony, lokální vývoj).
+          // Platit pak jde převodem, u pultu a dobírkou.
+          ...(COMGATE_MERCHANT && COMGATE_SECRET ? [{
             resolve: './src/modules/comgate',
             id: 'comgate',
             options: {
@@ -528,7 +533,7 @@ const medusaConfig = {
               curr: COMGATE_CURRENCY,
               method: COMGATE_METHOD
             },
-          },
+          }] : []),
           {
             // „Zaplatím při vyzvednutí" — cash taken in person at the
             // workshop. Not dobírka: no carrier is involved and D1 still

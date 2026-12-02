@@ -691,7 +691,7 @@ export const buildAndStoreProtocol = async (
         filename: `Protokol-${data.protocolNumber}.pdf`,
         mimeType: "application/pdf",
         content: base64,
-        access: "public" as const,
+        access: "private" as const,
       },
     ])
     return { url: (uploaded as any)?.url ?? null, number: data.protocolNumber }

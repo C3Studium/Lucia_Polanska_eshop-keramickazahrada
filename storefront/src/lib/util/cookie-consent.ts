@@ -133,10 +133,10 @@ const newConsentId = (): string => {
  * volba platí z cookie; `keepalive`, aby odešel i když návštěvník hned odchází.
  */
 const recordConsent = (stored: StoredConsent) => {
-  const base = (process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL ?? "").replace(/\/+$/, "")
-  if (!base || typeof fetch === "undefined") return
+  if (typeof fetch === "undefined") return
   try {
-    void fetch(`${base}/store/consent-log`, {
+    // Přes server webu (S2) — prohlížeč na backend nesahá.
+    void fetch("/api/obchod/store/consent-log", {
       method: "POST",
       keepalive: true,
       headers: {

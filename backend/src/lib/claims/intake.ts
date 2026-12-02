@@ -165,7 +165,7 @@ export const uploadReturnPhotos = async (
         filename: safePhotoName(photo.filename),
         mimeType: photo.mime_type,
         content: buffer.toString("base64"),
-        access: "public" as const,
+        access: "private" as const,
       }
     })
     .filter((item): item is NonNullable<typeof item> => item !== null)

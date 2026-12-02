@@ -177,7 +177,7 @@ export const ensureInvoiceForCourseReservation = async (
           filename: `faktura-${invoice.DocumentNumber || invoice.Id}.pdf`,
           mimeType: "application/pdf",
           content: pdf.toString("base64"),
-          access: "public" as const,
+          access: "private" as const,
         },
       ])
       pdfUrl = uploaded?.url ?? null
@@ -297,7 +297,7 @@ export const ensureInvoiceForCourseSupplement = async (
           filename: `faktura-${invoice.DocumentNumber || invoice.Id}.pdf`,
           mimeType: "application/pdf",
           content: pdf.toString("base64"),
-          access: "public" as const,
+          access: "private" as const,
         },
       ])
       pdfUrl = uploaded?.url ?? null

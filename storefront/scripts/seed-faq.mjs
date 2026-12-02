@@ -60,10 +60,13 @@ const describeTarget = () => {
   const dbUrl = process.env.DATABASE_URL || process.env.DATABASE_PRIVATE_URL || ""
   if (dbUrl.trim()) {
     let host = "?"
+    let hostname = ""
     try {
-      host = new URL(dbUrl).host
+      ;({ host, hostname } = new URL(dbUrl))
     } catch {}
-    return { production: true, label: `Postgres (DATABASE_URL, ${host})` }
+    // Postgres v tomhle počítači (local/stack.mjs) není ostrý web.
+    const local = ["127.0.0.1", "localhost", "[::1]"].includes(hostname)
+    return { production: !local, label: `Postgres (DATABASE_URL, ${host}${local ? ", lokální" : ""})` }
   }
   if (filled("SUPABASE_SERVICE_ROLE_KEY")) {
     let host = "?"

@@ -1,3 +1,4 @@
+import { shopFetch } from "@lib/shop-server"
 import "server-only"
 
 import { cache } from "react"
@@ -47,7 +48,7 @@ const fetchLegalFacts = async (): Promise<LegalFacts> => {
   const pk = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
 
   try {
-    const response = await fetch(`${base.replace(/\/+$/, "")}/store/legal/facts`, {
+    const response = await shopFetch(`${base.replace(/\/+$/, "")}/store/legal/facts`, {
       headers: pk ? { "x-publishable-api-key": pk, "x-publishable-key": pk } : {},
       next: { revalidate: 60, tags: ["legal-facts"] },
     })

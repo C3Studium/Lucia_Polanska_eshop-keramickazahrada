@@ -167,8 +167,13 @@ const main = async () => {
   }
   const bucket = process.env.R2_BUCKET.trim()
   const publicBase = process.env.R2_PUBLIC_URL.trim().replace(/\/+$/, "")
-  // minio klient chce jen hostitele — stejně jako `hostOf()` v modules/minio-file.
-  const endPoint = process.env.R2_ENDPOINT.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "")
+  // Hostitel, port a TLS — stejně jako `connectionOf()` v modules/minio-file
+  // (holý hostitel / https = 443 přes TLS, http://host:port = lokální R2).
+  const rawEndpoint = process.env.R2_ENDPOINT.trim()
+  const endpointUrl = new URL(/^https?:\/\//i.test(rawEndpoint) ? rawEndpoint : `https://${rawEndpoint}`)
+  const useSSL = endpointUrl.protocol === "https:"
+  const endPoint = endpointUrl.hostname
+  const port = endpointUrl.port ? Number(endpointUrl.port) : useSSL ? 443 : 80
 
   let Client
   try {
@@ -178,8 +183,8 @@ const main = async () => {
   }
   const client = new Client({
     endPoint,
-    port: 443,
-    useSSL: true,
+    port,
+    useSSL,
     accessKey: process.env.R2_ACCESS_KEY_ID.trim(),
     secretKey: process.env.R2_SECRET_ACCESS_KEY.trim(),
     region: "auto",

@@ -13,20 +13,8 @@ import { isFinalStatus } from "./constants"
  * už jednou naběhlo (made-to-order cancel), proto jedna funkce pro všechny.
  */
 
-export const toNumber = (value: unknown): number => {
-  if (typeof value === "number") {
-    return Number.isFinite(value) ? value : 0
-  }
-  if (typeof value === "string") {
-    const parsed = Number(value)
-    return Number.isFinite(parsed) ? parsed : 0
-  }
-  if (value && typeof value === "object") {
-    const source = value as Record<string, unknown>
-    return toNumber(source.value ?? source.numeric_ ?? source.raw_ ?? source.raw ?? 0)
-  }
-  return 0
-}
+import { toNumber } from "../amount"
+export { toNumber }
 
 export const round2 = (value: number): number => Math.round(value * 100) / 100
 

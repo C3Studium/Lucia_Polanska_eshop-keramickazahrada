@@ -63,18 +63,27 @@ export type PreviousConfirmation = {
   sha256?: string | null
 }
 
-/** Provider s nahráváním na zadaný klíč (náš `modules/minio-file`). */
+type FileAccess = { access?: "public" | "private" }
+
+/**
+ * Provider s nahráváním na zadaný klíč (náš `modules/minio-file`). Doklady
+ * k objednávce jdou se `PRIVATE_DOC` — při nastaveném soukromém bucketu tam,
+ * jinak veřejně jako dřív (lib/private-files.ts).
+ */
 export type FixedKeyFileProvider = {
-  putObjectAtKey(key: string, bytes: Uint8Array, mimeType: string): Promise<{ key: string; url: string }>
-  objectExistsAtKey(key: string): Promise<boolean>
-  publicUrlForKey(key: string): string
+  putObjectAtKey(key: string, bytes: Uint8Array, mimeType: string, options?: FileAccess): Promise<{ key: string; url: string }>
+  objectExistsAtKey(key: string, options?: FileAccess): Promise<boolean>
+  urlForKey(key: string, options?: FileAccess): string
 }
+
+/** Doklad s osobními údaji — soukromě, když je soukromý bucket nastavený. */
+export const PRIVATE_DOC = { access: "private" } as const
 
 const isFixedKeyProvider = (candidate: unknown): candidate is FixedKeyFileProvider =>
   Boolean(candidate) &&
   typeof (candidate as any).putObjectAtKey === "function" &&
   typeof (candidate as any).objectExistsAtKey === "function" &&
-  typeof (candidate as any).publicUrlForKey === "function"
+  typeof (candidate as any).urlForKey === "function"
 
 /**
  * Náš provider z file modulu. Modul sám nabízí jen `createFiles` s náhodným
@@ -151,22 +160,22 @@ export const storeCommissionConfirmation = async (
         filename: `${slug}-${orderId}${lineItemId ? `-${lineItemId}` : ""}.pdf`,
         mimeType: CONFIRMATION_MIME,
         content: Buffer.from(bytes).toString("base64"),
-        access: "public" as const,
+        access: "private" as const,
       },
     ])
     return { key: (uploaded as any)?.id ?? "", url: (uploaded as any)?.url ?? "", sha256, uploaded: true }
   }
 
-  const fixedKeyExists = await provider.objectExistsAtKey(fixedKey)
+  const fixedKeyExists = await provider.objectExistsAtKey(fixedKey, PRIVATE_DOC)
   const plan = planConfirmationStorage({ orderId, sha256, previous, fixedKeyExists, lineItemId, slug })
 
   if (plan.action === "reuse") {
-    return { key: plan.key, url: previous?.url || provider.publicUrlForKey(plan.key), sha256, uploaded: false }
+    return { key: plan.key, url: previous?.url || provider.urlForKey(plan.key, PRIVATE_DOC), sha256, uploaded: false }
   }
   // Verze vedle pevného klíče je sama o sobě idempotentní (název nese otisk).
-  if (plan.key !== fixedKey && (await provider.objectExistsAtKey(plan.key))) {
-    return { key: plan.key, url: provider.publicUrlForKey(plan.key), sha256, uploaded: false }
+  if (plan.key !== fixedKey && (await provider.objectExistsAtKey(plan.key, PRIVATE_DOC))) {
+    return { key: plan.key, url: provider.urlForKey(plan.key, PRIVATE_DOC), sha256, uploaded: false }
   }
-  const stored = await provider.putObjectAtKey(plan.key, bytes, CONFIRMATION_MIME)
+  const stored = await provider.putObjectAtKey(plan.key, bytes, CONFIRMATION_MIME, PRIVATE_DOC)
   return { key: stored.key, url: stored.url, sha256, uploaded: true }
 }

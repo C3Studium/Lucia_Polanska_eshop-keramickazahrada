@@ -4,7 +4,7 @@ import fs from "node:fs"
 import http from "node:http"
 import path from "node:path"
 
-import { ADMIN, BACKEND_URL, MAIL_DIR, MAIL_URL, SEED_STATE_FILE } from "./config.mjs"
+import { ADMIN, BACKEND_URL, MAIL_DIR, MAIL_URL, SANDBOX_PAIR_SECRET, SEED_STATE_FILE } from "./config.mjs"
 import { sql } from "../db.mjs"
 
 export function seedState() {
@@ -41,6 +41,8 @@ export function rawRequest(method, url, { body, headers = {} } = {}) {
           accept: "application/json",
           connection: "close",
           ...(payload ? { "content-type": "application/json", "content-length": payload.length } : {}),
+          // Skripty sandboxu mluví s backendem jako server webu (S2, --zavrene-api).
+          ...(String(url).startsWith(BACKEND_URL) ? { "x-shop-server": SANDBOX_PAIR_SECRET } : {}),
           ...headers,
         },
       },

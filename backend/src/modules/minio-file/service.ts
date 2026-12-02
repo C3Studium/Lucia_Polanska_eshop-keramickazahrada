@@ -39,11 +39,21 @@ export interface MinioFileProviderOptions {
   publicUrl?: string
   /** R2 chce `auto`. U vlastního MinIO se nevyplňuje. */
   region?: string
+  /**
+   * Bucket BEZ veřejné domény pro doklady s osobními údaji (`access: "private"`).
+   * Bez něj jde všechno do veřejného bucketu jako dřív. Viz lib/private-files.ts.
+   */
+  privateBucket?: string
+  /** Veřejná adresa backendu — soukromý soubor má adresu `…/admin/soubory?klic=`. */
+  privateUrlBase?: string
 }
 
-/** S3 API endpoint bez schématu a cesty — minio klient chce jen hostitele. */
-const hostOf = (endPoint: string): string =>
-  endPoint.replace(/^https?:\/\//, '').replace(/\/.*$/, '')
+import { connectionOf } from './connection';
+import { PRIVATE_KEY_PREFIX, privateFileUrl } from '../../lib/private-files';
+
+export { connectionOf }
+
+type Access = { access?: 'public' | 'private' }
 
 const DEFAULT_BUCKET = 'medusa-media'
 
@@ -97,11 +107,17 @@ class MinioFileProviderService extends AbstractFileProviderService {
   protected client: Client
   protected readonly bucket: string
 
+  protected readonly origin_: string
+  protected readonly privateBucket_: string | null
+  protected readonly privateUrlBase_: string
+
   constructor({ logger }: InjectedDependencies, options: MinioFileProviderOptions) {
     super()
     this.logger_ = logger
+    const connection = connectionOf(options.endPoint)
+    this.origin_ = connection.origin
     this.config_ = {
-      endPoint: hostOf(options.endPoint),
+      endPoint: connection.host,
       accessKey: options.accessKey,
       secretKey: options.secretKey,
       bucket: options.bucket,
@@ -111,15 +127,16 @@ class MinioFileProviderService extends AbstractFileProviderService {
 
     // Use provided bucket or default
     this.bucket = this.config_.bucket || DEFAULT_BUCKET
+    this.privateBucket_ = options.privateBucket?.trim() || null
+    this.privateUrlBase_ = (options.privateUrlBase || '').replace(/\/+$/, '')
     this.logger_.info(
-      `File storage initialized: bucket ${this.bucket} on ${this.config_.endPoint}${this.config_.publicUrl ? ` (public ${this.config_.publicUrl})` : ''}`
+      `File storage initialized: bucket ${this.bucket} on ${this.config_.endPoint}${this.config_.publicUrl ? ` (public ${this.config_.publicUrl})` : ''}${this.privateBucket_ ? `, private bucket ${this.privateBucket_}` : ''}`
     )
 
-    // Initialize Minio client with hardcoded SSL settings
     this.client = new Client({
       endPoint: this.config_.endPoint,
-      port: 443,
-      useSSL: true,
+      port: connection.port,
+      useSSL: connection.useSSL,
       accessKey: this.config_.accessKey,
       secretKey: this.config_.secretKey,
       ...(this.config_.region ? { region: this.config_.region } : {})
@@ -143,7 +160,7 @@ class MinioFileProviderService extends AbstractFileProviderService {
     const encoded = fileKey.split('/').map(encodeURIComponent).join('/')
     return this.config_.publicUrl
       ? `${this.config_.publicUrl}/${encoded}`
-      : `https://${this.config_.endPoint}/${this.bucket}/${encoded}`
+      : `${this.origin_}/${this.bucket}/${encoded}`
   }
 
   /** Veřejná adresa objektu pod daným klíčem (bez nahrávání). */
@@ -151,13 +168,35 @@ class MinioFileProviderService extends AbstractFileProviderService {
     return this.urlFor(fileKey)
   }
 
+  /** `key` z modulu souborů → bucket a klíč objektu (soukromé nesou předponu). */
+  protected locate(fileKey: string): { bucket: string; key: string } {
+    if (fileKey.startsWith(PRIVATE_KEY_PREFIX) && this.privateBucket_) {
+      return { bucket: this.privateBucket_, key: fileKey.slice(PRIVATE_KEY_PREFIX.length) }
+    }
+    return { bucket: this.bucket, key: fileKey }
+  }
+
+  /** Jde soubor do soukromého bucketu? Jen když je nastavený — jinak veřejně jako dřív. */
+  protected isPrivate(options?: Access): boolean {
+    return options?.access === 'private' && !!this.privateBucket_
+  }
+
+  protected bucketFor(options?: Access): string {
+    return this.isPrivate(options) ? (this.privateBucket_ as string) : this.bucket
+  }
+
+  /** Adresa souboru pod klíčem: soukromý vede na backend, veřejný na doménu fotek. */
+  urlForKey(fileKey: string, options?: Access): string {
+    return this.isPrivate(options) ? privateFileUrl(this.privateUrlBase_, fileKey) : this.urlFor(fileKey)
+  }
+
   /**
    * Existuje objekt pod klíčem? Doklady k objednávce (Potvrzení zakázky) se
    * nikdy nepřepisují — volající se napřed zeptá a jinou verzi uloží vedle.
    */
-  async objectExistsAtKey(fileKey: string): Promise<boolean> {
+  async objectExistsAtKey(fileKey: string, options?: Access): Promise<boolean> {
     try {
-      await this.client.statObject(this.bucket, fileKey)
+      await this.client.statObject(this.bucketFor(options), fileKey)
       return true
     } catch (error) {
       const code = String((error as any)?.code ?? '')
@@ -177,19 +216,23 @@ class MinioFileProviderService extends AbstractFileProviderService {
   async putObjectAtKey(
     fileKey: string,
     bytes: Uint8Array,
-    mimeType: string
+    mimeType: string,
+    options?: Access
   ): Promise<{ key: string; url: string }> {
     if (!fileKey || fileKey.startsWith('/') || fileKey.includes('..')) {
       throw new MedusaError(MedusaError.Types.INVALID_DATA, `Neplatný klíč souboru: ${fileKey}`)
     }
     const content = Buffer.from(bytes)
+    const isPrivate = this.isPrivate(options)
+    const bucket = this.bucketFor(options)
     try {
-      await this.client.putObject(this.bucket, fileKey, content, content.length, {
+      await this.client.putObject(bucket, fileKey, content, content.length, {
         'Content-Type': mimeType,
-        ...(this.config_.publicUrl ? {} : { 'x-amz-acl': 'public-read' })
+        ...(this.config_.publicUrl || isPrivate ? {} : { 'x-amz-acl': 'public-read' })
       })
-      this.logger_.info(`Successfully uploaded file ${fileKey} to bucket ${this.bucket}`)
-      return { key: fileKey, url: this.urlFor(fileKey) }
+      this.logger_.info(`Successfully uploaded file ${fileKey} to bucket ${bucket}`)
+      // Klíč pevné cesty drží volající (a příště ho zase pošle s `access`).
+      return { key: fileKey, url: this.urlForKey(fileKey, options) }
     } catch (error) {
       this.logger_.error(`Failed to upload file ${fileKey}: ${error.message}`)
       throw new MedusaError(
@@ -310,10 +353,11 @@ class MinioFileProviderService extends AbstractFileProviderService {
        * contract and encode to base64 before calling createFiles.
        */
       const content = Buffer.from(file.content, 'base64')
+      const isPrivate = this.isPrivate(file)
+      const bucket = this.bucketFor(file)
 
-      // Upload file with public-read access
       await this.client.putObject(
-        this.bucket,
+        bucket,
         fileKey,
         content,
         content.length,
@@ -323,19 +367,20 @@ class MinioFileProviderService extends AbstractFileProviderService {
           // made every such upload fail with a signature mismatch.
           'x-amz-meta-original-filename': toAscii(originalName),
           // R2 ACL po souborech nezná — veřejné je vše přes vlastní doménu.
-          ...(this.config_.publicUrl ? {} : { 'x-amz-acl': 'public-read' })
+          ...(this.config_.publicUrl || isPrivate ? {} : { 'x-amz-acl': 'public-read' })
         }
       )
 
       // The key is already URL-safe, but encoding it keeps the promise
       // explicit: what we return is a URL that can be used as-is.
-      const url = this.urlFor(fileKey)
+      const url = this.urlForKey(fileKey, file)
 
-      this.logger_.info(`Successfully uploaded file ${fileKey} to bucket ${this.bucket}`)
+      this.logger_.info(`Successfully uploaded file ${fileKey} to bucket ${bucket}`)
 
       return {
         url,
-        key: fileKey
+        // Soukromý klíč nese předponu — `delete` podle ní pozná bucket.
+        key: isPrivate ? `${PRIVATE_KEY_PREFIX}${fileKey}` : fileKey
       }
     } catch (error) {
       this.logger_.error(`Failed to upload file: ${error.message}`)
@@ -350,8 +395,7 @@ class MinioFileProviderService extends AbstractFileProviderService {
    * Medusa 2.18 volá `delete` s POLEM (`fileModuleService.deleteFiles(ids)` →
    * `[{ fileKey }]`), starší kód s jedním objektem — bereme obojí. Dřív se tu
    * četlo jen `fileData.fileKey`, u pole tedy nic, a každé mazání přes modul
-   * souborů skončilo 400 „No file key provided" a soubor v R2 zůstal (např.
-   * starý GIF návodu po přetočení klipu). Opraveno 2. 12. 2026.
+   * souborů skončilo 400 „No file key provided" a soubor v bucketu zůstal.
    */
   async delete(
     fileData: ProviderDeleteFileDTO | ProviderDeleteFileDTO[]
@@ -365,9 +409,10 @@ class MinioFileProviderService extends AbstractFileProviderService {
     }
 
     for (const { fileKey } of files) {
+      const { bucket, key } = this.locate(fileKey)
       try {
-        await this.client.removeObject(this.bucket, fileKey)
-        this.logger_.info(`Successfully deleted file ${fileKey} from bucket ${this.bucket}`)
+        await this.client.removeObject(bucket, key)
+        this.logger_.info(`Successfully deleted file ${key} from bucket ${bucket}`)
       } catch (error) {
         // Log error but don't throw if file doesn't exist
         this.logger_.warn(`Failed to delete file ${fileKey}: ${error.message}`)
@@ -386,9 +431,10 @@ class MinioFileProviderService extends AbstractFileProviderService {
     }
 
     try {
+      const { bucket, key } = this.locate(fileData.fileKey)
       const url = await this.client.presignedGetObject(
-        this.bucket,
-        fileData.fileKey,
+        bucket,
+        key,
         24 * 60 * 60 // URL expires in 24 hours
       )
       this.logger_.info(`Generated presigned URL for file ${fileData.fileKey}`)

@@ -86,6 +86,11 @@ export async function onRequestError(
  * Čte se `railway logs -s Storefront | grep "\[pamet\]"`.
  */
 export async function register(): Promise<void> {
+  // S2: každý fetch serveru webu na backend nese hlavičku x-shop-server
+  // (Node i Edge, vývoj i produkce) — lib/shop-server.ts.
+  const { installShopServerFetch } = await import("./lib/shop-server")
+  installShopServerFetch()
+
   if (process.env.NEXT_RUNTIME !== "nodejs") return
   if (process.env.NODE_ENV !== "production") return
 

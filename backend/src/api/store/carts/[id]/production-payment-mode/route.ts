@@ -6,6 +6,7 @@ import { isServiceLine } from "../../../../../lib/packaging-lines"
 import { clampContractPercentage } from "../../../../../lib/made-to-order/contract-deposit"
 import { MADE_TO_ORDER_MODULE } from "../../../../../modules/made-to-order"
 import type MadeToOrderModuleService from "../../../../../modules/made-to-order/service"
+import { toNumber } from "../../../../../lib/amount"
 
 /**
  * Lets checkout choose between paying the deposit and paying everything now.
@@ -34,19 +35,6 @@ export const PostProductionPaymentModeSchema = z
   .refine((body) => body.mode !== "custom" || typeof body.amount === "number", {
     message: "U vlastní částky uveďte, kolik chcete nyní zaplatit.",
   })
-
-const toNumber = (value: unknown): number => {
-  if (typeof value === "number") return Number.isFinite(value) ? value : 0
-  if (typeof value === "string") {
-    const parsed = Number(value)
-    return Number.isFinite(parsed) ? parsed : 0
-  }
-  if (value && typeof value === "object") {
-    const candidate = value as Record<string, unknown>
-    return toNumber(candidate.value ?? candidate.numeric_ ?? candidate.raw_ ?? 0)
-  }
-  return 0
-}
 
 const roundMoney = (value: number) => Math.round(value * 100) / 100
 

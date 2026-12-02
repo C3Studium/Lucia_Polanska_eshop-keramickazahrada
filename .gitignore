@@ -43,3 +43,7 @@ next-env.d.ts
 
 # Plný stažený ceník ČP (2 MB): znovu ho stáhne docs/cp-kalkulacka/stahni.mjs
 docs/cp-kalkulacka/cp-ceny-zahranici.full.json
+
+# lokální databáze a R2 (local/)
+/local/.data/
+/local/node_modules/

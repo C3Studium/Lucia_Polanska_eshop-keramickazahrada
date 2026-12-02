@@ -175,6 +175,13 @@ async function chooseDelivery(page, label) {
   const deadline = Date.now() + 120000
   while (Date.now() < deadline) {
     if (/step=payment/.test(page.url())) break
+    // Od listopadu je mezi dopravou a platbou krok Poznámka (nepovinná).
+    if (/step=note/.test(page.url())) {
+      const next = page.getByTestId("checkout-note-continue")
+      if (await next.isVisible().catch(() => false)) await next.click().catch(() => {})
+      await sleep(500)
+      continue
+    }
     const submit = page.getByTestId("submit-delivery-option-button")
     if ((await submit.isVisible().catch(() => false)) && !(await submit.isDisabled().catch(() => true))) {
       await submit.click().catch(() => {})

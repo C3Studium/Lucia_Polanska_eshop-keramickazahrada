@@ -38,6 +38,20 @@ export const STOREFRONT_URL = `http://localhost:${PORTS.storefront}`
 // 127.0.0.1, ne localhost: zachytávač poslouchá jen na IPv4 smyčce.
 export const MAIL_URL = `http://127.0.0.1:${PORTS.mail}`
 
+/** Společné tajemství backend ↔ web (S2, hlavička x-shop-server). Jen sandbox. */
+export const SANDBOX_PAIR_SECRET = "sandbox-pair-secret-not-for-production"
+
+/**
+ * Přepínače spouštění (run-all.mjs):
+ * --r2           soubory do lokálního R2 z `local/` (node local/stack.mjs start),
+ *                včetně soukromého bucketu — jako produkce, jen v počítači;
+ * --zavrene-api  STORE_API_PRIVATE=1 — /store jen přes server webu.
+ */
+export const sandboxSwitches = () => ({
+  r2: process.env.SANDBOX_R2 === "1",
+  closedApi: process.env.SANDBOX_ZAVRENE_API === "1",
+})
+
 /** Přihlášení do sandbox administrace (Admin API). */
 export const ADMIN = {
   email: "admin@sandbox.test",

@@ -359,9 +359,13 @@ function isLocalUrl(v) {
 function violations() {
   const env = process.env
   const out = []
+  // --r2: lokální R2 z `local/` (server v tomhle počítači) smí — skutečné R2 ne.
+  const localR2 = isLocalUrl(env.R2_ENDPOINT || "")
   for (const k of MUST_BE_EMPTY) {
+    if (localR2 && k.startsWith("R2_")) continue
     if (env[k] && String(env[k]).trim() !== "") out.push(k)
   }
+  if (localR2 && env.R2_PUBLIC_URL && !isLocalUrl(env.R2_PUBLIC_URL)) out.push("R2_PUBLIC_URL")
   for (const k of SANDBOX_VALUE_ONLY) {
     if (env[k] && String(env[k]).trim() !== "" && !String(env[k]).startsWith("sandbox-")) out.push(k)
   }

@@ -6,7 +6,7 @@ import type { EmailAttachmentRef } from "./legal/order-legal"
 import { listCommissionsOfOrder, paymentRequestsByCommission } from "./made-to-order/orders-of"
 import { LINE_QUANTITY_FIELDS } from "./order-quantity"
 import { fetchConfirmationImage } from "./potvrzeni-zakazky"
-import { resolveFixedKeyProvider, sha256Hex } from "./potvrzeni-zakazky/store"
+import { PRIVATE_DOC, resolveFixedKeyProvider, sha256Hex } from "./potvrzeni-zakazky/store"
 import { workshopSheetData, workshopSheetFilename, type WorkshopSheet } from "./workshop-sheet/data"
 import { generateWorkshopSheetPdf, type SheetImageFetcher } from "./workshop-sheet/pdf"
 
@@ -135,7 +135,7 @@ export const storeWorkshopSheet = async (
         filename: `${filename.replace(/\.pdf$/i, "")}-${sha256Hex(bytes).slice(0, 16)}.pdf`,
         mimeType: "application/pdf",
         content: bytes.toString("base64"),
-        access: "public",
+        access: "private",
       },
     ])
     if (!file?.url) {
@@ -145,8 +145,8 @@ export const storeWorkshopSheet = async (
     return { filename, url: file.url }
   }
   const key = `orders/${safeId}/dilna/${filename.replace(/\.pdf$/i, "")}-${sha256Hex(bytes).slice(0, 16)}.pdf`
-  const url = (await provider.objectExistsAtKey(key))
-    ? provider.publicUrlForKey(key)
-    : (await provider.putObjectAtKey(key, bytes, "application/pdf")).url
+  const url = (await provider.objectExistsAtKey(key, PRIVATE_DOC))
+    ? provider.urlForKey(key, PRIVATE_DOC)
+    : (await provider.putObjectAtKey(key, bytes, "application/pdf", PRIVATE_DOC)).url
   return { filename, url }
 }

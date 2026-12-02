@@ -1,3 +1,4 @@
+import { shopFetch } from "@lib/shop-server"
 import { NextResponse } from "next/server"
 import { getAuthHeaders } from "@lib/data/cookies"
 
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
 
     const publishableKey = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
 
-    const res = await fetch(`${backend}/store/reviews`, {
+    const res = await shopFetch(`${backend}/store/reviews`, {
       method: "POST",
       headers: {
         "content-type": "application/json",

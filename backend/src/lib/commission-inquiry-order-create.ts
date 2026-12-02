@@ -13,6 +13,7 @@ import {
 } from "./commission-inquiry-order"
 import { getInquiry, inquiryOrderOf, setInquiryOrder } from "./commission-inquiry-records"
 import { sendAgreedPrice } from "./made-to-order/agreed-price"
+import { toNumber } from "./amount"
 
 /**
  * Založení objednávky z poptávky zakázky (17. 11. 2026) — zápisová polovina
@@ -44,16 +45,6 @@ export type InquiryOrderResult = {
   emailed_price: boolean
   /** Česká věta, když něco po založení nevyšlo (cenu pak pošlete z objednávky). */
   warning: string | null
-}
-
-const toNumber = (value: unknown): number => {
-  if (typeof value === "number") return Number.isFinite(value) ? value : 0
-  if (typeof value === "string") return Number(value) || 0
-  if (value && typeof value === "object") {
-    const v = value as Record<string, unknown>
-    return toNumber(v.value ?? v.numeric_ ?? 0)
-  }
-  return 0
 }
 
 /** Region s Českem (CZK) a výchozí prodejní kanál obchodu. */

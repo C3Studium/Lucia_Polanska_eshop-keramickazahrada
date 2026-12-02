@@ -21,6 +21,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { getMerchantSettings } from "./merchant-settings"
+import { toNumber } from "./amount"
 
 export type InventoryAlertRow = {
   variant_id: string
@@ -51,22 +52,6 @@ export type InventoryAlerts = {
    * she asks just as often as „what is running out?". */
   ok: InventoryAlertRow[]
   default_threshold: number
-}
-
-const toNumber = (value: unknown): number => {
-  if (typeof value === "number") {
-    return value
-  }
-  if (typeof value === "string") {
-    const parsed = Number(value)
-    return Number.isFinite(parsed) ? parsed : 0
-  }
-  // bigNumber values arrive as `{ value, precision }` from some projections.
-  if (value && typeof value === "object") {
-    const candidate = value as Record<string, unknown>
-    return toNumber(candidate.value ?? candidate.numeric_ ?? candidate.raw_ ?? 0)
-  }
-  return 0
 }
 
 /**

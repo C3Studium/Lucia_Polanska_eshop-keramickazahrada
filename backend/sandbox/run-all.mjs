@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Spuštění / zastavení celého sandboxu.
 //
-//   node run-all.mjs [start] [--storefront] [--admin] [--fresh] [--no-seed] [--no-migrate]
+//   node run-all.mjs [start] [--storefront] [--admin] [--fresh] [--no-seed] [--no-migrate] [--r2] [--zavrene-api]
 //       1. Postgres (54329)  2. zachytávač e-mailů + maketa ComGate/ČNB (54400)
 //       3. db:migrate  4. seed (idempotentní)  5. backend (9100)
 //       6. volitelně storefront (8100) z kopie storefrontu (viz storefront.mjs)
@@ -24,6 +24,11 @@ import { migrate, prepareLegalManifest, seed } from "./backend.mjs"
 const args = process.argv.slice(2)
 const cmd = args.find((a) => !a.startsWith("--")) || "start"
 const flag = (f) => args.includes(f)
+
+// --r2: soubory do lokálního R2 (napřed `node local/stack.mjs start` v kořeni repa);
+// --zavrene-api: /store jen přes server webu (S2). Čte je lib/env.mjs.
+if (flag("--r2")) process.env.SANDBOX_R2 = "1"
+if (flag("--zavrene-api")) process.env.SANDBOX_ZAVRENE_API = "1"
 
 async function startMail() {
   if (await portOpen(PORTS.mail)) {

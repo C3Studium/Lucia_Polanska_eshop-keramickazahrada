@@ -86,6 +86,24 @@ Volby `smoke-order.mjs`: `--product=regular|made_to_order|voucher_custom|voucher
 `--provider=pickup|system|comgate|dobirka`, `--country=cz|sk`, `--email=…`,
 `--terms-version=…`.
 
+## Jako produkce: lokální R2 a zavřené obchodní API (2. 12. 2026)
+
+```bash
+node local/stack.mjs start                                   # v kořeni repa, vlastní okno (R2 na :9900)
+cd backend/sandbox
+node run-all.mjs start --storefront --admin --r2 --zavrene-api
+```
+
+- `--r2` — soubory jdou do lokálního R2 z `local/` (server v tomhle počítači, ne Cloudflare),
+  doklady s osobními údaji do soukromého bucketu `eshop-private` — stejná cesta jako
+  produkce s `R2_PRIVATE_BUCKET`. Hlídač izolace pustí R2 jen s adresou na `127.0.0.1`.
+- `--zavrene-api` — `STORE_API_PRIVATE=1`: backend na `/store` a přihlášení zákazníka
+  pustí jen server webu (hlavička `x-shop-server`). Skripty sandboxu ji posílají samy.
+
+Obojí popisuje `docs/BEZPECNOST.md`. Bez přepínačů se sandbox chová jako dřív.
+**Nespouštět `local/stack.mjs env --write`** v tomhle repu: `backend/.env` obsahuje
+ostré přístupy a sandbox je stejně nečte.
+
 ## Co seed založí (`seed.ts`, idempotentní)
 
 - obchod CZK (výchozí) + EUR, prodejní kanál, publishable key **Webshop**

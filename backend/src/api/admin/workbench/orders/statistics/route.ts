@@ -2,6 +2,7 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { MERCHANT_ORDER_MODULE } from "../../../../../modules/merchant-order"
 import type MerchantOrderModuleService from "../../../../../modules/merchant-order/service"
+import { toNumber } from "../../../../../lib/amount"
 
 /**
  * Objednávky+ → Statistiky — the order domain measured.
@@ -19,14 +20,6 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
   )
 
   const round = (value: number) => Math.round(value * 100) / 100
-  const toNumber = (value: unknown): number => {
-    const parsed = Number(
-      typeof value === "object" && value !== null
-        ? ((value as any).value ?? (value as any).numeric_ ?? 0)
-        : value
-    )
-    return Number.isFinite(parsed) ? parsed : 0
-  }
 
   const yearAgo = new Date()
   yearAgo.setFullYear(yearAgo.getFullYear() - 1)

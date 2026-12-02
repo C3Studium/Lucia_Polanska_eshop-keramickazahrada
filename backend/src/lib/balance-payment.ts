@@ -17,6 +17,7 @@ import { paymentStatusFromProvider } from "./payment-provider-status"
 import { duvodCesky } from "./payment-failure"
 import { comgateLang } from "./email-locale"
 import { emailLocaleForOrder } from "./customer-email"
+import { toNumber } from "./amount"
 
 /**
  * Getting a customer a link to pay what they still owe on a commission.
@@ -131,19 +132,6 @@ export const ensureBalanceCollection = async (
   )
   const flagged = Array.isArray(flaggedResult) ? flaggedResult[0] : flaggedResult
   return flagged ?? created
-}
-
-const toNumber = (value: unknown): number => {
-  if (typeof value === "number") return Number.isFinite(value) ? value : 0
-  if (typeof value === "string") {
-    const parsed = Number(value)
-    return Number.isFinite(parsed) ? parsed : 0
-  }
-  if (value && typeof value === "object") {
-    const candidate = value as Record<string, unknown>
-    return toNumber(candidate.value ?? candidate.numeric_ ?? candidate.raw_ ?? 0)
-  }
-  return 0
 }
 
 const roundMoney = (value: number) => Math.round(value * 100) / 100

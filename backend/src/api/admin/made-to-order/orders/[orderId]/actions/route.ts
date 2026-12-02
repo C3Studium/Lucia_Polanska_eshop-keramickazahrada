@@ -52,6 +52,7 @@ import type { MerchantOrderStage } from "../../../../../../modules/merchant-orde
 import { transitionMerchantOrderWorkflow } from "../../../../../../workflows/transition-merchant-order"
 import { comgateLang } from "../../../../../../lib/email-locale"
 import { emailLocaleForOrder } from "../../../../../../lib/customer-email"
+import { toNumber } from "../../../../../../lib/amount"
 
 type ProductionAction =
   | "confirm_specification"
@@ -122,16 +123,6 @@ type ActionBody = {
 }
 
 const COMGATE_PROVIDER_ID = "pp_comgate_comgate"
-
-const toNumber = (value: unknown): number => {
-  if (typeof value === "number") return value
-  if (typeof value === "string") return Number(value)
-  if (value && typeof value === "object") {
-    const source = value as Record<string, unknown>
-    return Number(source.value ?? source.numeric_ ?? source.raw ?? 0)
-  }
-  return Number(value ?? 0)
-}
 
 const roundMoney = (value: number) => Math.round(value * 100) / 100
 

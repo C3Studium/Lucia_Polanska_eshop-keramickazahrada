@@ -1,4 +1,5 @@
 "use server"
+import { shopFetch } from "@lib/shop-server"
 
 /**
  * The shop's voice — vacation + announcements from the backend
@@ -50,7 +51,7 @@ export async function getShopStatus(): Promise<ShopStatus | null> {
   const pk = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
 
   try {
-    const response = await fetch(`${base.replace(/\/+$/, "")}/store/shop-status`, {
+    const response = await shopFetch(`${base.replace(/\/+$/, "")}/store/shop-status`, {
       headers: pk
         ? { "x-publishable-api-key": pk, "x-publishable-key": pk }
         : {},

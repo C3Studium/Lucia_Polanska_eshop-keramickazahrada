@@ -601,7 +601,7 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
         filename,
         mimeType: "application/pdf",
         content: pdfBase64,
-        access: "public" as const,
+        access: "private" as const,
       },
     ])
     labelUrl = uploaded?.url ?? null

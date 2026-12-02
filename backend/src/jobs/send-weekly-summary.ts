@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { getOrdersListWorkflow } from "@medusajs/medusa/core-flows"
 import { getNotificationAddresses, resolveSummaryRecipients } from "../lib/notify"
 import { sUlohou } from "../lib/provozni-hlidka/uloha"
+import { toNumber } from "../lib/amount"
 
 /**
  * The Monday-morning weekly summary.
@@ -36,21 +37,6 @@ const ORDER_FIELDS = [
   "payment_collections.captured_amount",
   "payment_collections.refunded_amount",
 ]
-
-const toNumber = (value: unknown): number => {
-  if (typeof value === "number") {
-    return value
-  }
-  if (typeof value === "string") {
-    const parsed = Number(value)
-    return Number.isFinite(parsed) ? parsed : 0
-  }
-  if (value && typeof value === "object") {
-    const candidate = value as Record<string, unknown>
-    return toNumber(candidate.value ?? candidate.numeric_ ?? candidate.raw_ ?? 0)
-  }
-  return 0
-}
 
 const sumRevenue = (orders: any[]): number =>
   orders.reduce((sum, order) => sum + toNumber(order.total), 0)

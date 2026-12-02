@@ -1,3 +1,4 @@
+import { shopFetch } from "@lib/shop-server"
 import type { MetadataRoute } from "next"
 
 /**
@@ -48,7 +49,7 @@ async function fetchHandles(path: string, key: string): Promise<HandleRow[]> {
     return []
   }
   try {
-    const res = await fetch(`${base}${path}`, {
+    const res = await shopFetch(`${base}${path}`, {
       headers: { "x-publishable-api-key": publishableKey },
       next: { revalidate: 3600 },
     })

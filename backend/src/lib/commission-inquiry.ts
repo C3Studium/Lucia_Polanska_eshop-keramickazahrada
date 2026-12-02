@@ -179,7 +179,7 @@ export type PreparedInquiryFile = {
   mimeType: string
   /** Base64 bez předpony — tak ho chce File modul (jako /admin/uploads). */
   content: string
-  access: "public"
+  access: "private"
 }
 
 /**
@@ -292,7 +292,7 @@ export const preparePhotos = (photos: InquiryPhoto[]): PreparedPhotos => {
       filename: safeInquiryFileName(photo.filename),
       mimeType: mime,
       content: buffer.toString("base64"),
-      access: "public",
+      access: "private",
     })
   }
 

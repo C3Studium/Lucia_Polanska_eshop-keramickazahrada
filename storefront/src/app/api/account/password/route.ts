@@ -1,3 +1,4 @@
+import { shopFetch } from "@lib/shop-server"
 import { NextRequest, NextResponse } from "next/server"
 import { cookies } from "next/headers"
 import { retrieveCustomer } from "@lib/data/customer"
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest) {
     // `backendUrl` a ne `process.env`: adresa se čte z jednoho místa, kde už
     // má useknuté koncové lomítko. Backend na `//store/…` odpovídá 404, ne
     // přesměrováním — takže lomítko navíc v proměnné je tichá chyba.
-    const res = await fetch(`${backendUrl}/store/customers/me/password`, {
+    const res = await shopFetch(`${backendUrl}/store/customers/me/password`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
