@@ -525,15 +525,50 @@ export const VYSVETLENI_KODU: Record<string, string> = {
   "101": "Tohle číslo zásilky už Česká pošta zná — použít se dá až po 13 měsících.",
 }
 
+/** Názvy služeb pro hlášku „chybí ve smlouvě“. */
+const NAZEV_SLUZBY: Record<string, string> = {
+  [SLUZBY.udanaCena]: "udaná cena",
+  [SLUZBY.krehce]: "křehké",
+  [SLUZBY.dobirka]: "dobírka",
+  [SLUZBY.vicekusova]: "vícekusová zásilka",
+}
+
+/**
+ * `NO_CONTRACT_SERVICE_<n>` = služba není v Lucčině smlouvě s ČP. Žádná oprava
+ * v obchodě nepomůže — musí ji doplnit pošta. Testovací prostředí zná všechny
+ * služby, proto se to ukáže až na ostré smlouvě (#98 a dobírka, 2. 12. 2026:
+ * stejný požadavek b2b-test přijal). Chybějící dobírka s sebou nese i
+ * „106 INVALID_AMOUNT“ a „268 MISSING_AMOUNT“ — bez služby je povolená
+ * dobírka nula, nejde o špatnou částku.
+ */
+const vetaChybiVeSmlouve = (chyby: string[]): string | null => {
+  const sluzby = chyby
+    .map((chyba) => chyba.match(/NO_CONTRACT_SERVICE_(\w+)/)?.[1])
+    .filter((sluzba): sluzba is string => Boolean(sluzba))
+  if (!sluzby.length) return null
+  const popis = sluzby.map((s) => (NAZEV_SLUZBY[s] ? `${s} (${NAZEV_SLUZBY[s]})` : s)).join(", ")
+  const dobirka = sluzby.includes(SLUZBY.dobirka)
+  return (
+    `Ve smlouvě s Českou poštou chybí služba ${popis} — zásilka se proto nedá podat přes obchod. ` +
+    (dobirka
+      ? "Požádejte Českou poštu o doplnění „bezdokladové dobírky (služba 41)“ do smlouvy; účet pro dobírku už je u podacího místa vyplněný. " +
+        "Tuhle zásilku zatím podejte na poště s dobírkou ručně, nebo se se zákazníkem domluvte na platbě předem."
+      : "Požádejte Českou poštu o doplnění služby do smlouvy, nebo zásilku podejte na poště ručně.")
+  )
+}
+
 /** Chyby i s vysvětlením, jedna věta na řádek. */
-export const popisChyb = (chyby: string[]): string =>
-  chyby
+export const popisChyb = (chyby: string[]): string => {
+  const kody = chyby
     .map((chyba) => {
       const kod = chyba.split(" ")[0]
       const vysvetleni = VYSVETLENI_KODU[kod]
       return vysvetleni ? `${chyba} — ${vysvetleni}` : chyba
     })
     .join("; ")
+  const smlouva = vetaChybiVeSmlouve(chyby)
+  return smlouva ? `${smlouva} (Kódy ČP: ${kody})` : kody
+}
 
 /**
  * Chybová hláška z odpovědi ČP, česky a čitelně.

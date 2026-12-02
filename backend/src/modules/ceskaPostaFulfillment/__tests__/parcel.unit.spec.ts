@@ -458,6 +458,21 @@ describe("vysvětlení chybových kódů", () => {
   it("víc chyb spojí do jedné věty", () => {
     expect(popisChyb(["261 MISSING_SIZE_CATEGORY", "336 MISSING_REQUIRED_PRICE"])).toContain("; ")
   })
+
+  it("služba mimo smlouvu: česky řekne, co chybí a co dělat — dobírka (#98, 2. 12. 2026)", () => {
+    const popis = popisChyb(["106 INVALID_AMOUNT", "403 NO_CONTRACT_SERVICE_41", "268 MISSING_AMOUNT"])
+    // Hlavní věta jde první — Lucie má hned vědět, že nejde o chybu objednávky.
+    expect(popis.startsWith("Ve smlouvě s Českou poštou chybí služba 41 (dobírka)")).toBe(true)
+    expect(popis).toContain("na poště")
+    // Kódy zůstanou pro vývojáře, částky se nevydávají za samostatný problém.
+    expect(popis).toContain("403 NO_CONTRACT_SERVICE_41")
+    expect(popis).toContain("106 INVALID_AMOUNT")
+  })
+
+  it("jiná služba mimo smlouvu dostane název, neznámá aspoň číslo", () => {
+    expect(popisChyb(["403 NO_CONTRACT_SERVICE_70"])).toContain("služba 70 (vícekusová zásilka)")
+    expect(popisChyb(["403 NO_CONTRACT_SERVICE_99"])).toContain("služba 99")
+  })
 })
 
 describe("chybová hláška", () => {
