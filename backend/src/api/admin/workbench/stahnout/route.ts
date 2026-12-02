@@ -1,5 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 
+import { toFetchableUrl } from "../../../../lib/private-files"
+
 /**
  * Stáhnout fotku do počítače (19. 11. 2026, Matěj). Prohlížeč neumí
  * `<a download>` na fotku z jiné domény (R2) — otevřel by ji, ne uložil.
@@ -53,7 +55,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     return
   }
 
-  const odpoved = await fetch(cil).catch(() => null)
+  // Soukromá fotka (reklamace) leží za přihlášením — server si ji vezme podepsaně.
+  const odpoved = await fetch(await toFetchableUrl(cil.toString())).catch(() => null)
   if (!odpoved?.ok) {
     res.status(502).json({ message: "Fotku se nepodařilo načíst z úložiště." })
     return

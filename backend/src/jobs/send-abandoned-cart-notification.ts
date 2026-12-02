@@ -2,9 +2,14 @@ import { MedusaContainer } from "@medusajs/framework/types"
 import { sendAbandonedCartsWorkflow, SendAbandonedCartsWorkflowInput } from "../workflows/send-abandoned-carts"
 import { sUlohou } from "../lib/provozni-hlidka/uloha"
 
-async function abandonedCartJob(
+/** Upomínky opuštěných košíků jsou vypnuté, dokud se výslovně nezapnou. */
+export const abandonedCartEmailsEnabled = () => process.env.ABANDONED_CART_EMAILS === "1"
+
+export async function abandonedCartJob(
   container: MedusaContainer
 ) {
+  if (!abandonedCartEmailsEnabled()) return
+
   const logger = container.resolve("logger")
   const query = container.resolve("query")
 
@@ -86,29 +91,22 @@ async function abandonedCartJob(
 }
 
 /*
- * DOČASNĚ VYPNUTO (9. 9. 2026) — zapnout zpět po ověření, viz TODO.md.
+ * VYPNUTO, dokud se nenastaví ABANDONED_CART_EMAILS=1.
  *
  * Úloha je opravená (vlny po 8 místo stovky naráz, razítkují se jen vyřízené
- * košíky), ale ověřit se to dneska nedalo: denní strop Resendu je 100 zpráv
- * a je vyčerpaný. Kdyby běžela dnes ve 2:00, spálila by čerstvou stovku na
- * zítřek během první sekundy — a zákazníkům by pak celý den nechodila ani
- * potvrzení objednávek.
+ * košíky). Zapínat s rozmyslem: denní strop Resendu (free 100 zpráv) sdílí
+ * upomínky s potvrzeními objednávek — první běh nad starou frontou košíků by
+ * ho mohl vyčerpat a zákazníkům by ten den nechodila ani potvrzení. Před
+ * zapnutím vyčistit staré a zkušební košíky.
  *
- * Ve frontě čeká 317 košíků, drtivá většina testovacích. Zapnout až po tom,
- * co se vyčistí a co se rozhodne, jak se má 100 zpráv denně dělit mezi
- * upomínky a provozní e-maily.
- *
- * Zapnutí = vrátit `schedule` níž. Nic jiného se měnit nemusí.
+ * Dřív se vypínala rozvrhem „0 0 29 2 *“ (29. února). S Redisem to šlo, ale
+ * bez něj (lokální vývoj, sandbox) plánuje Medusa přes setTimeout: termín za
+ * roky se do něj nevejde, přeteče na 1 ms a úloha běžela pořád dokola.
  */
 /* Běh i pád úlohy jde do provozního deníku; pád navíc do souhrnu chyb (e-mail nejvýš po 4 h). */
 export default sUlohou("abandoned-cart-notification", abandonedCartJob)
 
 export const config = {
   name: "abandoned-cart-notification",
-  // schedule: "0 0 * * *"  ← původní rozvrh, každou půlnoc UTC
-  //
-  // 29. února: nejbližší spuštění je 2028, tedy prakticky nikdy. Úmyslně
-  // takhle, a ne smazáním souboru ani odstraněním `config` — takhle je
-  // v kódu vidět, že úloha existuje, a proč mlčí.
-  schedule: "0 0 29 2 *"
+  schedule: "0 0 * * *", // každou půlnoc UTC; bez ABANDONED_CART_EMAILS=1 hned skončí
 }

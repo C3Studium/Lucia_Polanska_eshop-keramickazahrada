@@ -27,6 +27,7 @@ import { PARCEL_TRACKING_MODULE } from "../../../../modules/parcel-tracking"
 import type ParcelTrackingModuleService from "../../../../modules/parcel-tracking/service"
 import { RETURN_REQUEST_MODULE } from "../../../../modules/return-request"
 import type ReturnRequestModuleService from "../../../../modules/return-request/service"
+import { toNumber } from "../../../../lib/amount"
 
 /**
  * Everything Přehled needs, in one request (WorkflowPlan.md §4).
@@ -56,21 +57,6 @@ const daysSince = (value: unknown): number | null => {
     return null
   }
   return Math.floor((Date.now() - date.getTime()) / DAY_MS)
-}
-
-const toNumber = (value: unknown): number => {
-  if (typeof value === "number") {
-    return value
-  }
-  if (typeof value === "string") {
-    const parsed = Number(value)
-    return Number.isFinite(parsed) ? parsed : 0
-  }
-  if (value && typeof value === "object") {
-    const candidate = value as Record<string, unknown>
-    return toNumber(candidate.value ?? candidate.numeric_ ?? candidate.raw_ ?? 0)
-  }
-  return 0
 }
 
 const ORDER_FIELDS = [

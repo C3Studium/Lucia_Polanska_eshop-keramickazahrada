@@ -19,11 +19,14 @@ import {
   OWNER_EMAIL,
   PORTS,
   REPO_DIR,
+  SANDBOX_PAIR_SECRET,
   SEED_STATE_FILE,
   STOREFRONT_DIR,
   STOREFRONT_URL,
+  sandboxSwitches,
 } from "./config.mjs"
 import { SANDBOX_MANIFEST } from "./legal-manifest.mjs"
+import { R2 as LOCAL_R2, R2_URL as LOCAL_R2_URL } from "../../../local/config.mjs"
 
 // Telefonní sestavení sandboxu (port 4700, viz telefon.mjs) jde na iPhone přes
 // místní síť — backend musí jeho původ pustit přes CORS.
@@ -209,8 +212,24 @@ export function backendEnv(opts = {}) {
     ADMIN_BRIDGE_SECRET: "sandbox-bridge-secret-not-for-production",
     MEDUSA_PUBLISHABLE_KEY: "",
     NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: "",
+    // S2: společné tajemství s webem; ochrana jen s --zavrene-api.
+    SERVICE_PAIR_SECRET: SANDBOX_PAIR_SECRET,
+    STORE_API_PRIVATE: sandboxSwitches().closedApi ? "1" : "",
+    R2_PRIVATE_BUCKET: "",
+    // --r2: soubory do lokálního R2 (local/), soukromé doklady do soukromého bucketu.
+    ...(sandboxSwitches().r2 ? LOCAL_R2_ENV : {}),
   })
   return env
+}
+
+/** Lokální R2 z `local/` — server v tomhle počítači, ne služba venku. */
+const LOCAL_R2_ENV = {
+  R2_ENDPOINT: LOCAL_R2_URL,
+  R2_ACCESS_KEY_ID: LOCAL_R2.accessKeyId,
+  R2_SECRET_ACCESS_KEY: LOCAL_R2.secretAccessKey,
+  R2_BUCKET: LOCAL_R2.shopBucket,
+  R2_PUBLIC_URL: `${LOCAL_R2_URL}/${LOCAL_R2.shopBucket}`,
+  R2_PRIVATE_BUCKET: LOCAL_R2.privateBucket,
 }
 
 export function readSeedState() {
@@ -308,6 +327,9 @@ export function storefrontEnv(opts) {
     NEXT_PUBLIC_SANITY_PROJECT_ID: "",
     NEXT_PUBLIC_SANITY_DATASET: "",
     DATABASE_URL: "",
+    // S2: stejné tajemství jako backend (hlavička x-shop-server).
+    SERVICE_PAIR_SECRET: SANDBOX_PAIR_SECRET,
+    ...(sandboxSwitches().r2 ? { NEXT_PUBLIC_MEDIA_HOST: LOCAL_R2_URL } : {}),
   })
   return env
 }

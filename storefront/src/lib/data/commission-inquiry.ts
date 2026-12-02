@@ -1,3 +1,4 @@
+import { shopFetch } from "@lib/shop-server"
 /**
  * Poptávka zakázky ze stránky Výroba → `POST /store/commission-inquiries`.
  *
@@ -139,7 +140,7 @@ export const submitCommissionInquiry = async (
   input: CommissionInquiryInput
 ): Promise<CommissionInquiryResult> => {
   try {
-    const response = await fetch(endpoint(), {
+    const response = await shopFetch(endpoint(), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

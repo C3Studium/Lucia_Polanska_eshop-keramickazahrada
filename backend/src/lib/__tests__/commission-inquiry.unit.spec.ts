@@ -153,7 +153,7 @@ describe("preparePhotos", () => {
     if (result.ok) {
       expect(result.files).toHaveLength(4)
       expect(result.files[0].content).toBe(JPEG.toString("base64"))
-      expect(result.files[0].access).toBe("public")
+      expect(result.files[0].access).toBe("private")
       expect(result.files[0].filename).toBe("poptavka-IMG_0001.JPG")
     }
   })

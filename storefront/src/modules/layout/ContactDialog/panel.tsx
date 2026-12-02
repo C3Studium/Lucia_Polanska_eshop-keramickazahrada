@@ -129,8 +129,8 @@ const dialogText = (copy: CopyBlock | undefined, label: string, fallback = DIALO
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-const contactEndpoint = () =>
-  `${(process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL ?? "").replace(/\/+$/, "")}/store/contact`
+// Přes server webu (S2) — prohlížeč na backend nesahá.
+const contactEndpoint = () => "/api/obchod/store/contact"
 
 /**
  * Přeteklo to? Pak se ukáže nápověda, ať člověk ví, že má rolovat.

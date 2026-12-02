@@ -10,6 +10,7 @@ import { orderDocumentVersion } from "../legal/order-legal"
 import { commissionMoney } from "../made-to-order/commission-money"
 import { isDepositRequest } from "../made-to-order/payment-kind"
 import { isServiceLine } from "../packaging-lines"
+import { toNumber } from "../amount"
 
 /**
  * Pole PDF „Potvrzení zakázky" (LEGAL_AUDIT § 0, Z11) — ČISTÉ mapování
@@ -251,16 +252,6 @@ export type ConfirmationFieldsArgs = {
   facts?: Partial<LegalFactValues> | null
   manifest?: LegalManifest
   notes?: ConfirmationNoteLike[] | null
-}
-
-const toNumber = (value: unknown): number => {
-  if (typeof value === "number") return value
-  if (typeof value === "string") return Number(value)
-  if (value && typeof value === "object") {
-    const candidate = value as Record<string, unknown>
-    return Number(candidate.value ?? candidate.numeric_ ?? candidate.raw ?? 0)
-  }
-  return Number(value ?? 0)
 }
 
 const round2 = (value: number) => Math.round(value * 100) / 100

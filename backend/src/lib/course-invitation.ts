@@ -3,7 +3,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { PDFDocument, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib"
 import { SANSATION_BOLD_BASE64, SANSATION_REGULAR_BASE64 } from "./assets/protokol-fonts"
-import { resolveFixedKeyProvider, sha256Hex } from "./potvrzeni-zakazky/store"
+import { PRIVATE_DOC, resolveFixedKeyProvider, sha256Hex } from "./potvrzeni-zakazky/store"
 import type { EmailAttachmentRef } from "./legal/order-legal"
 
 /**
@@ -222,7 +222,7 @@ export const storeCourseInvitation = async (
         filename: `pozvanka-${input.reservationId.replace(/[^0-9A-Za-z_-]/g, "")}.pdf`,
         mimeType: "application/pdf",
         content: Buffer.from(bytes).toString("base64"),
-        access: "public",
+        access: "private",
       },
     ])
     if (!file?.url) {
@@ -232,8 +232,8 @@ export const storeCourseInvitation = async (
     return { filename: "pozvanka-na-kurz.pdf", url: file.url }
   }
   const key = `courses/${input.reservationId.replace(/[^0-9A-Za-z_-]/g, "")}/pozvanka-${sha256Hex(bytes).slice(0, 8)}.pdf`
-  const url = (await provider.objectExistsAtKey(key))
-    ? provider.publicUrlForKey(key)
-    : (await provider.putObjectAtKey(key, bytes, "application/pdf")).url
+  const url = (await provider.objectExistsAtKey(key, PRIVATE_DOC))
+    ? provider.urlForKey(key, PRIVATE_DOC)
+    : (await provider.putObjectAtKey(key, bytes, "application/pdf", PRIVATE_DOC)).url
   return { filename: "pozvanka-na-kurz.pdf", url }
 }

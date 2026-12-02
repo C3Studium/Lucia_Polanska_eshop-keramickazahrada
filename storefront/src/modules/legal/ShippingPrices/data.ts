@@ -1,3 +1,4 @@
+import { shopFetch } from "@lib/shop-server"
 import "server-only"
 
 /**
@@ -46,7 +47,7 @@ export async function getShippingPriceList(): Promise<ShippingPriceList | null> 
   const pk = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
 
   try {
-    const response = await fetch(
+    const response = await shopFetch(
       `${base.replace(/\/+$/, "")}/store/legal/shipping-prices`,
       {
         headers: pk ? { "x-publishable-api-key": pk, "x-publishable-key": pk } : {},

@@ -28,6 +28,7 @@ import { PaymentPendingEmail } from "./emails/payment-pending";
 import { PaymentRefundedEmail } from "./emails/payment-refunded";
 import { OrderShipmentEmail } from "./emails/order-shipment";
 import { OrderCancelledEmail } from "./emails/order-cancelled";
+import { PRIVATE_TTL, privateStorageFromEnv, resolvePrivateUrls } from "../../lib/private-files";
 import { OrderProcessingEmail } from "./emails/order-processing";
 import { OrderPreparingEmail } from "./emails/order-preparing";
 import { OrderReadyEmail } from "./emails/order-ready";
@@ -831,6 +832,14 @@ class ResendNotificationProviderService extends AbstractNotificationProviderServ
         `[resend] ${message} (příjemce: ${notification.to}, kanál: ${notification.channel})`
       )
       throw new MedusaError(MedusaError.Types.INVALID_DATA, message)
+    }
+
+    // Soukromé doklady (faktura, poukaz, pozvánka…) jdou ven jen jako podepsaný
+    // odkaz na 7 dní — v příloze i v textu. V řádku notifikace zůstává adresa
+    // na backend, ne podepsaný odkaz (lib/private-files.ts).
+    notification = {
+      ...notification,
+      data: await resolvePrivateUrls(notification.data, PRIVATE_TTL.email, privateStorageFromEnv().signer),
     }
 
     // A per-send subject wins over the template default. Merchant notifications

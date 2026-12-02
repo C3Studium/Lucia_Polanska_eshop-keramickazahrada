@@ -1,6 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { isPickupOption } from "../../../../lib/made-to-order/shipping-choice"
+import { toNumber } from "../../../../lib/amount"
 
 /**
  * Možnosti dopravy pro zakázku s cenou po domluvě.
@@ -12,16 +13,6 @@ import { isPickupOption } from "../../../../lib/made-to-order/shipping-choice"
  *
  * Vrácení zásilky se nenabízí: to není doprava zákazníkovi, ale od něj.
  */
-
-const toNumber = (value: unknown): number => {
-  if (typeof value === "number") return value
-  if (typeof value === "string") return Number(value) || 0
-  if (value && typeof value === "object") {
-    const source = value as Record<string, unknown>
-    return Number(source.value ?? source.numeric_ ?? 0) || 0
-  }
-  return 0
-}
 
 /**
  * Napovídaná cena: ceník bez podmínek v měně objednávky. Ceny s pravidly

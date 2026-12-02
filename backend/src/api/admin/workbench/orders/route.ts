@@ -8,6 +8,7 @@ import { MERCHANT_ORDER_MODULE } from "../../../../modules/merchant-order"
 import type MerchantOrderModuleService from "../../../../modules/merchant-order/service"
 import { PARCEL_TRACKING_MODULE } from "../../../../modules/parcel-tracking"
 import type ParcelTrackingModuleService from "../../../../modules/parcel-tracking/service"
+import { toNumber } from "../../../../lib/amount"
 
 /**
  * Objednávky — the advanced order worklist (admin-advanced-plan.md).
@@ -314,14 +315,6 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
     requestsByProduction.set(request.production_order_id, list)
   }
 
-  const toNumber = (value: unknown): number => {
-    const parsed = Number(
-      typeof value === "object" && value !== null
-        ? ((value as any).value ?? (value as any).numeric_ ?? 0)
-        : value
-    )
-    return Number.isFinite(parsed) ? parsed : 0
-  }
   const round = (value: number) => Math.round(value * 100) / 100
 
   const owingOnly = req.query.owing === "true"

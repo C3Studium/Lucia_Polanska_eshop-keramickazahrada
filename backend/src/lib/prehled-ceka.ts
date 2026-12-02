@@ -1,3 +1,4 @@
+import { toNumber } from "./amount"
 /**
  * „Čeká na vás" v Přehledu — co dnes čeká na odpověď nebo rozhodnutí majitelky
  * (3. 11. 2026, Matěj: „dej to tam, ale tak aby to dávalo smysl, šetřilo to
@@ -30,19 +31,6 @@ export const ORDER_CHANGE_WINDOW_DAYS = 3
 
 /** Kolik jednotlivých zásilek / žádostí se vypíše; víc jich v dílně jedné osoby nebývá. */
 export const WAITING_LIST_LIMIT = 5
-
-const toNumber = (value: unknown): number => {
-  if (typeof value === "number") return Number.isFinite(value) ? value : 0
-  if (typeof value === "string") {
-    const parsed = Number(value)
-    return Number.isFinite(parsed) ? parsed : 0
-  }
-  if (value && typeof value === "object") {
-    const source = value as Record<string, unknown>
-    return toNumber(source.value ?? source.numeric_ ?? 0)
-  }
-  return 0
-}
 
 const timeOf = (value: unknown): number | null => {
   if (!value) return null

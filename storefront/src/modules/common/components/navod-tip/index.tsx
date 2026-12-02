@@ -1,6 +1,5 @@
 "use client"
 
-import { sdk } from "@lib/config"
 import { temaObchodu } from "@lib/navod/katalog"
 import { useCallback, useEffect, useId, useRef, useState } from "react"
 import { createPortal } from "react-dom"
@@ -22,8 +21,9 @@ type Klip = { url: string; width?: number | null; height?: number | null }
 /* Klipy jednou na stránku — všechny otazníky sdílí jeden dotaz. */
 let klipyPromise: Promise<Record<string, Klip>> | null = null
 const nactiKlipy = () => {
-  klipyPromise ??= sdk.client
-    .fetch<{ klipy: Record<string, Klip> }>("/store/navod/klipy")
+  // Přes server webu (S2) — prohlížeč na backend nesahá.
+  klipyPromise ??= fetch("/api/obchod/store/navod/klipy")
+    .then((r) => (r.ok ? (r.json() as Promise<{ klipy?: Record<string, Klip> }>) : { klipy: {} }))
     .then((r) => r.klipy ?? {})
     .catch(() => ({}))
   return klipyPromise

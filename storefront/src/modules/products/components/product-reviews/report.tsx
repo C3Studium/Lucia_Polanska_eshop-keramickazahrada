@@ -10,8 +10,8 @@ import styles from "./style.module.scss"
  * Backend (`POST /store/reviews/:id/report`) uloží nahlášení, pošle ho majitelce
  * a nahlašujícímu potvrzení přijetí.
  */
-const endpoint = (id: string) =>
-  `${(process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL ?? "").replace(/\/+$/, "")}/store/reviews/${encodeURIComponent(id)}/report`
+// Přes server webu (S2) — prohlížeč na backend nesahá.
+const endpoint = (id: string) => `/api/obchod/store/reviews/${encodeURIComponent(id)}/report`
 
 export default function ReportReview({ reviewId }: { reviewId: string }) {
   const [state, setState] = useState<"closed" | "open" | "sending" | "sent">("closed")

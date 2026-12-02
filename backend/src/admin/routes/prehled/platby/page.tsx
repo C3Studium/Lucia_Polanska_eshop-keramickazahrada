@@ -12,6 +12,7 @@ import { WorkTabs } from "../../../components/work-tabs";
 import { formatAmount, formatDateTime } from "../../../lib/format";
 import { sdk } from "../../../lib/sdk";
 import { adminQueryClient } from "../../../lib/query-client"
+import { toNumber } from "../../../../lib/amount";
 
 type PaymentRow = {
   order_id: string;
@@ -55,19 +56,6 @@ const filters = [
 ] as const;
 
 type FilterKey = (typeof filters)[number]["key"];
-
-const toNumber = (value: unknown): number => {
-  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
-  if (typeof value === "string") {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : 0;
-  }
-  if (value && typeof value === "object") {
-    const candidate = value as Record<string, unknown>;
-    return toNumber(candidate.value ?? candidate.numeric_ ?? 0);
-  }
-  return 0;
-};
 
 /** Pole nativního seznamu objednávek, ze kterých se skládá řádek platby. */
 const SEARCH_FIELDS = [

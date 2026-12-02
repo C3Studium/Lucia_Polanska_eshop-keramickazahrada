@@ -1,4 +1,5 @@
 import { MedusaError, Modules } from "@medusajs/framework/utils"
+import { toNumber } from "./amount"
 
 /**
  * Přičítání kusů na sklad — jedno místo pro jednu položku i pro celou pec.
@@ -19,20 +20,6 @@ type InventoryService = {
   listInventoryLevels: (filters: any, config?: any) => Promise<any[]>
   updateInventoryLevels: (input: any[]) => Promise<unknown>
   createInventoryLevels: (input: any[]) => Promise<unknown>
-}
-
-const toNumber = (value: unknown): number => {
-  if (typeof value === "number") return value
-  if (typeof value === "string") {
-    const parsed = Number(value)
-    return Number.isFinite(parsed) ? parsed : 0
-  }
-  // BigNumber z některých projekcí chodí jako objekt.
-  if (value && typeof value === "object") {
-    const candidate = value as Record<string, unknown>
-    return toNumber(candidate.value ?? candidate.numeric_ ?? 0)
-  }
-  return 0
 }
 
 /** Jediné skladové místo obchodu — nebo česká chyba, proč ho nevybereme. */

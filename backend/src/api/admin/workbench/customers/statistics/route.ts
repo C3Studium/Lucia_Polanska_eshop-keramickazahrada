@@ -1,6 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { NEWSLETTER_MODULE } from "../../../../../modules/newsletter"
+import { toNumber } from "../../../../../lib/amount"
 
 /**
  * Zákazníci+ → Statistiky — who buys, who returns, who reads.
@@ -19,14 +20,6 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
   const newsletter = req.scope.resolve<any>(NEWSLETTER_MODULE)
 
   const round = (value: number) => Math.round(value * 100) / 100
-  const toNumber = (value: unknown): number => {
-    const parsed = Number(
-      typeof value === "object" && value !== null
-        ? ((value as any).value ?? (value as any).numeric_ ?? 0)
-        : value
-    )
-    return Number.isFinite(parsed) ? parsed : 0
-  }
 
   const [{ data: customers }, { data: orders }, subscribers] =
     await Promise.all([

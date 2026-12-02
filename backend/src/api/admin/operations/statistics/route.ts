@@ -2,6 +2,7 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { getOrdersListWorkflow } from "@medusajs/medusa/core-flows"
 import { cartFunnel } from "../../../../lib/cart-funnel"
+import { toNumber } from "../../../../lib/amount"
 
 /**
  * Business insight over a period — orders, takings, best sellers, abandoned
@@ -63,21 +64,6 @@ const ORDER_FIELDS = [
   "payment_collections.refunded_amount",
   "email",
 ]
-
-const toNumber = (value: unknown): number => {
-  if (typeof value === "number") {
-    return Number.isFinite(value) ? value : 0
-  }
-  if (typeof value === "string") {
-    const parsed = Number(value)
-    return Number.isFinite(parsed) ? parsed : 0
-  }
-  if (value && typeof value === "object") {
-    const candidate = value as Record<string, unknown>
-    return toNumber(candidate.value ?? candidate.numeric_ ?? candidate.raw_ ?? 0)
-  }
-  return 0
-}
 
 type ProductTally = {
   product_id: string

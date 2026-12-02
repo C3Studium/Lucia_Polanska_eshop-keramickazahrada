@@ -15,8 +15,8 @@ import styles from "./form.module.scss"
  * pro každý výsledek stejná, takže formulář nic neprozradí o cizí objednávce.
  */
 
-const endpoint = () =>
-  `${(process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL ?? "").replace(/\/+$/, "")}/store/withdrawals`
+// Přes server webu (S2) — prohlížeč na backend nesahá.
+const endpoint = () => "/api/obchod/store/withdrawals"
 
 type State =
   | { kind: "closed" }

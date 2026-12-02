@@ -326,7 +326,7 @@ const storeInvoicePdf = async (
         // The provider decodes `content` as base64 — the same contract Medusa's
         // own /admin/uploads route uses (and made-to-order media follows).
         content: pdf.toString("base64"),
-        access: "public" as const,
+        access: "private" as const,
       },
     ])
     return uploaded?.url ?? null
@@ -1038,7 +1038,7 @@ export const issueCreditNoteForOrder = async (
             filename: `dobropis-${creditNumber}.pdf`,
             mimeType: "application/pdf",
             content: pdf.toString("base64"),
-            access: "public" as const,
+            access: "private" as const,
           },
         ])
         pdfUrl = uploaded?.url ?? null
@@ -1221,7 +1221,7 @@ export const issueCreditNoteForRefund = async (
             filename: `dobropis-${creditNumber}.pdf`,
             mimeType: "application/pdf",
             content: pdf.toString("base64"),
-            access: "public" as const,
+            access: "private" as const,
           },
         ])
         pdfUrl = uploaded?.url ?? null

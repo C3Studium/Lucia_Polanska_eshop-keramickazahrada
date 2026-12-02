@@ -1,5 +1,6 @@
 "use server"
 
+import { shopFetch } from "@lib/shop-server"
 import { TEXTY_DEFAULTS, type ShopTexty } from "@lib/constants/texty"
 
 /**
@@ -22,7 +23,7 @@ export async function getTexty(): Promise<ShopTexty> {
   const pk = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
 
   try {
-    const response = await fetch(`${base.replace(/\/+$/, "")}/store/texty`, {
+    const response = await shopFetch(`${base.replace(/\/+$/, "")}/store/texty`, {
       headers: pk
         ? { "x-publishable-api-key": pk, "x-publishable-key": pk }
         : {},

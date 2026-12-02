@@ -16,6 +16,7 @@ import { checkoutExtrasTotal } from "./commission-money"
 import { localizedCommissionTitle } from "./commission-title-i18n"
 import { clampContractPercentage } from "./contract-deposit"
 import { buildCommissionConfirmation } from "../potvrzeni-zakazky"
+import { toNumber } from "../amount"
 
 /**
  * Cena po domluvě u zakázky — „Poslat domluvenou cenu" (24. 10. 2026, Matěj).
@@ -37,14 +38,6 @@ import { buildCommissionConfirmation } from "../potvrzeni-zakazky"
  * částky, takže jiná cena = nový e-mail, dvojklik = jeden.
  */
 
-const toNumber = (value: unknown): number => {
-  if (typeof value === "number") return value
-  if (value && typeof value === "object") {
-    const source = value as Record<string, unknown>
-    return Number(source.value ?? source.numeric_ ?? 0)
-  }
-  return Number(value ?? 0)
-}
 const round2 = (value: number) => Math.round(value * 100) / 100
 
 /**

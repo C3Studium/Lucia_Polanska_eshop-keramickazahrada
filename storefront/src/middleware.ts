@@ -4,6 +4,7 @@ import { studioPreviewNeedsResolve, studioPreviewPageFor } from "@lib/studio-pre
 import { legacyRedirect } from "@lib/seo/legacy-wordpress"
 import { decideCountry, REGION_CHOICE_COOKIE } from "@lib/util/region-choice"
 import { isBlockedBot, isPhotoBlockedBot } from "@lib/util/blocked-bots"
+import { shopServerHeaders } from "@lib/shop-server"
 
 // Prefer server-side URL, then public; normalize trailing slash
 const RAW_BACKEND_URL =
@@ -35,6 +36,7 @@ async function getRegionMap(cacheId: string) {
     const res = await fetch(url, {
       headers: {
         "x-publishable-api-key": PUBLISHABLE_API_KEY!,
+        ...shopServerHeaders(),
       },
       next: {
         revalidate: 3600,

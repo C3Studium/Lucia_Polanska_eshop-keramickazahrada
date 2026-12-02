@@ -6,6 +6,7 @@ import type MadeToOrderModuleService from "../../../../modules/made-to-order/ser
 import { NEWSLETTER_MODULE } from "../../../../modules/newsletter"
 import { PRODUCT_REVIEW_MODULE } from "../../../../modules/product-review"
 import { WISHLIST_MODULE } from "../../../../modules/wishlist"
+import { toNumber } from "../../../../lib/amount"
 
 /**
  * Zákazníci — the customer workbench, grouped by PERSON, not by record.
@@ -105,14 +106,6 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
       ),
     ])
 
-  const toNumber = (value: unknown): number => {
-    const parsed = Number(
-      typeof value === "object" && value !== null
-        ? ((value as any).value ?? (value as any).numeric_ ?? 0)
-        : value
-    )
-    return Number.isFinite(parsed) ? parsed : 0
-  }
   const round = (value: number) => Math.round(value * 100) / 100
 
   // ── persons: one per e-mail; a record with no e-mail stands alone ──

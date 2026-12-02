@@ -16,6 +16,7 @@ import {
   type ConfirmationProfileLike,
 } from "./potvrzeni-zakazky/fields"
 import { generateCommissionConfirmationPdf, type ImageFetcher } from "./potvrzeni-zakazky/pdf"
+import { toFetchableUrl } from "./private-files"
 import {
   ORDER_CONFIRMATION_SLUG,
   storeCommissionConfirmation,
@@ -199,7 +200,7 @@ export const fetchConfirmationImage: ImageFetcher = async (url) => {
     return null
   }
   try {
-    const response = await fetch(parsed.toString(), { signal: AbortSignal.timeout(8000) })
+    const response = await fetch(await toFetchableUrl(parsed.toString()), { signal: AbortSignal.timeout(8000) })
     if (!response.ok) return null
     const length = Number(response.headers.get("content-length") ?? 0)
     if (length > MAX_IMAGE_BYTES) return null

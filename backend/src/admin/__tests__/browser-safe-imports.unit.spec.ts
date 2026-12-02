@@ -41,6 +41,8 @@ const PURE_MODULE_ALLOWLIST = [
   "modules/course/pricing",
   // Přehled › Platby: co je „problém s platbou" — totéž pravidlo jako server.
   "modules/merchant-order/payment-state",
+  // Částka z Medusy na číslo — jediný převod (B1), čistá funkce bez závislostí.
+  "lib/amount",
 ]
 
 const collectSources = (dir: string, out: string[] = []): string[] => {

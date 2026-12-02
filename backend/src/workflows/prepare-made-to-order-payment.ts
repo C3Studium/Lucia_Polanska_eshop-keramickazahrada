@@ -20,6 +20,7 @@ import {
   MADE_TO_ORDER_MODULE,
 } from "../modules/made-to-order"
 import MadeToOrderModuleService from "../modules/made-to-order/service"
+import { toNumber } from "../lib/amount"
 
 type PrepareMadeToOrderPaymentInput = {
   cart_id: string
@@ -60,16 +61,6 @@ type PaymentCalculation = {
   /** The cart's existing payment collection, if any — reused instead of recreated. */
   existing_payment_collection_id: string | null
   existing_payment_collection_metadata: Record<string, unknown> | null
-}
-
-const toNumber = (value: unknown): number => {
-  if (typeof value === "number") return value
-  if (typeof value === "string") return Number(value)
-  if (value && typeof value === "object") {
-    const candidate = value as Record<string, unknown>
-    return Number(candidate.value ?? candidate.numeric_ ?? candidate.raw ?? 0)
-  }
-  return Number(value ?? 0)
 }
 
 const roundMoney = (value: number) => Math.round(value * 100) / 100

@@ -76,9 +76,25 @@ import { PostNewsletterDraftSchema } from "./admin/newsletter/drafts/route";
 import { requireRefundedBeforeCancel } from "../lib/claims/money";
 import { zapisovacProvozu } from "../lib/provozni-hlidka/sber";
 import { obnovaObchoduPoZapisu } from "../lib/storefront-refresh";
+import { signPrivateFilesInStoreResponses } from "../lib/private-files-middleware";
+import { onlyFromShopServer } from "../lib/store-gate";
 
 export default defineMiddlewares({
   routes: [
+    /*
+     * S2: obchodní API a přihlášení zákazníka jen přes server webu (hlavička
+     * x-shop-server). Zapíná STORE_API_PRIVATE=1, bez toho nic nedělá.
+     */
+    { matcher: "/store/*", middlewares: [onlyFromShopServer()] },
+    { matcher: "/auth/customer/*", middlewares: [onlyFromShopServer()] },
+    /*
+     * Soukromé doklady: obchod vrací jen podepsané odkazy s platností 24 h,
+     * nikdy trvalou adresu (lib/private-files.ts). Bez R2_PRIVATE_BUCKET nic nedělá.
+     */
+    {
+      matcher: "/store/*",
+      middlewares: [signPrivateFilesInStoreResponses],
+    },
     /*
      * Provozní deník — PRVNÍ v seznamu, aby viděl i požadavky, které
      * některé pozdější pravidlo odmítne. Zapisuje se až po odeslání

@@ -349,7 +349,7 @@ describe("storage plan (immutability)", () => {
     const provider = {
       putObjectAtKey: put,
       objectExistsAtKey: async (key: string) => existing.has(key),
-      publicUrlForKey: (key: string) => `https://img.example.cz/${key}`,
+      urlForKey: (key: string) => `https://img.example.cz/${key}`,
     }
     const container = {
       resolve: (key: string) =>
@@ -374,7 +374,7 @@ describe("storage plan (immutability)", () => {
     const changed = await storeCommissionConfirmation(container, "o1", new Uint8Array([9, 9]), first)
     expect(changed.uploaded).toBe(true)
     expect(changed.key).toBe(`orders/o1/potvrzeni-zakazky-${changed.sha256.slice(0, 8)}.pdf`)
-    expect(put).toHaveBeenLastCalledWith(changed.key, expect.anything(), "application/pdf")
+    expect(put).toHaveBeenLastCalledWith(changed.key, expect.anything(), "application/pdf", { access: "private" })
   })
 })
 
