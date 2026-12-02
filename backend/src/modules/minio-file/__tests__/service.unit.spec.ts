@@ -8,6 +8,7 @@ jest.mock("minio", () => ({
       makeBucket: jest.fn(),
       setBucketPolicy: jest.fn().mockResolvedValue(undefined),
       putObject: jest.fn().mockResolvedValue({}),
+      removeObject: jest.fn().mockResolvedValue(undefined),
     }
     clients.push(client)
     return client
@@ -67,5 +68,29 @@ describe("minio-file provider", () => {
     expect(client.putObject.mock.calls[0][4]).not.toHaveProperty("x-amz-acl")
     expect(client.bucketExists).not.toHaveBeenCalled()
     expect(client.setBucketPolicy).not.toHaveBeenCalled()
+  })
+
+  it("deletes what Medusa 2.18 passes: an array of files, or a single one", async () => {
+    const service = new MinioFileProviderService({ logger }, {
+      endPoint: "abc123.eu.r2.cloudflarestorage.com",
+      accessKey: "a",
+      secretKey: "b",
+      bucket: "keramickazahrada-media",
+      region: "auto",
+      publicUrl: "https://img.matejforejt.com",
+    })
+    const client = clients[0]
+
+    // fileModuleService.deleteFiles(ids) → provider.delete(ids.map(id => ({ fileKey: id })))
+    await service.delete([{ fileKey: "navod-kosik-1.gif" }, { fileKey: "orders/o1/doklad.pdf" }] as any)
+    await service.delete({ fileKey: "jeden.jpg" })
+
+    expect(client.removeObject.mock.calls).toEqual([
+      ["keramickazahrada-media", "navod-kosik-1.gif"],
+      ["keramickazahrada-media", "orders/o1/doklad.pdf"],
+      ["keramickazahrada-media", "jeden.jpg"],
+    ])
+    await expect(service.delete([] as any)).resolves.toBeUndefined()
+    await expect(service.delete([{ fileKey: "" }] as any)).rejects.toThrow("No file key provided")
   })
 })
