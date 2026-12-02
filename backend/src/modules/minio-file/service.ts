@@ -346,22 +346,32 @@ class MinioFileProviderService extends AbstractFileProviderService {
     }
   }
 
+  /**
+   * Medusa 2.18 volá `delete` s POLEM (`fileModuleService.deleteFiles(ids)` →
+   * `[{ fileKey }]`), starší kód s jedním objektem — bereme obojí. Dřív se tu
+   * četlo jen `fileData.fileKey`, u pole tedy nic, a každé mazání přes modul
+   * souborů skončilo 400 „No file key provided" a soubor v R2 zůstal (např.
+   * starý GIF návodu po přetočení klipu). Opraveno 2. 12. 2026.
+   */
   async delete(
-    fileData: ProviderDeleteFileDTO
+    fileData: ProviderDeleteFileDTO | ProviderDeleteFileDTO[]
   ): Promise<void> {
-    if (!fileData?.fileKey) {
+    const files = Array.isArray(fileData) ? fileData : [fileData]
+    if (files.some((file) => !file?.fileKey)) {
       throw new MedusaError(
         MedusaError.Types.INVALID_DATA,
         'No file key provided'
       )
     }
 
-    try {
-      await this.client.removeObject(this.bucket, fileData.fileKey)
-      this.logger_.info(`Successfully deleted file ${fileData.fileKey} from MinIO bucket ${this.bucket}`)
-    } catch (error) {
-      // Log error but don't throw if file doesn't exist
-      this.logger_.warn(`Failed to delete file ${fileData.fileKey}: ${error.message}`)
+    for (const { fileKey } of files) {
+      try {
+        await this.client.removeObject(this.bucket, fileKey)
+        this.logger_.info(`Successfully deleted file ${fileKey} from bucket ${this.bucket}`)
+      } catch (error) {
+        // Log error but don't throw if file doesn't exist
+        this.logger_.warn(`Failed to delete file ${fileKey}: ${error.message}`)
+      }
     }
   }
 
