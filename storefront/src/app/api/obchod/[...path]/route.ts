@@ -12,6 +12,8 @@ import { isProxiedStorePath, shopServerHeaders } from "@lib/shop-server"
  */
 type Context = { params: Promise<{ path?: string[] }> }
 
+const NULL_BODY_STATUSES = new Set([101, 204, 205, 304])
+
 const forward = async (req: NextRequest, { params }: Context) => {
   const segments = (await params).path ?? []
   if (!isProxiedStorePath(req.method, segments)) {
@@ -42,7 +44,13 @@ const forward = async (req: NextRequest, { params }: Context) => {
   if (!response) {
     return NextResponse.json({ message: "Obchod je teď nedostupný, zkuste to prosím za chvíli." }, { status: 502 })
   }
-  return new NextResponse(await response.text(), {
+  /*
+   * 204/205/304 nesmí mít tělo — ani prázdný řetězec, jinak Node hodí
+   * „Invalid response status code 204“ a návštěvník dostane 500, ačkoli
+   * backend zápis přijal (záznam souhlasu s cookies vrací 204, 2. 12. 2026).
+   */
+  const bodyless = NULL_BODY_STATUSES.has(response.status)
+  return new NextResponse(bodyless ? null : await response.text(), {
     status: response.status,
     headers: {
       "content-type": response.headers.get("content-type") ?? "application/json",
