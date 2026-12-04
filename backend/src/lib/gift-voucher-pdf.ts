@@ -1,8 +1,35 @@
 import fontkit from "@pdf-lib/fontkit"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
-import { PDFDocument, rgb, type PDFFont, type PDFPage, type RGB } from "pdf-lib"
-import { SANSATION_BOLD_BASE64, SANSATION_REGULAR_BASE64 } from "./assets/protokol-fonts"
+import {
+  clip,
+  concatTransformationMatrix,
+  endPath,
+  LineJoinStyle,
+  PDFDocument,
+  popGraphicsState,
+  pushGraphicsState,
+  rectangle,
+  rgb,
+  setCharacterSqueeze,
+  setLineJoin,
+  setLineWidth,
+  setStrokingRgbColor,
+  setTextRenderingMode,
+  TextRenderingMode,
+  type PDFFont,
+  type PDFImage,
+  type PDFPage,
+  type RGB,
+} from "pdf-lib"
+import QRCode from "qrcode"
+import {
+  FACE_JPG_BASE64,
+  JOST_BOLD_BASE64,
+  LOGO_PNG_BASE64,
+  REDHAT_REGULAR_BASE64,
+  REDHAT_SEMIBOLD_BASE64,
+} from "./assets/poukaz-assets"
 import { PRIVATE_DOC, resolveFixedKeyProvider, sha256Hex } from "./potvrzeni-zakazky/store"
 import type { EmailAttachmentRef } from "./legal/order-legal"
 import { getLegalFacts } from "./merchant-settings"
@@ -15,11 +42,12 @@ import { pick, type EmailLocale, type Localized } from "./email-locale"
 /**
  * Dárkový poukaz jako PDF — elektronická podoba té vytištěné kartičky.
  *
- * Předloha je kartička z dílny: bílý podklad, modrý nadpis „Dárkový poukaz
- * na nákup keramiky“, pod ním „v hodnotě …“, vlevo dole dílna, adresa
- * a telefon, vpravo modro-tyrkysový květinový ornament. Elektronický poukaz
- * vypadá stejně — jen místo ručně dopsané částky nese vytištěnou hodnotu,
- * kód k uplatnění a platnost, které vytištěná kartička nemá.
+ * Předloha je návrh NIKOL-design (DL 210 × 99 mm, perleťový karton,
+ * varianta a): béžový podklad, vpravo nahoře keramická tvář, rezavý nadpis
+ * „DÁRKOVÝ POUKAZ / NA NÁKUP KERAMIKY“ s bílým obrysem, „V HODNOTĚ“ a bílé
+ * pole, věta o uplatnění, kontakt, logo „Lu“, QR kód na web a vpravo dole
+ * „kód poukazu“ s bílým polem. Vytištěná kartička má pole prázdná k dopsání
+ * rukou; elektronická do nich tiskne hodnotu a kód a vlevo dole platnost.
  *
  * Jedna strana A4 na výšku: nahoře karta v poměru originálu (DL), kterou jde
  * vystřihnout a darovat, pod ní to, co patří spíš kupujícímu — komu, od koho,
@@ -55,8 +83,6 @@ export type GiftVoucherPdfInput = {
   /** Stránka poukazu na webu, nebo prázdné — pak se neuvádí. */
   voucherUrl?: string | null
   sellerName: string
-  /** „Lucie Polanské“ do věty „v keramické dílně …“; bez něj se odvodí. */
-  sellerNameGenitive?: string | null
   sellerAddress: string
   sellerPhone: string
   sellerEmail: string
@@ -78,7 +104,9 @@ const PDF_COPY: Localized<{
   title1: string
   title2: string
   worth: string
-  inWorkshop: (genitive: string, name: string) => string
+  /** Věta z návrhu karty pod hodnotou. */
+  redeemLine: string
+  codeLabel: string
   tel: string
   validUntilShort: (date: string) => string
   howToBack: (code: string) => string
@@ -99,8 +127,9 @@ const PDF_COPY: Localized<{
     title1: "Dárkový poukaz",
     title2: "na nákup keramiky",
     worth: "v hodnotě",
-    inWorkshop: (genitive) => `v keramické dílně ${genitive}`,
-    tel: "tel.:",
+    redeemLine: "Poukaz můžete uplatnit na e-shopu i přímo v dílně. Poukaz se vztahuje i na zakázkovou výrobu.",
+    codeLabel: "kód poukazu",
+    tel: "tel.",
     validUntilShort: (date) => `platí do ${date}`,
     howToBack: (code) =>
       `Kód ${code} zadejte v košíku do pole pro slevový kód; jeho hodnota se odečte od ceny nákupu. ` +
@@ -124,8 +153,9 @@ const PDF_COPY: Localized<{
     title1: "Darčekový poukaz",
     title2: "na nákup keramiky",
     worth: "v hodnote",
-    inWorkshop: (_genitive, name) => `v keramickej dielni ${skGenitive(name)}`,
-    tel: "tel.:",
+    redeemLine: "Poukaz môžete uplatniť v e-shope aj priamo v dielni. Poukaz sa vzťahuje aj na zákazkovú výrobu.",
+    codeLabel: "kód poukazu",
+    tel: "tel.",
     validUntilShort: (date) => `platí do ${date}`,
     howToBack: (code) =>
       `Kód ${code} zadajte v košíku do poľa pre zľavový kód; jeho hodnota sa odpočíta od ceny nákupu. ` +
@@ -149,8 +179,9 @@ const PDF_COPY: Localized<{
     title1: "Bon podarunkowy",
     title2: "na zakup ceramiki",
     worth: "o wartości",
-    inWorkshop: (_genitive, name) => `w pracowni ceramicznej ${plGenitive(name)}`,
-    tel: "tel.:",
+    redeemLine: "Bon można wykorzystać w sklepie internetowym i bezpośrednio w pracowni. Obejmuje też wyroby na zamówienie.",
+    codeLabel: "kod bonu",
+    tel: "tel.",
     validUntilShort: (date) => `ważny do ${date}`,
     howToBack: (code) =>
       `Kod ${code} należy wpisać w koszyku w polu na kod rabatowy; jego wartość zostanie odjęta od ceny zakupu. ` +
@@ -174,8 +205,9 @@ const PDF_COPY: Localized<{
     title1: "Geschenkgutschein",
     title2: "für Keramik",
     worth: "im Wert von",
-    inWorkshop: (_genitive, name) => `aus der Keramikwerkstatt von ${name}`,
-    tel: "Tel.:",
+    redeemLine: "Einlösbar im Onlineshop und direkt in der Werkstatt. Gilt auch für Auftragsarbeiten.",
+    codeLabel: "Gutscheincode",
+    tel: "Tel.",
     validUntilShort: (date) => `gültig bis ${date}`,
     howToBack: (code) =>
       `Geben Sie den Code ${code} im Warenkorb in das Feld für den Rabattcode ein; sein Wert wird vom Kaufpreis abgezogen. ` +
@@ -199,8 +231,9 @@ const PDF_COPY: Localized<{
     title1: "Gift voucher",
     title2: "for handmade ceramics",
     worth: "worth",
-    inWorkshop: (_genitive, name) => `from the ceramics studio of ${name}`,
-    tel: "Tel.:",
+    redeemLine: "Redeemable in the online shop and directly at the studio. Also valid for made-to-order pieces.",
+    codeLabel: "voucher code",
+    tel: "Tel.",
     validUntilShort: (date) => `valid until ${date}`,
     howToBack: (code) =>
       `Enter the code ${code} in your basket in the discount code field; its value will be deducted from the price of your purchase. ` +
@@ -235,44 +268,10 @@ const remainderLine = (input: GiftVoucherPdfInput): string =>
     ? PDF_COPY.cs.remainder(input.remainderNote)
     : ""
 
-/**
- * Druhý pád jména pro slovenskou větu „v keramickej dielni …" —
- * `-á` → `-ej` (Polanská → Polanskej), `-a` → `-y`, `-e` zůstává (Lucie).
- */
-export const skGenitive = (name: string): string =>
-  String(name)
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => {
-      if (/á$/.test(word)) return `${word.slice(0, -1)}ej`
-      if (/[eě]$/.test(word)) return word
-      if (/a$/.test(word)) return `${word.slice(0, -1)}y`
-      return word
-    })
-    .join(" ")
-
-/**
- * Druhý pád pro polskou větu „w pracowni ceramicznej …" — přídavné
- * příjmení `-ská`/`-cká` → `-skiej`/`-ckiej` (Polanská → Polanskiej),
- * `-a` → `-y`, `-e` zůstává (Lucie).
- */
-export const plGenitive = (name: string): string =>
-  String(name)
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => {
-      if (/[sc]ká$/.test(word)) return `${word.slice(0, -1)}iej`
-      if (/á$/.test(word)) return `${word.slice(0, -1)}ej`
-      if (/[eě]$/.test(word)) return word
-      if (/a$/.test(word)) return `${word.slice(0, -1)}y`
-      return word
-    })
-    .join(" ")
-
 /** Velikost písma, při které se řádek vejde do šířky (nejvýš `max`). */
-const fitSize = (text: string, font: PDFFont, max: number, width: number): number => {
-  const natural = font.widthOfTextAtSize(text, max)
-  return natural <= width ? max : Math.max(12, Math.floor((max * width) / natural))
+const fitTo = (text: string, font: PDFFont, max: number, width: number): number => {
+  const natural = font.widthOfTextAtSize(text, 1)
+  return natural > 0 ? Math.min(max, width / natural) : max
 }
 
 const PAGE_W = 595.28
@@ -285,16 +284,18 @@ const hex = (value: string): RGB => {
   return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255)
 }
 
-/* Barvy z vytištěné předlohy: sytá modř nadpisu a tyrkys na konci ornamentu. */
-const INK = hex("#1b5ba6")
-const INK_TEAL = hex("#3aa6ba")
-const CARD = hex("#ffffff")
+/* Barvy z návrhu NIKOL-design (změřené v náhledu): béžový karton, rezavý nadpis. */
+const BEIGE = hex("#eed7b8")
+const RUST = hex("#9c3a1f")
+const FIELD = hex("#ffffff")
 const PAPER = hex("#f5f1ea")
 const TEXT = hex("#1a1917")
 const MUTED = hex("#6b645c")
 const HAIR = hex("#cfc4b6")
 
-type Fonts = { regular: PDFFont; bold: PDFFont }
+type Fonts = { regular: PDFFont; bold: PDFFont; display: PDFFont }
+/** Písma a obrázky karty — vkládají se do dokumentu jednou, kreslí se klidně dvakrát. */
+type Art = { fonts: Fonts; logo: PDFImage; face: PDFImage }
 
 /** Zalomení textu do šířky (po slovech). */
 const wrap = (text: string, font: PDFFont, size: number, width: number): string[] => {
@@ -315,191 +316,257 @@ const wrap = (text: string, font: PDFFont, size: number, width: number): string[
   return lines
 }
 
-/**
- * Druhý pád jména majitelky do věty „v keramické dílně …“, jak je na
- * vytištěné kartičce („Lucie Polanské“).
- *
- * Zvládá ženská jména, o která tu jde: `-á` → `-é` (Polanská → Polanské),
- * `-a` → `-y` (Jana → Jany), `-e`/`-ě` zůstává (Lucie → Lucie). Cokoli
- * jiného nechá být — radši jméno v prvním pádě než vymyšlený tvar. Kdo
- * potřebuje jiný, pošle ho v `sellerNameGenitive`.
- */
-export const dilnaGenitive = (name: string): string =>
-  String(name)
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => {
-      if (/á$/.test(word)) return `${word.slice(0, -1)}é`
-      if (/[eě]$/.test(word)) return word
-      if (/a$/.test(word)) return `${word.slice(0, -1)}y`
-      return word
-    })
-    .join(" ")
-
-/** Modř → tyrkys podle `t` (0–1) — ornament přechází jako na předloze. */
-const ornamentColor = (t: number): RGB => {
-  const k = Math.min(1, Math.max(0, t))
-  const mix = (a: number, b: number) => a + (b - a) * k
-  return rgb(
-    mix(INK.red, INK_TEAL.red),
-    mix(INK.green, INK_TEAL.green),
-    mix(INK.blue, INK_TEAL.blue)
-  )
-}
-
-/**
- * Květinový ornament z předlohy — shluk pětilistých kvítků, u kraje větší
- * a sytě modré, ke středu drobnější a tyrkysové.
- *
- * Kvítek je pět kroužků kolem šestého: kresba se tím skládá ze samých
- * `drawCircle`, které pdf-lib vykreslí všude stejně — žádné otáčené elipsy
- * ani ručně psané SVG dráhy, kde by se chyba poznala až v hotovém PDF.
- *
- * Rozmístění je pseudonáhodné, ale se stálým semínkem: tentýž poukaz vyjde
- * pokaždé stejně. Jinak by se otisk souboru měnil při každém vystavení
- * a v úložišti by přibývaly kopie téhož poukazu.
- */
-const drawOrnament = (
-  page: PDFPage,
-  options: { cx: number; cy: number; radius: number }
-) => {
-  const { cx, cy, radius } = options
-  let seed = 20261030
-  const random = () => {
-    seed = (seed * 1103515245 + 12345) % 2147483648
-    return seed / 2147483648
-  }
-
-  const flower = (x: number, y: number, size: number, color: RGB) => {
-    for (let petal = 0; petal < 5; petal++) {
-      const angle = (petal / 5) * Math.PI * 2 + Math.PI / 10
-      page.drawCircle({
-        x: x + Math.cos(angle) * size * 1.05,
-        y: y + Math.sin(angle) * size * 1.05,
-        size: size * 0.62,
-        color,
-      })
-    }
-    page.drawCircle({ x, y, size: size * 0.42, color: CARD })
-    page.drawCircle({ x, y, size: size * 0.22, color })
-  }
-
-  /* Čtyři prstence od středu ven; vnější je hustší a větší jako na kartičce. */
-  const rings = [
-    { r: 0.24, count: 5, size: 2.6 },
-    { r: 0.48, count: 9, size: 3.4 },
-    { r: 0.72, count: 13, size: 4.4 },
-    { r: 0.95, count: 17, size: 5.2 },
-  ]
-  rings.forEach((ring, index) => {
-    const offset = random() * Math.PI * 2
-    for (let i = 0; i < ring.count; i++) {
-      const angle = offset + (i / ring.count) * Math.PI * 2
-      const jitter = 0.92 + random() * 0.16
-      const x = cx + Math.cos(angle) * radius * ring.r * jitter
-      const y = cy + Math.sin(angle) * radius * ring.r * jitter * 0.96
-      /* Tyrkys dole a uvnitř, sytá modř nahoře a u kraje — jako na předloze. */
-      const t = 0.75 - index * 0.2 + (0.5 - Math.sin(angle)) * 0.25
-      flower(x, y, ring.size * (0.85 + random() * 0.3), ornamentColor(t))
-    }
-  })
-
-  /* Drobné pupeny mezi kvítky — zahušťují shluk, ať nevypadá jako mřížka. */
-  for (let i = 0; i < 26; i++) {
-    const angle = random() * Math.PI * 2
-    const distance = radius * (0.2 + random() * 0.85)
-    page.drawCircle({
-      x: cx + Math.cos(angle) * distance,
-      y: cy + Math.sin(angle) * distance * 0.96,
-      size: 0.9 + random() * 1.3,
-      color: ornamentColor(random()),
-    })
-  }
-}
-
-/** Rozměr karty v bodech — poměr vytištěné kartičky 210 × 99 mm. */
+/** Rozměr karty v bodech na stránce A4 — poměr kartičky 210 × 99 mm. */
 const CARD_W = CONTENT_W
 const CARD_H = Math.round(CARD_W * (99 / 210))
 
+/*
+ * Karta se kreslí ve skutečné velikosti DL (210 × 99 mm) a do cílového
+ * obdélníku se jen zmenší maticí. Rozměry níž jsou v pixelech náhledu návrhu
+ * (karta 1293 × 615 px), aby šly přeměřit proti předloze jedna k jedné.
+ */
+const DL_W = (210 / 25.4) * 72
+const DL_H = (99 / 25.4) * 72
+const PX_W = 1293
+const PX_H = 615
+const KX = DL_W / PX_W
+const KY = DL_H / PX_H
+/** Vodorovná poloha z pixelů návrhu. */
+const px = (x: number) => x * KX
+/** Svislá poloha z pixelů návrhu (návrh měří shora, PDF zdola). */
+const py = (y: number) => DL_H - y * KY
+
+/** Velikost písma, při které má text v návrhu danou šířku (v px). */
+const sizeForWidth = (font: PDFFont, text: string, widthPx: number) =>
+  (widthPx * KX) / font.widthOfTextAtSize(text, 1)
+
 /**
- * Přední strana kartičky: nadpis, hodnota, dílna, kód a platnost, vpravo
- * ornament. Kreslí se do zadaného obdélníku, takže ji umí jak shrnující
- * jednostránkový poukaz, tak list k oboustrannému tisku — jedna kresba, aby
- * se obě podoby nemohly rozejít.
+ * Nadpis návrhu je vyšší a užší písmo než Jost: stejně široký řádek má
+ * v návrhu verzálky 62 px, Jost 51 px. Jost se proto zvětší a zúží na 83 %
+ * — šířka řádku i výška písmen pak sedí na předlohu.
+ */
+const HEAD_GROW = 1.205
+const HEAD_SQUEEZE = 83
+
+/**
+ * Text s bílým obrysem jako nadpis v návrhu: nejdřív obrys, přes něj výplň,
+ * obojí zúžené na `squeeze` % (Tz).
+ */
+const drawOutlinedText = (
+  page: PDFPage,
+  text: string,
+  options: {
+    x: number
+    y: number
+    size: number
+    font: PDFFont
+    color: RGB
+    outline: number
+    squeeze: number
+  }
+) => {
+  const { outline, squeeze, ...draw } = options
+  page.pushOperators(
+    pushGraphicsState(),
+    setCharacterSqueeze(squeeze),
+    setTextRenderingMode(TextRenderingMode.Outline),
+    setLineWidth(outline * 2),
+    setLineJoin(LineJoinStyle.Round),
+    setStrokingRgbColor(1, 1, 1)
+  )
+  page.drawText(text, draw)
+  page.pushOperators(popGraphicsState(), pushGraphicsState(), setCharacterSqueeze(squeeze))
+  page.drawText(text, draw)
+  page.pushOperators(popGraphicsState())
+}
+
+/** QR kód jako vektor (čtverečky po řádcích), ať je ostrý v každé velikosti. */
+const drawQr = (page: PDFPage, text: string, box: { x: number; y: number; size: number }) => {
+  const qr = QRCode.create(text, { errorCorrectionLevel: "M" })
+  const n = qr.modules.size
+  const cell = box.size / n
+  for (let row = 0; row < n; row++) {
+    let col = 0
+    while (col < n) {
+      if (!qr.modules.get(row, col)) {
+        col++
+        continue
+      }
+      const start = col
+      while (col < n && qr.modules.get(row, col)) col++
+      /* Přesah o setinu buňky zavře vlasové spáry mezi sousedy v prohlížečích PDF. */
+      page.drawRectangle({
+        x: box.x + start * cell,
+        y: box.y + box.size - (row + 1) * cell - 0.01,
+        width: (col - start) * cell + 0.01,
+        height: cell + 0.02,
+        color: TEXT,
+      })
+    }
+  }
+}
+
+/**
+ * Adresa webu pro QR kód a pro kontakt na kartě. Z Právních údajů přijde
+ * „keramickazahrada.cz“ i s protokolem nebo lomítkem; na kartě je
+ * „www.KeramickaZahrada.cz“ jako v návrhu.
+ */
+const webOf = (raw: string) => {
+  const host = String(raw || "")
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/+$/, "")
+  if (!host) return null
+  const bare = host.replace(/^www\./i, "")
+  const shown = bare.toLowerCase() === "keramickazahrada.cz" ? "KeramickaZahrada.cz" : bare
+  return { url: `https://${bare.toLowerCase()}`, label: `www.${shown}` }
+}
+
+/**
+ * Přední strana kartičky podle návrhu NIKOL-design. Kreslí se do zadaného
+ * obdélníku, takže ji umí shrnující poukaz, list k oboustrannému tisku
+ * i samotná karta ve velikosti DL — jedna kresba, aby se podoby nerozešly.
+ *
+ * Prázdná hodnota a kód nechají bílá pole prázdná — tak vypadá vytištěná
+ * kartička, do které Lucie píše rukou.
  */
 const drawVoucherFront = (
   page: PDFPage,
-  fonts: Fonts,
+  art: Art,
   input: GiftVoucherPdfInput,
   box: { x: number; y: number; w: number; h: number }
 ) => {
-  page.drawRectangle({
-    x: box.x,
-    y: box.y,
-    width: box.w,
-    height: box.h,
-    color: CARD,
-    borderColor: HAIR,
-    borderWidth: 0.6,
-  })
-
-  /*
-   * Ornament vpravo. Střed i poloměr jsou odsazené tak, aby ani nejzazší
-   * okvětní lístek nepřetekl přes okraj karty na podklad stránky — na
-   * kartičce ornament do kraje splývá, tady by vypadal jako chyba tisku.
-   */
-  drawOrnament(page, {
-    cx: box.x + box.w - box.h * 0.52,
-    cy: box.y + box.h / 2,
-    radius: box.h * 0.38,
-  })
-
+  const { fonts } = art
   const t = copyOf(input)
-  const textX = box.x + 30
-  const textW = box.w - box.h - 30
-  let y = box.y + box.h - 42
+  const scale = box.w / DL_W
 
-  /* Nadpis je na kartičce velký; delší překlad („Geschenkgutschein") se
-     zmenší, aby nevjel do ornamentu. Česky zůstává 24 bodů jako dřív. */
-  const titleSize = Math.min(
-    fitSize(t.title1, fonts.bold, 24, textW),
-    fitSize(t.title2, fonts.bold, 24, textW)
+  page.pushOperators(
+    pushGraphicsState(),
+    concatTransformationMatrix(scale, 0, 0, scale, box.x, box.y),
+    rectangle(0, 0, DL_W, DL_H),
+    clip(),
+    endPath()
   )
-  page.drawText(t.title1, { x: textX, y, size: titleSize, font: fonts.bold, color: INK })
-  y -= 27
-  page.drawText(t.title2, { x: textX, y, size: titleSize, font: fonts.bold, color: INK })
-  y -= 36
-  page.drawText(t.worth, { x: textX, y, size: 15, font: fonts.bold, color: INK })
-  page.drawText(input.value, {
-    x: textX + fonts.bold.widthOfTextAtSize(t.worth, 15) + 12,
-    y,
-    size: 15,
-    font: fonts.bold,
-    color: INK,
-  })
 
-  y = box.y + 76
-  const dilna = (input.sellerNameGenitive || "").trim() || dilnaGenitive(input.sellerName)
-  for (const row of [
-    t.inWorkshop(dilna, input.sellerName),
-    input.sellerAddress,
-    input.sellerPhone ? `${t.tel} ${input.sellerPhone}` : "",
-  ].filter(Boolean)) {
-    for (const part of wrap(row, fonts.regular, 10, textW)) {
-      page.drawText(part, { x: textX, y, size: 10, font: fonts.regular, color: TEXT })
-      y -= 14
-    }
+  page.drawRectangle({ x: 0, y: 0, width: DL_W, height: DL_H, color: BEIGE })
+  /* Tvář vpravo nahoře; okraje výřezu jsou vyblednuté do béžové. */
+  page.drawImage(art.face, { x: px(420), y: py(242), width: px(873), height: 242 * KY })
+  page.drawImage(art.logo, { x: px(1078), y: py(164), width: px(142), height: 83 * KX })
+
+  const web = webOf(input.sellerWeb)
+  if (web) drawQr(page, web.url, { x: px(1083), y: py(380), size: px(141) })
+
+  /* Nadpis: velikost podle druhého řádku návrhu; delší překlad se zmenší,
+     ať nevjede pod QR kód. */
+  const title1 = t.title1.toUpperCase()
+  const title2 = t.title2.toUpperCase()
+  const designSize = sizeForWidth(fonts.display, "NA NÁKUP KERAMIKY", 801) * HEAD_GROW
+  /* Šířka se počítá po zúžení — proto se dostupná šířka dělí jeho podílem. */
+  const headRoom = px(990) / (HEAD_SQUEEZE / 100)
+  const titleSize = Math.min(
+    fitTo(title1, fonts.display, designSize, headRoom),
+    fitTo(title2, fonts.display, designSize, headRoom)
+  )
+  const head = {
+    size: titleSize,
+    font: fonts.display,
+    color: RUST,
+    outline: px(3),
+    squeeze: HEAD_SQUEEZE,
+  }
+  drawOutlinedText(page, title1, { ...head, x: px(67), y: py(213) })
+  drawOutlinedText(page, title2, { ...head, x: px(67), y: py(318) })
+
+  /* V HODNOTĚ + bílé pole. */
+  const worth = t.worth.toUpperCase()
+  const worthSize = sizeForWidth(fonts.regular, "V HODNOTĚ", 202)
+  page.drawText(worth, {
+    x: px(68),
+    y: py(402),
+    size: fitTo(worth, fonts.regular, worthSize, px(230)),
+    font: fonts.regular,
+    color: RUST,
+  })
+  const valueBox = { x: px(310), y: py(419), w: px(466), h: 67 * KY }
+  page.drawRectangle({ x: valueBox.x, y: valueBox.y, width: valueBox.w, height: valueBox.h, color: FIELD })
+  if (input.value) {
+    const size = fitTo(input.value, fonts.display, valueBox.h * 0.62, valueBox.w - px(40))
+    page.drawText(input.value, {
+      x: valueBox.x + (valueBox.w - fonts.display.widthOfTextAtSize(input.value, size)) / 2,
+      y: valueBox.y + (valueBox.h - size * 0.7) / 2,
+      size,
+      font: fonts.display,
+      color: RUST,
+    })
   }
 
-  /* Kód a platnost — to, co vytištěná kartička nemá a elektronická mít musí. */
-  page.drawText(input.code, { x: textX, y: box.y + 24, size: 15, font: fonts.bold, color: TEXT })
-  page.drawText(t.validUntilShort(input.validUntil), {
-    x: textX + fonts.bold.widthOfTextAtSize(input.code, 15) + 14,
-    y: box.y + 26,
-    size: 9,
+  /* Věta o uplatnění a kontakt — velikosti z návrhu, delší text se zmenší. */
+  const lineW = px(1157)
+  const redeemSize = sizeForWidth(
+    fonts.regular,
+    "Poukaz můžete uplatnit na e-shopu i přímo v dílně. Poukaz se vztahuje i na zakázkovou výrobu.",
+    1157
+  )
+  page.drawText(t.redeemLine, {
+    x: px(68),
+    y: py(462),
+    size: fitTo(t.redeemLine, fonts.regular, redeemSize, lineW),
     font: fonts.regular,
-    color: MUTED,
+    color: RUST,
   })
+  const contact = [
+    input.sellerName,
+    input.sellerAddress,
+    input.sellerPhone ? `${t.tel} ${input.sellerPhone}` : "",
+    web?.label ?? "",
+  ]
+    .filter(Boolean)
+    .join(", ")
+  const contactSize = sizeForWidth(
+    fonts.regular,
+    "Lucie Polanská, Putim 229, 39701 Písek, tel. 775 211578, www.KeramickaZahrada.cz",
+    1157
+  )
+  page.drawText(contact, {
+    x: px(68),
+    y: py(513),
+    size: fitTo(contact, fonts.regular, contactSize, lineW),
+    font: fonts.regular,
+    color: TEXT,
+  })
+
+  /* Dole vpravo „kód poukazu“ a bílé pole, vlevo platnost (jen elektronicky). */
+  const smallSize = sizeForWidth(fonts.regular, "kód poukazu", 154)
+  page.drawText(t.codeLabel, {
+    x: px(998) - fonts.regular.widthOfTextAtSize(t.codeLabel, smallSize),
+    y: py(565),
+    size: smallSize,
+    font: fonts.regular,
+    color: RUST,
+  })
+  const codeBox = { x: px(1008), y: py(573), w: px(217), h: 31 * KY }
+  page.drawRectangle({ x: codeBox.x, y: codeBox.y, width: codeBox.w, height: codeBox.h, color: FIELD })
+  if (input.code) {
+    const size = fitTo(input.code, fonts.bold, codeBox.h * 0.66, codeBox.w - px(16))
+    page.drawText(input.code, {
+      x: codeBox.x + (codeBox.w - fonts.bold.widthOfTextAtSize(input.code, size)) / 2,
+      y: codeBox.y + (codeBox.h - size * 0.7) / 2,
+      size,
+      font: fonts.bold,
+      color: TEXT,
+    })
+  }
+  if (input.validUntil) {
+    page.drawText(t.validUntilShort(input.validUntil), {
+      x: px(68),
+      y: py(565),
+      size: smallSize,
+      font: fonts.regular,
+      color: RUST,
+    })
+  }
+
+  page.pushOperators(popGraphicsState())
 }
 
 /**
@@ -520,7 +587,7 @@ const drawVoucherBack = (
     y: box.y,
     width: box.w,
     height: box.h,
-    color: CARD,
+    color: BEIGE,
     borderColor: HAIR,
     borderWidth: 0.6,
   })
@@ -558,7 +625,7 @@ const drawVoucherBack = (
   const bottomH = bottom.reduce((sum, row) => sum + row.size * LEAD, 0) + 13
   /* Spodek karty: kontakt, nad ním návod — a teprve nad tím smí být věnování. */
   const bottomTop = box.y + 30 + bottomH
-  const floor = bottomTop + 8
+  const floor = bottomTop + 20
   let y = box.y + box.h - 34
 
   const line = (value: string, size: number, font: PDFFont, color: RGB, lead = LEAD) => {
@@ -598,8 +665,8 @@ const drawVoucherBack = (
 
   if (input.recipientName || input.buyerName || input.dedication) {
     page.drawLine({
-      start: { x: innerX, y: bottomTop + 2 },
-      end: { x: innerX + innerW, y: bottomTop + 2 },
+      start: { x: innerX, y: bottomTop + 12 },
+      end: { x: innerX + innerW, y: bottomTop + 12 },
       thickness: 0.6,
       color: HAIR,
     })
@@ -665,10 +732,18 @@ const drawCropMarks = (
   }
 }
 
-const embedFonts = async (doc: PDFDocument): Promise<Fonts> => ({
-  regular: await doc.embedFont(Buffer.from(SANSATION_REGULAR_BASE64, "base64"), { subset: true }),
-  bold: await doc.embedFont(Buffer.from(SANSATION_BOLD_BASE64, "base64"), { subset: true }),
-})
+const embedArt = async (doc: PDFDocument): Promise<Art> => {
+  const font = (base64: string) => doc.embedFont(Buffer.from(base64, "base64"), { subset: true })
+  return {
+    fonts: {
+      regular: await font(REDHAT_REGULAR_BASE64),
+      bold: await font(REDHAT_SEMIBOLD_BASE64),
+      display: await font(JOST_BOLD_BASE64),
+    },
+    logo: await doc.embedPng(Buffer.from(LOGO_PNG_BASE64, "base64")),
+    face: await doc.embedJpg(Buffer.from(FACE_JPG_BASE64, "base64")),
+  }
+}
 
 /** Když poukaz datum vzniku nenese, ať je aspoň stálé (viz `issuedAt`). */
 const FALLBACK_STAMP = new Date("2026-10-30T00:00:00.000Z")
@@ -703,7 +778,7 @@ export const generateGiftVoucherPrintPdf = async (
 ): Promise<Uint8Array> => {
   const doc = await PDFDocument.create({ updateMetadata: false })
   doc.registerFontkit(fontkit)
-  const fonts = await embedFonts(doc)
+  const art = await embedArt(doc)
   setMeta(doc, input, copyOf(input).docTitlePrint(input.code))
 
   const box = {
@@ -715,12 +790,28 @@ export const generateGiftVoucherPrintPdf = async (
 
   const front = doc.addPage([PAGE_W, PAGE_H])
   drawCropMarks(front, box)
-  drawVoucherFront(front, fonts, input, box)
+  drawVoucherFront(front, art, input, box)
 
   const back = doc.addPage([PAGE_W, PAGE_H])
   drawCropMarks(back, box)
-  drawVoucherBack(back, fonts, input, box)
+  drawVoucherBack(back, art.fonts, input, box)
 
+  return doc.save({ useObjectStreams: false })
+}
+
+/**
+ * Jen karta ve skutečné velikosti DL (210 × 99 mm), bez A4 kolem. Bez
+ * hodnoty a kódu zůstanou pole prázdná — podoba vytištěné kartičky.
+ */
+export const generateGiftVoucherCardPdf = async (
+  input: GiftVoucherPdfInput
+): Promise<Uint8Array> => {
+  const doc = await PDFDocument.create({ updateMetadata: false })
+  doc.registerFontkit(fontkit)
+  const art = await embedArt(doc)
+  setMeta(doc, input, copyOf(input).docTitle(input.code).trim())
+  const page = doc.addPage([DL_W, DL_H])
+  drawVoucherFront(page, art, input, { x: 0, y: 0, w: DL_W, h: DL_H })
   return doc.save({ useObjectStreams: false })
 }
 
@@ -729,7 +820,8 @@ export const generateGiftVoucherPdf = async (
 ): Promise<Uint8Array> => {
   const doc = await PDFDocument.create({ updateMetadata: false })
   doc.registerFontkit(fontkit)
-  const fonts = await embedFonts(doc)
+  const art = await embedArt(doc)
+  const { fonts } = art
   const t = copyOf(input)
   setMeta(doc, input, t.docTitle(input.code))
 
@@ -739,7 +831,7 @@ export const generateGiftVoucherPdf = async (
   /* ---- Karta (poměr vytištěné kartičky 210 × 99 mm) ---- */
   const cardX = MARGIN
   const cardY = PAGE_H - MARGIN - CARD_H
-  drawVoucherFront(page, fonts, input, {
+  drawVoucherFront(page, art, input, {
     x: cardX,
     y: cardY,
     w: CARD_W,

@@ -2,7 +2,7 @@ import fs from "fs"
 import path from "path"
 import { PDFDocument } from "pdf-lib"
 import {
-  dilnaGenitive,
+  generateGiftVoucherCardPdf,
   generateGiftVoucherPdf,
   generateGiftVoucherPrintPdf,
   giftVoucherPdfFilename,
@@ -94,12 +94,43 @@ describe("PDF dárkového poukazu", () => {
   it("název souboru nese kód a nemá diakritiku ani mezery", () => {
     expect(giftVoucherPdfFilename("KZ-7HQ4 M2XP")).toBe("darkovy-poukaz-KZ-7HQ4M2XP.pdf")
   })
+})
 
-  /* „v keramické dílně Lucie Polanské“ — jako na vytištěné kartičce. */
-  it("skloňuje jméno majitelky do věty o dílně", () => {
-    expect(dilnaGenitive("Lucie Polanská")).toBe("Lucie Polanské")
-    expect(dilnaGenitive("Jana Nováková")).toBe("Jany Novákové")
-    expect(dilnaGenitive("Keramická zahrada s.r.o.")).toBe("Keramické zahrady s.r.o.")
+/**
+ * Samotná karta podle návrhu NIKOL-design ve velikosti DL (210 × 99 mm).
+ * `POUKAZ_KARTA_OUT=složka` uloží vyplněnou i prázdnou kartu k prohlédnutí.
+ */
+describe("Karta poukazu ve velikosti DL", () => {
+  it("má rozměr 210 × 99 mm", async () => {
+    const doc = await PDFDocument.load(await generateGiftVoucherCardPdf(vzor))
+    const [page] = doc.getPages()
+    expect(doc.getPageCount()).toBe(1)
+    expect(Math.round((page.getWidth() / 72) * 25.4)).toBe(210)
+    expect(Math.round((page.getHeight() / 72) * 25.4)).toBe(99)
+  })
+
+  /* Prázdná pole = vytištěná kartička k dopsání rukou. */
+  it("projde s prázdnou hodnotou, kódem i platností", async () => {
+    const prazdna = { ...vzor, code: "", value: "", validUntil: "" }
+    const filled = await generateGiftVoucherCardPdf(vzor)
+    const blank = await generateGiftVoucherCardPdf(prazdna)
+    expect(Buffer.from(blank.slice(0, 5)).toString()).toBe("%PDF-")
+    expect(Buffer.from(blank).equals(Buffer.from(filled))).toBe(false)
+
+    const out = process.env.POUKAZ_KARTA_OUT
+    if (out) {
+      fs.mkdirSync(out, { recursive: true })
+      fs.writeFileSync(path.join(out, "karta-prazdna.pdf"), Buffer.from(blank))
+      fs.writeFileSync(path.join(out, "karta-vyplnena.pdf"), Buffer.from(filled))
+    }
+  })
+
+  /* Delší překlad nadpisu a věty se musí vejít (zmenší se), ne spadnout. */
+  it("projde ve všech jazycích", async () => {
+    for (const locale of ["cs", "sk", "pl", "de", "en"] as const) {
+      const bytes = await generateGiftVoucherCardPdf({ ...vzor, locale })
+      expect(bytes.length).toBeGreaterThan(2000)
+    }
   })
 })
 
