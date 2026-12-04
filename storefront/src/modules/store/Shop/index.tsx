@@ -843,6 +843,7 @@ export default function ECom({
               total={resultCount}
               loadedCount={products.length}
               onLoadMore={loadMore}
+              batchSize={PRODUCT_LIMIT}
               onRetry={() => setRequestVersion((current) => current + 1)}
               onReset={resetFilters}
               productHref={pick?.productHref}

@@ -147,45 +147,55 @@
 // Svisle na vh: 65px/30px natvrdo dělalo na 720px okně 95px mrtvé plochy pod
 // poslední řadou, a to ještě před 128px spodního paddingu z `.catalogue`.
 // živé: horní 492–1108px výšky · dolní 587–1173px výšky.
-.loadMore { display: flex; flex-direction: column; align-items: center; padding: clamp(2rem, 6.5vh, 4.5rem) 0 clamp(1.1rem, 3vh, 2.2rem); }
-.progress { width: min(18rem, 70%); height: 1px; overflow: hidden; background: rgb(var(--black-03-rgb) / .2); }
-.progress i { display: block; height: 100%; background: var(--black-03); transition: width .5s ease; }
-.loadMore p { margin: clamp(.5rem, 1.3vh, .75rem) 0 clamp(.95rem, 2.6vh, 1.45rem); color: var(--grey-02); font-size: var(--grid-text); }
+// 4. 12. 2026: horní mezera menší (dřív až 4.5rem), aby tlačítko patřilo k mřížce, ne k patičce.
+.loadMore { display: flex; flex-direction: column; align-items: center; padding: clamp(1.5rem, 4vh, 3rem) 0 clamp(1.1rem, 3vh, 2.2rem); }
+.progress { width: min(18rem, 70%); height: 2px; margin-top: clamp(1rem, 2.6vh, 1.5rem); overflow: hidden; background: rgb(var(--black-03-rgb) / .14); }
+.progress i { display: block; height: 100%; background: var(--ink-05); transition: width .5s ease; }
+.loadMore p { margin: clamp(.5rem, 1.3vh, .75rem) 0 0; color: var(--grey-02); font-size: var(--grid-text); }
 
+/*
+ * 4. 12. 2026: plné tmavé tlačítko, ne obrys. Obrysová pilulka v barvě textu
+ * pod poslední řadou karet splývala s patičkou a lidé ji přehlíželi (Lucie).
+ * Barva = hlavní akce obchodu (`--ink-05`, jako „K pokladně"), šířka zhruba
+ * jednoho sloupce karet, na telefonu celý sloupec. Bez animace (PlainShop).
+ */
 .loadMore button {
   display: flex;
+  width: min(100%, 24rem);
   align-items: center;
-  gap: clamp(1rem, 1.5vw, 1.375rem);            // 16–22px, živé 1067–1467
-  // Podlaha zůstává na 2.75rem = 44px: je to dotykový cíl, pod něj se nesmí.
-  // 44–56px, živé 733–933px výšky.
-  min-height: clamp(2.75rem, 6vh, 3.5rem);
-  padding: clamp(.4rem, .95vh, .5rem) clamp(.5rem, .65vw, .625rem) clamp(.4rem, .95vh, .5rem) clamp(1.1rem, 1.45vw, 1.4rem);
-  border: 1px solid var(--black-03);
+  justify-content: center;
+  gap: clamp(.75rem, 1.2vw, 1rem);
+  // Dotykový cíl: podlaha 3.5rem = 56px (dřív 44px), strop 4rem.
+  min-height: clamp(3.5rem, 7.5vh, 4rem);
+  padding: .5rem 1.5rem;
+  border: 0;
   border-radius: 999px;
-  background: transparent;
-  color: var(--black-03);
-  font-size: clamp(.9375rem, calc(1.15vw * var(--ui-scale)), 1.1rem);   // 15–17.6px, živé 1304–1530
+  background: var(--ink-05);
+  color: var(--cream-07);
+  font-size: clamp(1rem, calc(1.25vw * var(--ui-scale)), 1.2rem);   // 16–19.2px
+  font-weight: 500;
+  letter-spacing: .01em;
   cursor: pointer;
-  transition: background-color .25s ease, color .25s ease;
+  box-shadow: 0 .9rem 2rem -1.2rem rgb(var(--black-03-rgb) / .55);
+  transition: background-color .2s ease;
 }
 
 .loadMore button span {
-  // Jeden rozměr, ne dva stejná čísla vedle sebe. 29–35.2px, živé 1261–1530.
-  --dot: clamp(1.8125rem, 2.3vw, 2.2rem);
+  --dot: clamp(1.75rem, 2.2vw, 2.1rem);
 
   display: grid;
   place-items: center;
+  flex: 0 0 auto;
   width: var(--dot);
   height: var(--dot);
   border-radius: 50%;
-  background: var(--black-03);
-  color: var(--white);
-  transition: transform .3s ease, background-color .25s ease;
+  background: var(--cream-07);
+  color: var(--ink-05);
+  font-weight: 400;
 }
 
-.loadMore button:hover { background: var(--black-03); color: var(--white); }
-.loadMore button:hover span { transform: translateY(.125rem); background: var(--cream-06); color: var(--black-03); }
-.loadMore button:disabled { opacity: .55; cursor: wait; }
+.loadMore button:hover { background: rgb(var(--ink-05-rgb) / .84); }
+.loadMore button:disabled { opacity: .6; cursor: wait; }
 .loadMore button:focus-visible,
 .empty button:focus-visible,
 .inlineError button:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 4px; }

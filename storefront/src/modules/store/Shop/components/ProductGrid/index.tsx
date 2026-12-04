@@ -52,9 +52,11 @@ type ProductGridProps = {
   hideCardActions?: boolean
   /** Blok `obchod.katalog` (viz GRID_DEFAULTS). Režim výběru ho nepředává. */
   copy?: CopyBlock
+  /** Kolik výrobků přinese jedno „Zobrazit další" (PRODUCT_LIMIT v Shopu). */
+  batchSize?: number
 }
 
-export default function ProductGrid({ products, loading, refreshing, loadError, canLoadMore, total, loadedCount, onLoadMore, onRetry, onReset, productHref, hideCardActions = false, copy }: ProductGridProps) {
+export default function ProductGrid({ products, loading, refreshing, loadError, canLoadMore, total, loadedCount, onLoadMore, onRetry, onReset, productHref, hideCardActions = false, copy, batchSize = 15 }: ProductGridProps) {
   const text = (label: keyof typeof GRID_DEFAULTS) => itemText(copy, label, GRID_DEFAULTS[label])
   const edit = (label: keyof typeof GRID_DEFAULTS) => editableItem(copy, label)
 
@@ -127,17 +129,29 @@ export default function ProductGrid({ products, loading, refreshing, loadError, 
         </div>
       )}
 
+      {/* Plné tmavé tlačítko na šířku sloupce karet (4. 12. 2026): obrysové
+          „Zobrazit další" lidé pod mřížkou přehlíželi (Lucie). Popisek říká,
+          kolik výrobků přibude, počítadlo je až pod ním. */}
       {(canLoadMore || loading) && (
         <div className={styles.loadMore}>
+          <button type="button" onClick={onLoadMore} disabled={loading}>
+            {loading ? "Načítám…" : loadMoreLabel(Math.min(batchSize, total - loadedCount))}
+            <span aria-hidden>↓</span>
+          </button>
           <div className={styles.progress}><i style={{ width: `${Math.min(100, total ? loadedCount / total * 100 : 100)}%` }} /></div>
           <p aria-live="polite">{`Načteno ${Math.min(loadedCount, total)} z ${Math.max(total, loadedCount)} výrobků`}</p>
-          <button type="button" onClick={onLoadMore} disabled={loading}>
-            {loading ? "Načítám…" : "Zobrazit další"}<span>↓</span>
-          </button>
         </div>
       )}
     </div>
   )
+}
+
+/** „Zobrazit další výrobek / další 3 výrobky / dalších 15 výrobků". */
+function loadMoreLabel(count: number) {
+  if (!Number.isFinite(count) || count < 1) return "Zobrazit další výrobky"
+  if (count === 1) return "Zobrazit další výrobek"
+  if (count <= 4) return `Zobrazit další ${count} výrobky`
+  return `Zobrazit dalších ${count} výrobků`
 }
 
 function ProductSkeleton() {
