@@ -5,6 +5,7 @@ import {
   clip,
   concatTransformationMatrix,
   endPath,
+  LineCapStyle,
   LineJoinStyle,
   PDFDocument,
   popGraphicsState,
@@ -25,10 +26,12 @@ import {
 import QRCode from "qrcode"
 import {
   FACE_JPG_BASE64,
+  HEADLINE_CS,
   JOST_BOLD_BASE64,
-  LOGO_PNG_BASE64,
+  LOGO_DESIGN,
   REDHAT_REGULAR_BASE64,
   REDHAT_SEMIBOLD_BASE64,
+  type TracedShape,
 } from "./assets/poukaz-assets"
 import { PRIVATE_DOC, resolveFixedKeyProvider, sha256Hex } from "./potvrzeni-zakazky/store"
 import type { EmailAttachmentRef } from "./legal/order-legal"
@@ -295,7 +298,7 @@ const HAIR = hex("#cfc4b6")
 
 type Fonts = { regular: PDFFont; bold: PDFFont; display: PDFFont }
 /** Písma a obrázky karty — vkládají se do dokumentu jednou, kreslí se klidně dvakrát. */
-type Art = { fonts: Fonts; logo: PDFImage; face: PDFImage }
+type Art = { fonts: Fonts; face: PDFImage }
 
 /** Zalomení textu do šířky (po slovech). */
 const wrap = (text: string, font: PDFFont, size: number, width: number): string[] => {
@@ -372,7 +375,7 @@ const drawOutlinedText = (
     setTextRenderingMode(TextRenderingMode.Outline),
     setLineWidth(outline * 2),
     setLineJoin(LineJoinStyle.Round),
-    setStrokingRgbColor(1, 1, 1)
+    setStrokingRgbColor(OUTLINE.red, OUTLINE.green, OUTLINE.blue)
   )
   page.drawText(text, draw)
   page.pushOperators(popGraphicsState(), pushGraphicsState(), setCharacterSqueeze(squeeze))
@@ -380,9 +383,24 @@ const drawOutlinedText = (
   page.pushOperators(popGraphicsState())
 }
 
+/**
+ * QR kód vede rovnou do obchodu (přání Matěje 4. 12. 2026). Návrh NIKOL-design
+ * měl zkrácený odkaz bit.ly přes starou adresu WordPressu; tenhle jde přímo
+ * na stránku obchodu (ověřeno: 200 bez přesměrování). Verze 3 = 29 × 29
+ * modulů jako v návrhu, takže je kód stejně velký a stejně hustý.
+ */
+const SHOP_QR = {
+  text: "https://keramickazahrada.cz/cz/store",
+  version: 3,
+  errorCorrectionLevel: "M",
+} as const
+
 /** QR kód jako vektor (čtverečky po řádcích), ať je ostrý v každé velikosti. */
-const drawQr = (page: PDFPage, text: string, box: { x: number; y: number; size: number }) => {
-  const qr = QRCode.create(text, { errorCorrectionLevel: "M" })
+const drawQr = (page: PDFPage, box: { x: number; y: number; size: number }) => {
+  const qr = QRCode.create(SHOP_QR.text, {
+    version: SHOP_QR.version,
+    errorCorrectionLevel: SHOP_QR.errorCorrectionLevel,
+  })
   const n = qr.modules.size
   const cell = box.size / n
   for (let row = 0; row < n; row++) {
@@ -406,20 +424,52 @@ const drawQr = (page: PDFPage, text: string, box: { x: number; y: number; size: 
   }
 }
 
+/** Smetanově bílý obrys nadpisu (polovina tloušťky tahu) — v návrhu 2,2 px (změřeno na hraně písmen), barva taky z náhledu. */
+const HEAD_OUTLINE = px(2.2)
+const OUTLINE = hex("#fffee6")
+
+/** Barva loga v návrhu (změřená v náhledu). */
+const LOGO_INK = hex("#2e2924")
+
 /**
- * Adresa webu pro QR kód a pro kontakt na kartě. Z Právních údajů přijde
+ * Obkreslená kresba z návrhu (nadpis, logo) na svém místě karty; s `outline`
+ * nejdřív obrys, přes něj výplň — jako bílý lem nadpisu v návrhu.
+ */
+const drawTraced = (
+  page: PDFPage,
+  shape: TracedShape,
+  color: RGB,
+  outline?: { color: RGB; width: number }
+) => {
+  const scale = KX / shape.up
+  const at = { x: px(shape.x0), y: py(shape.y0), scale }
+  if (outline) {
+    page.drawSvgPath(shape.d, {
+      ...at,
+      color: outline.color,
+      borderColor: outline.color,
+      /* Tloušťka tahu se zadává v souřadnicích dráhy, ne v bodech. */
+      borderWidth: (outline.width * 2) / scale,
+      borderLineCap: LineCapStyle.Round,
+    })
+  }
+  page.drawSvgPath(shape.d, { ...at, color })
+}
+
+/**
+ * Adresa webu pro kontakt na kartě. Z Právních údajů přijde
  * „keramickazahrada.cz“ i s protokolem nebo lomítkem; na kartě je
  * „www.KeramickaZahrada.cz“ jako v návrhu.
  */
-const webOf = (raw: string) => {
+const webLabel = (raw: string) => {
   const host = String(raw || "")
     .trim()
     .replace(/^https?:\/\//i, "")
     .replace(/\/+$/, "")
-  if (!host) return null
+  if (!host) return ""
   const bare = host.replace(/^www\./i, "")
   const shown = bare.toLowerCase() === "keramickazahrada.cz" ? "KeramickaZahrada.cz" : bare
-  return { url: `https://${bare.toLowerCase()}`, label: `www.${shown}` }
+  return `www.${shown}`
 }
 
 /**
@@ -450,41 +500,46 @@ const drawVoucherFront = (
 
   page.drawRectangle({ x: 0, y: 0, width: DL_W, height: DL_H, color: BEIGE })
   /* Tvář vpravo nahoře; okraje výřezu jsou vyblednuté do béžové. */
-  page.drawImage(art.face, { x: px(420), y: py(242), width: px(873), height: 242 * KY })
-  page.drawImage(art.logo, { x: px(1078), y: py(164), width: px(142), height: 83 * KX })
+  page.drawImage(art.face, { x: px(420), y: py(300), width: px(873), height: 300 * KY })
+  drawTraced(page, LOGO_DESIGN, LOGO_INK)
 
-  const web = webOf(input.sellerWeb)
-  if (web) drawQr(page, web.url, { x: px(1083), y: py(380), size: px(141) })
+  /* QR kód drží v návrhu horní hranu (y 239) a je čtvercový. */
+  const qrSize = px(141.5)
+  drawQr(page, { x: px(1083), y: py(239) - qrSize, size: qrSize })
 
-  /* Nadpis: velikost podle druhého řádku návrhu; delší překlad se zmenší,
-     ať nevjede pod QR kód. */
-  const title1 = t.title1.toUpperCase()
-  const title2 = t.title2.toUpperCase()
-  const designSize = sizeForWidth(fonts.display, "NA NÁKUP KERAMIKY", 801) * HEAD_GROW
-  /* Šířka se počítá po zúžení — proto se dostupná šířka dělí jeho podílem. */
-  const headRoom = px(990) / (HEAD_SQUEEZE / 100)
-  const titleSize = Math.min(
-    fitTo(title1, fonts.display, designSize, headRoom),
-    fitTo(title2, fonts.display, designSize, headRoom)
-  )
-  const head = {
-    size: titleSize,
-    font: fonts.display,
-    color: RUST,
-    outline: px(3),
-    squeeze: HEAD_SQUEEZE,
+  if (t.title1 === PDF_COPY.cs.title1 && t.title2 === PDF_COPY.cs.title2) {
+    drawTraced(page, HEADLINE_CS, RUST, { color: OUTLINE, width: HEAD_OUTLINE })
+  } else {
+    /* Překlad nadpisu: Jost zvětšený a zúžený na výšku verzálek návrhu;
+       delší řádek se zmenší, ať nevjede pod QR kód. */
+    const title1 = t.title1.toUpperCase()
+    const title2 = t.title2.toUpperCase()
+    const designSize = sizeForWidth(fonts.display, "NA NÁKUP KERAMIKY", 801) * HEAD_GROW
+    /* Šířka se počítá po zúžení — proto se dostupná šířka dělí jeho podílem. */
+    const headRoom = px(990) / (HEAD_SQUEEZE / 100)
+    const titleSize = Math.min(
+      fitTo(title1, fonts.display, designSize, headRoom),
+      fitTo(title2, fonts.display, designSize, headRoom)
+    )
+    const head = {
+      size: titleSize,
+      font: fonts.display,
+      color: RUST,
+      outline: HEAD_OUTLINE,
+      squeeze: HEAD_SQUEEZE,
+    }
+    drawOutlinedText(page, title1, { ...head, x: px(67), y: py(213) })
+    drawOutlinedText(page, title2, { ...head, x: px(67), y: py(318) })
   }
-  drawOutlinedText(page, title1, { ...head, x: px(67), y: py(213) })
-  drawOutlinedText(page, title2, { ...head, x: px(67), y: py(318) })
 
   /* V HODNOTĚ + bílé pole. */
   const worth = t.worth.toUpperCase()
-  const worthSize = sizeForWidth(fonts.regular, "V HODNOTĚ", 202)
+  const worthSize = sizeForWidth(fonts.bold, "V HODNOTĚ", 202)
   page.drawText(worth, {
     x: px(68),
     y: py(402),
-    size: fitTo(worth, fonts.regular, worthSize, px(230)),
-    font: fonts.regular,
+    size: fitTo(worth, fonts.bold, worthSize, px(230)),
+    font: fonts.bold,
     color: RUST,
   })
   const valueBox = { x: px(310), y: py(419), w: px(466), h: 67 * KY }
@@ -503,45 +558,45 @@ const drawVoucherFront = (
   /* Věta o uplatnění a kontakt — velikosti z návrhu, delší text se zmenší. */
   const lineW = px(1157)
   const redeemSize = sizeForWidth(
-    fonts.regular,
+    fonts.bold,
     "Poukaz můžete uplatnit na e-shopu i přímo v dílně. Poukaz se vztahuje i na zakázkovou výrobu.",
     1157
   )
   page.drawText(t.redeemLine, {
     x: px(68),
     y: py(462),
-    size: fitTo(t.redeemLine, fonts.regular, redeemSize, lineW),
-    font: fonts.regular,
+    size: fitTo(t.redeemLine, fonts.bold, redeemSize, lineW),
+    font: fonts.bold,
     color: RUST,
   })
   const contact = [
     input.sellerName,
     input.sellerAddress,
     input.sellerPhone ? `${t.tel} ${input.sellerPhone}` : "",
-    web?.label ?? "",
+    webLabel(input.sellerWeb),
   ]
     .filter(Boolean)
     .join(", ")
   const contactSize = sizeForWidth(
-    fonts.regular,
+    fonts.bold,
     "Lucie Polanská, Putim 229, 39701 Písek, tel. 775 211578, www.KeramickaZahrada.cz",
     1157
   )
   page.drawText(contact, {
     x: px(68),
     y: py(513),
-    size: fitTo(contact, fonts.regular, contactSize, lineW),
-    font: fonts.regular,
+    size: fitTo(contact, fonts.bold, contactSize, lineW),
+    font: fonts.bold,
     color: TEXT,
   })
 
   /* Dole vpravo „kód poukazu“ a bílé pole, vlevo platnost (jen elektronicky). */
-  const smallSize = sizeForWidth(fonts.regular, "kód poukazu", 154)
+  const smallSize = sizeForWidth(fonts.bold, "kód poukazu", 154)
   page.drawText(t.codeLabel, {
-    x: px(998) - fonts.regular.widthOfTextAtSize(t.codeLabel, smallSize),
+    x: px(998) - fonts.bold.widthOfTextAtSize(t.codeLabel, smallSize),
     y: py(565),
     size: smallSize,
-    font: fonts.regular,
+    font: fonts.bold,
     color: RUST,
   })
   const codeBox = { x: px(1008), y: py(573), w: px(217), h: 31 * KY }
@@ -561,7 +616,7 @@ const drawVoucherFront = (
       x: px(68),
       y: py(565),
       size: smallSize,
-      font: fonts.regular,
+      font: fonts.bold,
       color: RUST,
     })
   }
@@ -740,7 +795,6 @@ const embedArt = async (doc: PDFDocument): Promise<Art> => {
       bold: await font(REDHAT_SEMIBOLD_BASE64),
       display: await font(JOST_BOLD_BASE64),
     },
-    logo: await doc.embedPng(Buffer.from(LOGO_PNG_BASE64, "base64")),
     face: await doc.embedJpg(Buffer.from(FACE_JPG_BASE64, "base64")),
   }
 }
