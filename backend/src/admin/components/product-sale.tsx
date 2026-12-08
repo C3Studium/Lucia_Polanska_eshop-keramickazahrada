@@ -6,6 +6,7 @@ import { formatDate } from "../lib/format";
 import { sdk } from "../lib/sdk";
 import { formatCzk } from "../lib/workbench";
 import { InspectorRow } from "./product-inspector";
+import { ShopPriceNote } from "./shop-price-note";
 
 /**
  * Sleva u výrobku — řádek „Sleva" v Ceně a skladu a okno s procenty
@@ -248,7 +249,7 @@ export const ProductSaleDialog = ({
           </Text>
 
           {price !== null && percentOk && (
-            <div className="bg-ui-bg-subtle flex items-baseline gap-2 rounded-lg px-3 py-2.5">
+            <div className="bg-ui-bg-subtle flex flex-wrap items-baseline gap-2 rounded-lg px-3 py-2.5">
               <Text size="small" className="text-ui-fg-muted line-through">
                 {formatCzk(price)}
               </Text>
@@ -258,6 +259,7 @@ export const ProductSaleDialog = ({
               <Text size="small" className="text-ui-fg-subtle">
                 − {value} %
               </Text>
+              <ShopPriceNote productId={productId} price={price} sale={salePrice(price, value)} />
             </div>
           )}
         </div>
@@ -399,6 +401,9 @@ export const ProductSaleRow = ({
               </span>
             )}
             <span>{salePeriod(sale)}</span>
+            {sale.state === "running" && (
+              <ShopPriceNote productId={productId} price={price} sale={price === null ? null : salePrice(price, sale.percent)} />
+            )}
           </span>
         }
         control={

@@ -368,3 +368,15 @@ describe("planDailyUpsert", () => {
     expect(plan.create).toEqual([{ ...obs("base", 510), recorded_on: TODAY }])
   })
 })
+
+describe("zvýšení ceny v den začátku slevy (zvonek Retro Smetana, 8. 12. 2026)", () => {
+  it("850 do 19. 11., týž den 1000 a výprodej −20 % → přeškrtnutá 850, ne 1000", () => {
+    const entries: PriceHistoryPoint[] = []
+    for (let day = "2026-10-15"; day <= "2026-12-08"; day = addDays(day, 1)) {
+      entries.push({ recorded_on: day, kind: "base", amount: day <= "2026-11-19" ? 850 : 1000 })
+      if (day >= "2026-11-19") entries.push({ recorded_on: day, kind: "sale", amount: 800 })
+    }
+    const ref = computePriceReference({ entries, today: "2026-12-08", onSaleNow: true, currentBase: 1000 })
+    expect(ref).toEqual({ lowest_30d: 850, sale_started_on: "2026-11-19", complete: true })
+  })
+})

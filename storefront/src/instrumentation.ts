@@ -49,6 +49,13 @@ export async function onRequestError(
   /* Bez adresy nebo tajemství se nehlásí — doplněk provozu, ne podmínka. */
   if (!zaklad || !tajemstvi) return
 
+  /* 9. 12. 2026: „controller[kState].transformAlgorithm is not a function"
+     hází Node (webstreams), když prohlížeč odejde uprostřed streamované
+     stránky — zrušené přednačtení odkazu, rychlé proklikávání, robot. Stránka
+     už nemá komu odpovídat, zákazník nic nevidí. 8. 12. ve 14:55 tak přišlo
+     8 „chyb" na zvonková tlačítka za jedinou minutu. Do deníku nepatří. */
+  if (/transformAlgorithm is not a function/.test(String((error as Error)?.message ?? ""))) return
+
   try {
     const zprava = String((error as Error)?.message ?? error).slice(0, 2000)
     const stopa = String((error as Error)?.stack ?? "")

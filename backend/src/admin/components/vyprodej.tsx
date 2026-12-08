@@ -17,6 +17,7 @@ import { formatCzk } from "../lib/workbench";
 import { ConfirmDialog } from "./confirm-dialog";
 import { InspectorRow } from "./product-inspector";
 import { NavodTip } from "./navod-tip";
+import { ShopPriceNote } from "./shop-price-note";
 import {
   endOfDay,
   QUICK,
@@ -999,6 +1000,7 @@ const OwnVyprodejDialog = ({
               <Text size="small" className="text-ui-fg-subtle">
                 − {value} % · ruší vlastní slevu, slevové kódy na něj neplatí
               </Text>
+              <ShopPriceNote productId={productId} price={price} sale={salePrice(price, value)} />
             </div>
           )}
         </div>
@@ -1099,6 +1101,9 @@ export const ProductOwnVyprodejRow = ({
             <span>
               {own.type === "stock" ? "do vyprodání zásob" : salePeriod(own)}
             </span>
+            {(own.state === "running" || own.state === "scheduled") && (
+              <ShopPriceNote productId={productId} price={price} sale={price === null ? null : salePrice(price, own.percent)} />
+            )}
           </span>
         }
         control={
@@ -1212,6 +1217,9 @@ export const ProductVyprodejRow = ({
               {current.type === "time" ? `, ${salePeriod(current)}` : ""}
               {current.via ? ` · ${VIA[current.via]}` : ""}
             </span>
+            {(current.state === "running" || current.state === "scheduled") && (
+              <ShopPriceNote productId={productId} price={price} sale={price === null ? null : salePrice(price, current.percent)} />
+            )}
           </span>
         }
         control={
