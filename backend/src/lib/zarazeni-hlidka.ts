@@ -17,9 +17,10 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
  * - `najdiChybyZarazeni` (kontrola provozní hlídky „Zařazení výrobků")
  *   hlásí, co musí rozhodnout člověk: publikovaný výrobek, který není
  *   v žádné kolekci ani kategorii, je v kategorii bez kolekce (v menu ho
- *   nikdo nenajde), ve vypnuté kategorii, nebo má smazanou hlavní kolekci.
+ *   nikdo nenajde), v interní kategorii, nebo má smazanou hlavní kolekci.
  *
- * Skryté výrobky se nekontrolují — skrýt výrobek je rozhodnutí majitelky.
+ * Skryté výrobky ani vypnuté kategorie se nekontrolují — skrýt výrobek nebo
+ * vypnout kategorii je rozhodnutí majitelky.
  */
 
 export type ZarazeniVstup = {
@@ -63,8 +64,11 @@ export const najdiChybyZarazeni = (vstup: ZarazeniVstup): string[] => {
       if (!k.collection_id) {
         chyby.push(`${v.title} · kategorie „${k.name}" nepatří žádné kolekci — v menu obchodu není`)
       }
-      if (!k.is_active || k.is_internal) {
-        chyby.push(`${v.title} · kategorie „${k.name}" je vypnutá — obchod v ní výrobek neukáže`)
+      // Vypnutá kategorie = rozhodnutí majitelky stejně jako skrytý výrobek (9. 12. 2026:
+      // Lucie schovala „Dekorace" záměrně a hlídka ji každou čtvrthodinu hlásila jako chybu).
+      // Interní kategorie se dál hlásí — tu nejde zapnout jedním přepínačem.
+      if (k.is_internal && k.is_active) {
+        chyby.push(`${v.title} · kategorie „${k.name}" je interní — obchod v ní výrobek neukáže`)
       }
     }
   }

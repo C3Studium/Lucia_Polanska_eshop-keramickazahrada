@@ -21,22 +21,28 @@ describe("hlídka zařazení", () => {
     expect(najdiChybyZarazeni({ vyrobky: [vyrobek("ok")], kategorie, kolekce, vazbyNaSmazane: 0 })).toEqual([])
   })
 
-  it("najde výrobek nikde, bez kanálu, v kategorii bez kolekce i ve vypnuté", () => {
+  it("najde výrobek nikde, bez kanálu, v kategorii bez kolekce i ve skryté (interní)", () => {
     const chyby = najdiChybyZarazeni({
       vyrobky: [
         vyrobek("nikde", { collection_id: null, category_ids: [] }),
         vyrobek("bezkanalu", { sales_channel_ids: [] }),
         vyrobek("osirela", { category_ids: ["k_osirela"] }),
-        vyrobek("vypnuta", { category_ids: ["k_vypnuta"] }),
+        vyrobek("interni", { category_ids: ["k_interni"] }),
         vyrobek("smazana-kolekce", { collection_id: "c_neni" }),
       ],
-      kategorie,
+      kategorie: [...kategorie, { id: "k_interni", name: "Interní", is_active: true, is_internal: true, collection_id: "c_byt" }],
       kolekce,
       vazbyNaSmazane: 3,
     })
     expect(chyby.map((chyba) => chyba.split(" · ")[0]).sort()).toEqual(
-      ["bezkanalu", "nikde", "osirela", "smazana-kolekce", "vypnuta", "vazby na smazané kategorie"].sort()
+      ["bezkanalu", "nikde", "osirela", "smazana-kolekce", "interni", "vazby na smazané kategorie"].sort()
     )
+  })
+
+  it("vypnutá kategorie se nehlásí — vypnout ji je rozhodnutí majitelky (Dekorace, 9. 12. 2026)", () => {
+    expect(
+      najdiChybyZarazeni({ vyrobky: [vyrobek("vypnuta", { category_ids: ["k_vypnuta"] })], kategorie, kolekce, vazbyNaSmazane: 0 })
+    ).toEqual([])
   })
 
   it("skryté výrobky se nekontrolují — skrytí je rozhodnutí majitelky", () => {
