@@ -112,7 +112,7 @@ doplňkové služby v 32/33.
 
 ## 5. Engine
 
-Navržené umístění je `backend/src/lib/cp-kalkulacka/`:
+Navržené umístění je `medusa_backend/src/lib/cp-kalkulacka/`:
 
 - `data.ts`: tabulka z `cp-ceny-zahranici.json`, generovaná skriptem jako TS
   konstanta, ne import `.json`. Build Medusy jinak `.json` nemusí přibalit.
@@ -120,11 +120,11 @@ Navržené umístění je `backend/src/lib/cp-kalkulacka/`:
   - `cpServices(): string[]`.
   - `cpPriceCzk(country, service, weightKg): number | null`. Vrací cenu prvního stupně, kde `do_kg >= weightKg`, tedy 2,6 kg → „do 3 kg“. Nad nejvyšším stupněm vrací `null`.
   - `cpQuote(country, service, weightKg): { price_czk, service, up_to_kg } | null`. Když zvolená služba do země nejede nebo nebere takovou váhu, zkusí náhradní v pořadí: Std. prioritní → Std. ekonomický → Obchodní balík → EMS. Příklad: SK nemá ekonomický a prioritní tam končí na 20 kg.
-- `backend/scripts/cp-kalkulacka-stahni.mjs`: `stahni.mjs` z téhle složky, který rovnou zapisuje `data.ts`. Spouští se ručně po změně ceníku ČP (typicky k 1. 1.) a pak se commitne.
+- `medusa_backend/scripts/cp-kalkulacka-stahni.mjs`: `stahni.mjs` z téhle složky, který rovnou zapisuje `data.ts`. Spouští se ručně po změně ceníku ČP (typicky k 1. 1.) a pak se commitne.
 - Volitelně `liveQuote()` se stejnými dotazy jako oddíl 4. Jen pro admin, třeba tlačítko „Ověřit cenu u ČP“ nebo hlídání, že se ceník změnil. Nikdy v pokladně.
 - Jednotkové testy: hranice stupňů (0,5 / 1 / 2,6 / 30 / 30,1), náhradní služba (SK ekonomický, SK prioritní 25 kg), neznámá země.
 
-Rozpracovaná verze: `backend/src/lib/cp-ceny-zahranici.ts` ve worktree (oddíl 8).
+Rozpracovaná verze: `medusa_backend/src/lib/cp-ceny-zahranici.ts` ve worktree (oddíl 8).
 
 ## 6. Hmotnost zásilky
 

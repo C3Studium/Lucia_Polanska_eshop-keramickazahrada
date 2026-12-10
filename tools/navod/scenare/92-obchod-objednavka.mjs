@@ -6,7 +6,7 @@ import { obchod, odkazZMailu, prihlasitMimoZaber, zakaznik } from './_obchod.mjs
 
 /* Obchod — objednávka očima zákazníka: účet, úprava, reklamace, odstoupení.
    Odkazy jsou z e-mailů (jako je zákazník dostane), zachycených v sandboxu. */
-const SANDBOX = path.resolve(import.meta.dirname, '../../../backend/sandbox');
+const SANDBOX = path.resolve(import.meta.dirname, '../../../medusa_backend/sandbox');
 const objednavka = async (api, { dorucit = false } = {}) => {
   const o = await novaObjednavka(api, { vyrobek: 'Keramické kytičky - různé barvy', platba: 'comgate' });
   if (dorucit) await odeslatADorucit(api, o.id);

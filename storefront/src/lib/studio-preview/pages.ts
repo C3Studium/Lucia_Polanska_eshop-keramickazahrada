@@ -37,7 +37,7 @@ export const STUDIO_PREVIEW_ID = "ukazka"
 
 export type StudioPreviewRef = { id: string; token: string }
 
-/** Tvar odpovědi backendu `GET /store/studio-preview` (backend/src/lib/studio-preview.ts). */
+/** Tvar odpovědi backendu `GET /store/studio-preview` (medusa_backend/src/lib/studio-preview.ts). */
 export type StudioPreviewData = {
   order: StudioPreviewRef | null
   commissionOrder: StudioPreviewRef | null

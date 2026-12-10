@@ -4,7 +4,7 @@ import { getCertificates } from "@lib/data/certificates"
 /**
  * Publikované doklady ze Studia (typ `certifikat`) jako JSON.
  *
- * Čte ho backend (`backend/src/lib/glaze-protocols.ts`) — do databáze Studia
+ * Čte ho backend (`medusa_backend/src/lib/glaze-protocols.ts`) — do databáze Studia
  * nevidí, a protokol o nezávadnosti glazury přikládá k potvrzení objednávky —
  * a karta výrobku (`SafetyNotice`), která na protokol odkazuje. Jen veřejné
  * údaje, které stojí i na /certifikaty; koncepty nikdy (bez draft cookie).

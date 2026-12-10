@@ -23,16 +23,16 @@ Two halves in one repo: a custom Next.js storefront, and a Medusa backend I exte
 <img width="1728" height="1117" alt="Screenshot 2026-08-09 at 6 20 40" src="https://github.com/user-attachments/assets/6329acf0-f7e9-4949-af57-8e209241cf32" />
 
 
-**Backend** — [`backend/`](backend/), Medusa 2.18 (headless commerce). I chose Medusa deliberately. Payments, order state, refunds and GDPR belong in a proper commerce engine that is maintained and audited — not in code I hand-roll for one client. I wanted the liability-heavy parts to be someone else's solved problem, so my time could go into the layer that is actually specific to this shop.
+**Backend** — [`medusa_backend/`](medusa_backend/), Medusa 2.18 (headless commerce); its Rust replacement (ValeEcom engine) is in [`backend/`](backend/) and runs against the same database. I chose Medusa deliberately. Payments, order state, refunds and GDPR belong in a proper commerce engine that is maintained and audited — not in code I hand-roll for one client. I wanted the liability-heavy parts to be someone else's solved problem, so my time could go into the layer that is actually specific to this shop.
 
 **What the engine gives me:** cart, order, payment and fulfillment primitives, the product/pricing/inventory modules, the admin shell, migrations tooling.
 
 **What I built on top of it:**
 
-- **20 custom modules** with their own models and **22 migrations** — [`merchant-order`](backend/src/modules/merchant-order/) (the five-stage day), [`made-to-order`](backend/src/modules/made-to-order/) (commissions, where the customer chooses how much of a deposit to pay up front), `bundled-product`, `merchant-catalog`, `product-review`, `restock`, `price-watch`, `return-request`, `wishlist`, `newsletter`.
+- **20 custom modules** with their own models and **22 migrations** — [`merchant-order`](medusa_backend/src/modules/merchant-order/) (the five-stage day), [`made-to-order`](medusa_backend/src/modules/made-to-order/) (commissions, where the customer chooses how much of a deposit to pay up front), `bundled-product`, `merchant-catalog`, `product-review`, `restock`, `price-watch`, `return-request`, `wishlist`, `newsletter`.
 - **Czech-market providers** the engine doesn't ship: `comgate` for payments, `zasilkovnaFulfillment` (Packeta) and `ceskaPostaFulfillment` (Balíkovna) for delivery, plus `pickupFulfillment` for personal collection and `dobirkaPayment` for cash on delivery.
-- **A custom admin UI** — [40 route pages across 23 sections](backend/src/admin/routes/) and [16 widgets](backend/src/admin/widgets/) injected into Medusa's own screens. `Přehled` is the hub: one screen with tabs for daily work, payments, products, reviews, discounts, stock, returns, commissions and email. The routes are named in Czech because she is the only person who will ever use them.
-- **[26 workflows](backend/src/workflows/)**, 20 module links, 13 event subscribers and **[12 scheduled jobs](backend/src/jobs/)** — restock alerts, abandoned carts, balance-payment reconciliation, production deadlines, failed-email watch, daily and weekly summaries.
+- **A custom admin UI** — [40 route pages across 23 sections](medusa_backend/src/admin/routes/) and [16 widgets](medusa_backend/src/admin/widgets/) injected into Medusa's own screens. `Přehled` is the hub: one screen with tabs for daily work, payments, products, reviews, discounts, stock, returns, commissions and email. The routes are named in Czech because she is the only person who will ever use them.
+- **[26 workflows](medusa_backend/src/workflows/)**, 20 module links, 13 event subscribers and **[12 scheduled jobs](medusa_backend/src/jobs/)** — restock alerts, abandoned carts, balance-payment reconciliation, production deadlines, failed-email watch, daily and weekly summaries.
 - **Infrastructure**: Resend for transactional email, MinIO for files, Segment for analytics, Redis for the event bus and workflow engine, Postgres. Deployed on Railway with a healthcheck endpoint.
 
 ## Admin preview
@@ -79,7 +79,7 @@ pnpm install
 pnpm dev            # http://localhost:8000
 ```
 
-`pnpm dev` runs the style sync, starts a watcher for structural SCSS changes, and boots Next on port 8000. Backend setup is in [`backend/README.md`](backend/README.md).
+`pnpm dev` runs the style sync, starts a watcher for structural SCSS changes, and boots Next on port 8000. Backend setup is in [`medusa_backend/README.md`](medusa_backend/README.md).
 
 ## Domény, e-maily a soubory
 

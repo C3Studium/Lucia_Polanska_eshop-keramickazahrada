@@ -5,7 +5,7 @@
 import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const sharp = require(path.resolve(import.meta.dirname, '../../backend/node_modules/.pnpm/sharp@0.34.5/node_modules/sharp'));
+const sharp = require(path.resolve(import.meta.dirname, '../../medusa_backend/node_modules/.pnpm/sharp@0.34.5/node_modules/sharp'));
 
 const [soubor, pocetArg, vystupArg] = process.argv.slice(2);
 const pocet = Number(pocetArg ?? 8);

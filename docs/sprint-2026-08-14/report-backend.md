@@ -14,7 +14,7 @@ Prior-audit items re-verified against the current tree. One line each, `file:lin
 **Human-confirmed items (re-checked for line accuracy):**
 
 - (a) `medusa-config.js:30` imports `STOREFRONT_URL` from `lib/constants`; `src/lib/constants.ts:25–34` is now only a comment (no export) → `admin.storefrontUrl` (`medusa-config.js:89`) is `undefined` → customer reset links fall back to `https://storefront.com` (`src/subscribers/handle-reset-password.ts:21,26,49`).
-- (b) `backend/.env` git-ignored and untracked — previously human-confirmed, not re-tested.
+- (b) `medusa_backend/.env` git-ignored and untracked — previously human-confirmed, not re-tested.
 
 **A1 — `src/modules/zasilkovnaFulfillment/service.ts` (all confirmed):**
 

@@ -4,7 +4,7 @@ import "server-only"
 /**
  * Ceník dopravy z backendu (`GET /store/legal/shipping-prices`) — tytéž
  * možnosti a ceny, jaké nabídne pokladna. Tvar odpovídá
- * `backend/src/api/store/legal/shipping-prices/prices.ts`.
+ * `medusa_backend/src/api/store/legal/shipping-prices/prices.ts`.
  */
 
 export type ShippingPriceTier = {

@@ -3,7 +3,7 @@
  *
  * ## Kdo je zdroj pravdy
  *
- * Backend (`backend/src/lib/shop-texty.ts`). Majitelka je upravuje
+ * Backend (`medusa_backend/src/lib/shop-texty.ts`). Majitelka je upravuje
  * v administraci → Právní věci a texty → Texty obchodu a web si je bere
  * z `GET /store/texty`. Tenhle soubor je jen záloha: když dotaz selže,
  * nebo komponenta stojí mimo poskytovatele, ukáže se tohle znění.
@@ -11,7 +11,7 @@
  * Obsah se NEPÍŠE ručně — generuje se z katalogu backendu
  * (scratchpad/generuj-texty-zalohu.js), aby se obě kopie nemohly rozejít
  * překlepem. Že jsou stejné, hlídá navíc test
- * `backend/src/lib/__tests__/shop-texty.unit.spec.ts`.
+ * `medusa_backend/src/lib/__tests__/shop-texty.unit.spec.ts`.
  *
  * Nepoužívat přímo. Komponenty berou texty z `useTexty()`, které tohle
  * doplní tím, co přišlo z backendu. Prázdná věta znamená „neukazovat" —

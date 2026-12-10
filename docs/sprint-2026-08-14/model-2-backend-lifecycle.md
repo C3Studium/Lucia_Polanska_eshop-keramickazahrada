@@ -6,13 +6,13 @@ is Czech, code and comments English. Do NOT commit — leave all changes in the
 working tree. Do NOT add npm dependencies; do NOT edit `package.json`.
 
 Three other models work in this repo in parallel. **File ownership — you may edit:**
-- `backend/src/api/**` (all routes + `middlewares.ts`)
-- `backend/src/lib/**` (incl. `constants.ts`, `order-edit-rules.ts`)
-- `backend/src/admin/routes/**` and `backend/src/admin/lib/**` and existing
-  `backend/src/admin/widgets/**` EXCEPT a new `order-invoice.tsx` another model creates
-- `backend/src/subscribers/**`, `backend/src/jobs/**`, `backend/src/workflows/**`
-- `backend/src/modules/segment/**`, `backend/src/modules/dobirkaPayment/**`,
-  `backend/src/modules/comgate/**` (read mostly; small fixes allowed)
+- `medusa_backend/src/api/**` (all routes + `middlewares.ts`)
+- `medusa_backend/src/lib/**` (incl. `constants.ts`, `order-edit-rules.ts`)
+- `medusa_backend/src/admin/routes/**` and `medusa_backend/src/admin/lib/**` and existing
+  `medusa_backend/src/admin/widgets/**` EXCEPT a new `order-invoice.tsx` another model creates
+- `medusa_backend/src/subscribers/**`, `medusa_backend/src/jobs/**`, `medusa_backend/src/workflows/**`
+- `medusa_backend/src/modules/segment/**`, `medusa_backend/src/modules/dobirkaPayment/**`,
+  `medusa_backend/src/modules/comgate/**` (read mostly; small fixes allowed)
 
 Do NOT touch: `medusa-config.js`, `.env.template`, `src/modules/resend/**`,
 `src/modules/ceskaPostaFulfillment/**`, `src/modules/zasilkovnaFulfillment/**`,

@@ -10,26 +10,26 @@ z iDokladu a správa termínů v administraci.
 
 | Co | Kde |
 | --- | --- |
-| Modul (modely, service, ceny) | `backend/src/modules/course/` |
-| Migrace | `backend/src/modules/course/migrations/` (naposledy `Migration20260820110000` — cancel_reason `customer`) |
-| Registrace modulu | `backend/medusa-config.js` (blok `./src/modules/course`) |
-| Store API | `backend/src/api/store/courses/**` + `backend/src/api/store/customers/me/course-reservations/` |
-| Admin API | `backend/src/api/admin/courses/**` |
-| Platební odkaz (ComGate) | `backend/src/lib/course-payment.ts` |
-| Automatická refundace (ComGate) | `backend/src/lib/course-refund.ts` |
-| Čekací listina — notifikace | `backend/src/lib/course-waitlist.ts` |
-| Čistá logika jobů (okna, guardy, klíče) | `backend/src/modules/course/lifecycle.ts` |
-| Podepsané odkazy na rezervaci | `backend/src/lib/course-reservation-link.ts` |
-| iDoklad faktura | `backend/src/lib/course-invoice.ts` |
-| E-maily (odesílání) | `backend/src/lib/course-emails.ts` |
-| E-maily (šablony) | `backend/src/modules/resend/emails/course-reservation-confirmed.tsx`, `course-term-cancelled.tsx`, `course-payment-expired.tsx`, `course-reminder.tsx`, `course-waitlist-spot.tsx` (registrované v `resend/service.ts`) |
-| Subscriber na zaplacení | `backend/src/subscribers/course-payment.ts` |
-| Joby (expirace / připomínky / proběhlé) | `backend/src/jobs/expire-course-payments.ts`, `course-reminders.ts`, `finish-course-terms.ts` |
-| Admin stránka „Kurzy" | `backend/src/admin/routes/kurzy-sprava/page.tsx` |
-| Unit testy cen a kapacity | `backend/src/modules/course/__tests__/pricing.unit.spec.ts` |
-| Unit testy expirace/refundací/čekací listiny | `backend/src/modules/course/__tests__/lifecycle.unit.spec.ts`, `backend/src/modules/resend/__tests__/course-lifecycle-emails.unit.spec.tsx` |
-| Unit testy samoobsluhy (48h cutoff, atomická změna počtu osob, kalendář) | `backend/src/modules/course/__tests__/self-service.unit.spec.ts`, `party-size-update.unit.spec.ts`, `calendar-math.unit.spec.ts` |
-| Middleware (nepovinné přihlášení u create + samoobsluhy) | `backend/src/api/middlewares.ts` (`/store/courses/reservations`, `…/:id/cancel`, `…/:id/edit`) |
+| Modul (modely, service, ceny) | `medusa_backend/src/modules/course/` |
+| Migrace | `medusa_backend/src/modules/course/migrations/` (naposledy `Migration20260820110000` — cancel_reason `customer`) |
+| Registrace modulu | `medusa_backend/medusa-config.js` (blok `./src/modules/course`) |
+| Store API | `medusa_backend/src/api/store/courses/**` + `medusa_backend/src/api/store/customers/me/course-reservations/` |
+| Admin API | `medusa_backend/src/api/admin/courses/**` |
+| Platební odkaz (ComGate) | `medusa_backend/src/lib/course-payment.ts` |
+| Automatická refundace (ComGate) | `medusa_backend/src/lib/course-refund.ts` |
+| Čekací listina — notifikace | `medusa_backend/src/lib/course-waitlist.ts` |
+| Čistá logika jobů (okna, guardy, klíče) | `medusa_backend/src/modules/course/lifecycle.ts` |
+| Podepsané odkazy na rezervaci | `medusa_backend/src/lib/course-reservation-link.ts` |
+| iDoklad faktura | `medusa_backend/src/lib/course-invoice.ts` |
+| E-maily (odesílání) | `medusa_backend/src/lib/course-emails.ts` |
+| E-maily (šablony) | `medusa_backend/src/modules/resend/emails/course-reservation-confirmed.tsx`, `course-term-cancelled.tsx`, `course-payment-expired.tsx`, `course-reminder.tsx`, `course-waitlist-spot.tsx` (registrované v `resend/service.ts`) |
+| Subscriber na zaplacení | `medusa_backend/src/subscribers/course-payment.ts` |
+| Joby (expirace / připomínky / proběhlé) | `medusa_backend/src/jobs/expire-course-payments.ts`, `course-reminders.ts`, `finish-course-terms.ts` |
+| Admin stránka „Kurzy" | `medusa_backend/src/admin/routes/kurzy-sprava/page.tsx` |
+| Unit testy cen a kapacity | `medusa_backend/src/modules/course/__tests__/pricing.unit.spec.ts` |
+| Unit testy expirace/refundací/čekací listiny | `medusa_backend/src/modules/course/__tests__/lifecycle.unit.spec.ts`, `medusa_backend/src/modules/resend/__tests__/course-lifecycle-emails.unit.spec.tsx` |
+| Unit testy samoobsluhy (48h cutoff, atomická změna počtu osob, kalendář) | `medusa_backend/src/modules/course/__tests__/self-service.unit.spec.ts`, `party-size-update.unit.spec.ts`, `calendar-math.unit.spec.ts` |
+| Middleware (nepovinné přihlášení u create + samoobsluhy) | `medusa_backend/src/api/middlewares.ts` (`/store/courses/reservations`, `…/:id/cancel`, `…/:id/edit`) |
 
 ### Storefront
 
@@ -75,7 +75,7 @@ Migrace `Migration20260819110000`.
 - Cokoliv jiného (3 lidé pod skupinovým prahem, 2 bez ceny za dva) →
   cena za jednoho × počet osob.
 
-Vše počítá `backend/src/modules/course/pricing.ts` — jediné místo s touto
+Vše počítá `medusa_backend/src/modules/course/pricing.ts` — jediné místo s touto
 aritmetikou (quote endpoint, vytvoření rezervace i ruční zápis v adminu).
 Klient ceny jen zobrazuje.
 

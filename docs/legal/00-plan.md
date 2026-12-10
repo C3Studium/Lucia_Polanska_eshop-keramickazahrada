@@ -14,7 +14,7 @@ v sekci „Stav“ na konci.
 - ⇒ **Rozhodnutí (14. 10., 15. 10. změněno — viz §5 a `docs/cms/00-plan.md`):** právní dokumenty se přesouvají do verzovaného registru v repu (`storefront/src/lib/legal/`), CMS je u nich vypnuté. Důvody: verze OP se váže k objednávce, z textu se generuje PDF, advokát čte změny v PR, CMS by nové znění přepsalo starým. (Hero texty stránek zůstávají editovatelné? Ne — datum účinnosti a název musí sedět s verzí; CMS se u právních stránek vypíná celé.)
 - Kurzy, Výroba, Dotazy: texty z CMS s fallbackem v kódu. FAQ z CMS (qna) — fallback v kódu se ukáže jen při prázdném CMS ⇒ právní FAQ (zakázka, kurzy, poukazy) se vykreslí jako **pevná sekce z kódu** pod otázkami z CMS.
 - Výchozí čísla účtu: OP `2500675505/2010`, `2701281289/2010`; `lib/data/merchant.ts` `7010757121/2010` (Doprava). PlatímPak na stránce Doprava (ale ComGate selector ho výslovně nenabízí). `PLATCE_DPH = false` v `lib/util/dph.ts` (komentář: „plátcem DPH není“) — rozpor s OP čl. IV („je plátcem DPH“).
-- Reklamační protokol: stránka „Formulář ještě dokončujeme“; backend už umí PDF protokolu ke konkrétní žádosti (`backend/src/lib/reklamacni-protokol.ts`, pdf-lib + font Sansation s češtinou).
+- Reklamační protokol: stránka „Formulář ještě dokončujeme“; backend už umí PDF protokolu ke konkrétní žádosti (`medusa_backend/src/lib/reklamacni-protokol.ts`, pdf-lib + font Sansation s češtinou).
 
 ### Checkout a objednávka
 - Kroky: adresa → doprava → platba → přehled (`modules/checkout/**`). Express checkout (jeden výrobek) nemá krok přehledu.
@@ -34,7 +34,7 @@ v sekci „Stav“ na konci.
 - E-mail potvrzení přijetí existuje (`refund-request`), chybí datum a čas uplatnění/odeslání.
 
 ### E-maily, soubory, nasazení
-- Resend provider (`backend/src/modules/resend/service.ts`) **neumí přílohy**; Resend SDK i Medusa je podporují. Notifikace ukládá jen `data` → přílohy jako `data.__attachments` (URL), aby přežily opakované odeslání.
+- Resend provider (`medusa_backend/src/modules/resend/service.ts`) **neumí přílohy**; Resend SDK i Medusa je podporují. Notifikace ukládá jen `data` → přílohy jako `data.__attachments` (URL), aby přežily opakované odeslání.
 - Soubory: Cloudflare R2 přes vlastní provider `minio-file` (klíč vždy s náhodnou příponou) → pro trvalé URL PDF přímý S3 `putObject` s pevným klíčem.
 - Nasazení: Railway (backend bez railway.json, storefront `railway.json`), migrace jsou ručně psané (generátor nedosáhne na DB).
 - Lokálně: DB jen na Railway (interní adresa), žádný Postgres/Docker, lokální `.env` míří na ostré R2 a Resend ⇒ testy proti lokální DB vyžadují samostatné „sandbox“ prostředí (workstream H).
@@ -72,7 +72,7 @@ Datum účinnosti nových dokumentů: **2026-10-15** (konstanta = verze v názvu
 | **E — Cookies** | Lišta „Přijmout vše“ / „Odmítnout vše“ / „Nastavení“ rovnocenně, GA jen po souhlasu (Consent Mode v2, výchozí denied, jen s `NEXT_PUBLIC_GA_MEASUREMENT_ID`), Mapy Google až po kliknutí, lišta i v checkoutu (funkční „Nastavení cookies“), údržba inventáře | `storefront/src/modules/layout/CookieNotice/**`, `lib/util/cookie-consent.ts`, nové `modules/analytics/**`, `app/layout.tsx`, `app/[countryCode]/(checkout)/layout.tsx`, `(express-checkout)/**/layout.tsx`, `(main)/layout.tsx` (jen montáž lišty), `modules/layout/ContactDialog/**`, `lib/legal/cookies-inventory.ts` |
 | **F — Slevy, recenze, řazení** | Historie cen (modul + job + store API), „nejnižší cena za 30 dní před slevou“ na stránce produktu i kartě, kusy s vadou „cena kusu s uvedenou vadou“ bez přeškrtnutí, štítek zakázky na kartě, recenze: ověření nákupu + pravdivý štítek + text o ověřování, tooltip k řazení | backend nový `modules/price-history/**`, `medusa-config.js` (registrace), `jobs/record-price-history.ts`, `api/store/price-history/**`, `modules/product-review/**`, `workflows/create-review.ts` + kroky, `api/store/reviews/**`; storefront `ProductPage/product/details/Cta/Price/**`, `modules/store/Shop/components/{ProductCard,ShopToolbar}/**`, `modules/products/components/product-reviews/**`, `lib/data/price-history.ts` |
 | **G — Poptávka zakázky** | Formulář na stránce Výroba (popis, rozměr, motiv, fotky, termín, kontakt, povinný souhlas s OP a informace o zpracování OÚ) → backend → e-mail majitelce + potvrzení zákazníkovi | `(main)/vyroba/**`, `modules/vyroba/**`, `lib/data/commission-inquiry.ts`; backend `api/store/commission-inquiries/**`, `modules/resend/emails/commission-inquiry-*.tsx`, `modules/resend/service.ts` (jen registrace šablon) |
-| **H — Testovací prostředí** | Lokální sandbox (vestavěný Postgres, bez Redis, bez R2, e-maily do souborů), seed (běžný produkt, zakázka, poukaz, kurz), testovací objednávky přes storefront, kontrola `order.metadata` a zachycených e-mailů | `backend/sandbox/**`, `storefront/e2e/legal/**` |
+| **H — Testovací prostředí** | Lokální sandbox (vestavěný Postgres, bez Redis, bez R2, e-maily do souborů), seed (běžný produkt, zakázka, poukaz, kurz), testovací objednávky přes storefront, kontrola `order.metadata` a zachycených e-mailů | `medusa_backend/sandbox/**`, `storefront/e2e/legal/**` |
 
 Pravidla pro všechny workstreamy:
 - Nesahat na soubory mimo svůj seznam (sdílené: `modules/resend/service.ts` C+G — minimální lokální úpravy, před každou úpravou soubor znovu načíst). Potřeba mimo seznam → hlásit orchestrátorovi.
@@ -97,7 +97,7 @@ Viz `docs/legal/OPEN_QUESTIONS.md`.
 - [x] C PDF a e-maily — `8914c01`, PDF `5a5e78d`
 - [x] A Texty — `bdefc2c`, Segment `66179a8`
 - [x] H Testovací prostředí a testovací objednávky — `850baaf`, `53adaf7` (výsledky
-      v `backend/sandbox/.artifacts/report.md`, mimo git); oprava webhooku ComGate `25ce69b`
+      v `medusa_backend/sandbox/.artifacts/report.md`, mimo git); oprava webhooku ComGate `25ce69b`
 - [x] Kontrolní agent — checklist sekce 9: tři kola; opravy `db363b6`, `84744aa`,
       `95b0483`, `18fb12e`. Závěr: všechny body „V kódu“ i textové body proveditelné bez
       Lucie splněné; zbytek čeká na údaje, data a advokáta (OPEN_QUESTIONS).

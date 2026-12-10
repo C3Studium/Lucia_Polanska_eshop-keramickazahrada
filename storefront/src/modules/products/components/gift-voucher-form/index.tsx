@@ -18,7 +18,7 @@ import styles from "./style.module.scss"
  * Stojí pod řádkem poukazu v KOŠÍKU (`modules/cart/components/gift-voucher-setup`),
  * ne na stránce produktu: na produktu zákazník jen vybere poukaz a přidá ho do
  * košíku. Uložené hodnoty si drží položka košíku v metadatech a backend z nich
- * po zaplacení založí poukaz (`backend/src/lib/gift-voucher-orders.ts`).
+ * po zaplacení založí poukaz (`medusa_backend/src/lib/gift-voucher-orders.ts`).
  *
  * Od 31. 10. 2026 je NÍZKÝ: podoba jsou dvě pilulky na jedné lince a tři
  * nepovinná pole se otevřou až na vyžádání. Pět polí pod sebou dělalo

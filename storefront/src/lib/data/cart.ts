@@ -998,7 +998,7 @@ const JEDEN_KOD = "Můžete mít jen jeden slevový kód na objednávku."
  * Dárkový poukaz v poli slevového kódu.
  *
  * Každý zaplacený poukaz je v Meduse slevová akce s tímtéž kódem (pevná
- * částka = zůstatek, `backend/src/lib/gift-voucher-promotion.ts`). Uplatňuje
+ * částka = zůstatek, `medusa_backend/src/lib/gift-voucher-promotion.ts`). Uplatňuje
  * se tedy stejně jako slevový kód, ale podle jiných pravidel: do „jednoho
  * slevového kódu na objednávku" se nepočítá, nenahrazuje ho a poukazů může
  * být v košíku víc. Jestli zadaný kód je poukaz a v jakém je stavu, řekne
@@ -1222,7 +1222,7 @@ export async function submitPromotionForm(
      * Je v košíku vůbec něco, na co může sleva na zboží dopadnout?
      *
      * `is_discountable` na položce je přesně to, čím se řídí Medusa
-     * (`backend/src/lib/discountable.ts`) — když je všude `false`, projde kód
+     * (`medusa_backend/src/lib/discountable.ts`) — když je všude `false`, projde kód
      * naprázdno a bude v souhrnu viset jako uplatněný, aniž by cokoli strhl.
      *
      * Prázdný košík se schválně nepočítá: `every` by na něm vyšlo pravdivě

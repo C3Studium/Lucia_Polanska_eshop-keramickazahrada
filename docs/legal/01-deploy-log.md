@@ -274,7 +274,7 @@ do produkce jde až sloučením PR #16 (obsahuje migraci `Migration2026102012000
     Vrátíme vám 79,-.“ → `after_production`, refund ComGate 79 Kč, `partially_refunded`.
   - Pokladna: checkbox „…a že záloha se po zahájení výroby nevrací.“, řádek „Zakázka“
     v předsmluvních informacích (záloha 25 %: 679,- teď, doplatek 1 800,-, výroba do 42 dnů od
-    zahájení, věta o zrušení). Snímky `backend/sandbox/.artifacts/e2e/z1-*.png`, `z2-*.png`.
+    zahájení, věta o zrušení). Snímky `medusa_backend/sandbox/.artifacts/e2e/z1-*.png`, `z2-*.png`.
 - **Omezení sandboxu:** Resend přijímá přílohy jen z https URL; sandboxové úložiště dává
   `http://localhost:9100/static/…`, takže maketa přílohu nevidí (scénář ověřuje PDF přímo).
   V produkci (R2 `https://img.matejforejt.com/orders/<order_id>/potvrzeni-zakazky.pdf`) příloha
@@ -353,7 +353,7 @@ do produkce jde až sloučením PR #16 (obsahuje migraci `Migration2026102012000
   odkud se bere přihlášení do administrace; zároveň se od 20. 10. 18:37 nestaví nová nasazení):
   Domovní znamení bez ceny + odkaz na poptávku, technické údaje do 73 popisů tlačítek, nahrání
   PDF prohlášení o shodě do R2 a odkaz z produktu. Udělat, až Railway odpoví.
-- 11:40 Railway API dál nejede, admin přihlášení záložně z `backend/.env` (`IMPORT_ADMIN_*`, tentýž
+- 11:40 Railway API dál nejede, admin přihlášení záložně z `medusa_backend/.env` (`IMPORT_ADMIN_*`, tentýž
   účet). Provedeno v produkci: EU prohlášení o shodě BZ8-113 nahráno do R2
   (`prohlaseni-o-shode-bz8-113-elektrobock-2017-….pdf`, 200 application/pdf) a odkaz + věta o zpětném
   odběru do popisu zvonku; technické údaje (IP44, 48 V DC, 2 A, −20…+70 °C, RoHS, bezpečné malé

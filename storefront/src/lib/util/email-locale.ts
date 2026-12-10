@@ -3,7 +3,7 @@
  *
  * Storefront zůstává česky (web přeloží prohlížeč), ale e-maily, PDF
  * a platební brána ne — ty jdou v jazyce země, kterou si zákazník zvolil.
- * Mapování je totéž jako v backendu (`backend/src/lib/email-locale.ts`):
+ * Mapování je totéž jako v backendu (`medusa_backend/src/lib/email-locale.ts`):
  * cz → čeština, sk → slovenština, pl → polština, de/at → němčina, ostatní
  * země angličtina, bez země čeština. Storefront jazyk zapisuje (košík,
  * registrace, odběr novinek), backend ho čte.

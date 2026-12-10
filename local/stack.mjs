@@ -4,7 +4,7 @@
 //   node local/stack.mjs start           spustí obojí v popředí (Ctrl+C = zastavit)
 //   node local/stack.mjs stop            zastaví běžící instanci z jiného okna
 //   node local/stack.mjs status          běží? co je v databázích a bucketech
-//   node local/stack.mjs env             vypíše řádky do backend/.env a storefront/.env.local
+//   node local/stack.mjs env             vypíše řádky do medusa_backend/.env a storefront/.env.local
 //   node local/stack.mjs env --write     zapíše je (cizí hodnoty nepřepíše, --force ano)
 //   node local/stack.mjs studio-db       tabulky Studia do databáze `studio` (opakovatelné)
 //   node local/stack.mjs reset --yes     smaže všechna lokální data (jen když neběží)
@@ -353,7 +353,7 @@ function env() {
   const plan = envPlan()
   if (!flag("write")) {
     line("")
-    line("# backend/.env")
+    line("# medusa_backend/.env")
     for (const [k, v] of Object.entries(plan.backend.local)) line(`${k}=${v}`)
     line("")
     line("# storefront/.env.local")
@@ -366,7 +366,7 @@ function env() {
   }
   const force = flag("force")
   line("")
-  for (const [label, target] of [["backend/.env", plan.backend], ["storefront/.env.local", plan.storefront]]) {
+  for (const [label, target] of [["medusa_backend/.env", plan.backend], ["storefront/.env.local", plan.storefront]]) {
     const { written, kept } = applyEnv(target, { force })
     line(`${label}: zapsáno ${written.length}${written.length ? ` (${written.join(", ")})` : ""}`)
     if (kept.length) line(`  ponecháno, má jinou hodnotu: ${kept.join(", ")}  — přepsat: --force`)

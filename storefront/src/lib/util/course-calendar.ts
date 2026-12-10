@@ -3,7 +3,7 @@
  *
  * Deliberately dependency-free and pure (no date library, no React): the
  * reservation modal renders from these, and the backend's unit gate exercises
- * them (see `backend/src/modules/course/__tests__/calendar-math.unit.spec.ts`
+ * them (see `medusa_backend/src/modules/course/__tests__/calendar-math.unit.spec.ts`
  * — the storefront has no unit runner, and untested calendar arithmetic is
  * exactly the kind of thing that quietly breaks in February).
  *

@@ -11,7 +11,8 @@
  *  3. Nezměněné verze přeskočí (otisk zdroje `sourceHash` v manifestu).
  *  4. Každé PDF zkontroluje: vložená písma, text čitelný včetně diakritiky.
  *  5. Zapíše `src/lib/legal/pdf-manifest.json` a kopii pro backend
- *     `backend/src/lib/legal/legal-manifest.json` (fakty o prodávající +
+ *     `medusa_backend/src/lib/legal/legal-manifest.json` a stejnou pro e-maily
+ *     `src/lib/email/shared/legal-manifest.json` (fakty o prodávající +
  *     verze dokumentů s daty účinnosti) — patička e-mailů čte tytéž údaje.
  *     Do každého záznamu manifestu zapíše `facts` — hodnoty `{{údajů}}`, se
  *     kterými PDF vzniklo; u vydané verze s nimi web vykresluje i stránku.
@@ -49,12 +50,16 @@ const SNAPSHOT_DIR = path.join(STOREFRONT, "src", "lib", "legal", "documents", "
 const SNAPSHOT_INDEX = path.join(SNAPSHOT_DIR, "index.ts")
 const BACKEND_MANIFEST_PATH = path.join(
   REPO,
-  "backend",
+  "medusa_backend",
   "src",
   "lib",
   "legal",
   "legal-manifest.json"
 )
+/* Tatáž kopie pro e-maily — kreslí je storefront (Rust backend, 10. 12. 2026). */
+const EMAIL_MANIFEST_PATH = path.join(STOREFRONT, "src", "lib", "email", "shared", "legal-manifest.json")
+/* A pro Rust backend (backend/assets): čte ho SHOP_ASSETS_DIR a zkompiluje se i jako záloha. */
+const RUST_MANIFEST_PATH = path.join(REPO, "backend", "assets", "legal-manifest.json")
 
 /**
  * Revize voleb tisku (okraje, zápatí, normalizace). Zvýšit při změně —
@@ -598,11 +603,13 @@ const main = async () => {
     { entries: sortedEntries },
     options.check
   )
-  const backendChanged = await writeJsonIfChanged(
-    BACKEND_MANIFEST_PATH,
-    backendManifest(api, new Map(sortedEntries.map((entry) => [`${entry.slug}@${entry.version}`, entry]))),
-    options.check
+  const backendManifestValue = backendManifest(
+    api,
+    new Map(sortedEntries.map((entry) => [`${entry.slug}@${entry.version}`, entry]))
   )
+  const backendChanged = await writeJsonIfChanged(BACKEND_MANIFEST_PATH, backendManifestValue, options.check)
+  const emailChanged = await writeJsonIfChanged(EMAIL_MANIFEST_PATH, backendManifestValue, options.check)
+  const rustChanged = await writeJsonIfChanged(RUST_MANIFEST_PATH, backendManifestValue, options.check)
 
   // Otisky znění ze Studia: `document` posílá API jen u verze, jejíž text
   // přišel z CMS a v repu ho ještě nikdo nemá (nebo má jiný).
@@ -682,6 +689,9 @@ const main = async () => {
   console.log(
     `Manifest backendu:    ${backendChanged ? (options.check ? "ZASTARALÝ" : "zapsán") : "beze změny"} (${path.relative(REPO, BACKEND_MANIFEST_PATH)})`
   )
+  console.log(
+    `Manifest Rustu:       ${rustChanged ? (options.check ? "ZASTARALÝ" : "zapsán") : "beze změny"} (${path.relative(REPO, RUST_MANIFEST_PATH)})`
+  )
   for (const row of snapshotRows) {
     console.log(
       `Otisk znění ze Studia: ${row.changed ? (options.check ? "ZASTARALÝ" : "zapsán") : "beze změny"} (${path.relative(REPO, path.join(SNAPSHOT_DIR, row.file))})`
@@ -699,7 +709,7 @@ const main = async () => {
       `Seznam otisků:        ${options.check ? "ZASTARALÝ" : "zapsán"} (${path.relative(REPO, SNAPSHOT_INDEX)})`
     )
   }
-  if (options.check && (manifestChanged || backendChanged || snapshotsChanged)) failed = true
+  if (options.check && (manifestChanged || backendChanged || emailChanged || rustChanged || snapshotsChanged)) failed = true
 
   if (issuedChanged.length) {
     console.error(

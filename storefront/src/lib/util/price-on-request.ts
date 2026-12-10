@@ -87,7 +87,7 @@ export const ZERO_PAYMENT_PROVIDER = "pp_system_default"
  * Košík, ve kterém je k úhradě 0 — cena po domluvě, nebo celou částku pokryl
  * dárkový poukaz. ComGate 0 Kč nevezme a kartu tu chtít nemá smysl: relace
  * `pp_system_default` (backend ji pustí jen na kolekci za 0 Kč, viz
- * `backend/src/lib/zero-payment-guard.ts`) a objednávka se rovnou odešle.
+ * `medusa_backend/src/lib/zero-payment-guard.ts`) a objednávka se rovnou odešle.
  *
  * Součet košíku na to NESTAČÍ. U zakázky stojí poštovné mimo zálohu a
  * v košíku, kde není nic než zakázka, se odkládá do doplatku (backendové

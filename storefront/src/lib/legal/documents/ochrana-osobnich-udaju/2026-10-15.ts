@@ -10,7 +10,7 @@ import type { LegalDocumentVersion } from "../../types"
  * zlevnění oblíbených — `watch-price-drops`, naskladnění — `check-restock`).
  *
  * Zpracovatelé jsou pojmenovaní podle toho, co kód opravdu používá
- * (backend/medusa-config.js, proměnné prostředí): ComGate, Česká pošta,
+ * (medusa_backend/medusa-config.js, proměnné prostředí): ComGate, Česká pošta,
  * iDoklad, Resend, Cloudflare R2, Railway, Supabase; Google jen po souhlasu
  * / kliknutí. Smluvní strana a sídlo hostingu, nástroj newsletteru a předání
  * mimo EU jsou zástupné údaje — doplní zadavatel (OPEN_QUESTIONS).

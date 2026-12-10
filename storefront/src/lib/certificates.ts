@@ -13,7 +13,7 @@
  * bez protokolu glazuru NEPŘIDÁVAT.
  *
  * Zatím prázdné: protokoly má Lucie u sebe. Dokud nejsou nahrané, stránka
- * říká, že se seznam doplňuje, a skript `backend/src/scripts/food-claims.ts`
+ * říká, že se seznam doplňuje, a skript `medusa_backend/src/scripts/food-claims.ts`
  * umí tvrzení z popisů odstranit / vrátit.
  */
 

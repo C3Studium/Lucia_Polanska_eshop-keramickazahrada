@@ -20,12 +20,12 @@ import { createHmac, timingSafeEqual } from "node:crypto"
  *
  * ## SOURCE-OF-TRUTH TWIN
  *
- * `backend/src/lib/admin-bridge-token.ts` is the source of truth — the
+ * `medusa_backend/src/lib/admin-bridge-token.ts` is the source of truth — the
  * storefront cannot import across projects, the same arrangement
  * `admin/lib/course-calendar.ts` and the e-mail identity constants use. The
  * two files must agree byte for byte on the wire format. Change the BACKEND
  * copy first and mirror it here; its own spec
- * (`backend/src/lib/__tests__/admin-bridge-token.unit.spec.ts`) pins the format.
+ * (`medusa_backend/src/lib/__tests__/admin-bridge-token.unit.spec.ts`) pins the format.
  *
  * ## The format
  *

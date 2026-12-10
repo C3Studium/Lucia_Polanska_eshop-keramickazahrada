@@ -58,7 +58,7 @@ checkout.
 5. **Do not touch `backend/`.** If you believe a backend change is needed, stop
    and write it down for Matěj.
 6. **E-mail templates are not yours.** They live in
-   `backend/src/modules/resend/` and are finished. Your only overlap is §9 —
+   `medusa_backend/src/modules/resend/` and are finished. Your only overlap is §9 —
    the storefront pages those e-mails link *to*.
 7. **Do not rename the routes in §9.** The backend builds e-mail links against
    them and has tests pinning the shapes. Renaming one breaks a live e-mail:

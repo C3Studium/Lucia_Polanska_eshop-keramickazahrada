@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const SANDBOX = path.resolve(import.meta.dirname, '../../../backend/sandbox');
+const SANDBOX = path.resolve(import.meta.dirname, '../../../medusa_backend/sandbox');
 export const stav = () => JSON.parse(fs.readFileSync(path.join(SANDBOX, '.run', 'seed-state.json'), 'utf8'));
 const MAILY = 'http://127.0.0.1:54400';
 const BACKEND = 'http://127.0.0.1:9100';
@@ -27,7 +27,7 @@ export const store = async (p, body, { token, method } = {}) => {
   return j;
 };
 
-/** Nejnovější odkaz z e-mailu pro adresáta (čte zachycené zprávy z backend/sandbox/.mail). */
+/** Nejnovější odkaz z e-mailu pro adresáta (čte zachycené zprávy z medusa_backend/sandbox/.mail). */
 export const odkazZMailu = async (komu, vzor, { cekat = 20000 } = {}) => {
   const dir = path.join(SANDBOX, '.mail');
   const konec = Date.now() + cekat;

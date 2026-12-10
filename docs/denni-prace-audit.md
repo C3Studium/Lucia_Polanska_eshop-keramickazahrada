@@ -4,7 +4,7 @@
 **Datum:** 2026-08-04
 **Stav:** návrh k odsouhlasení — *žádný kód nebyl změněn*
 
-Všechna tvrzení níže jsou ověřena proti zdrojovému kódu v `backend/node_modules/@medusajs/*`
+Všechna tvrzení níže jsou ověřena proti zdrojovému kódu v `medusa_backend/node_modules/@medusajs/*`
 (verze 2.18.0) a proti oficiální dokumentaci. Kde je závěr odvozen ze zdrojáku, je uveden
 konkrétní soubor a řádek, aby se dal kdykoli přeověřit.
 
@@ -33,7 +33,7 @@ rozšířena o 13 vlastních modulů, 21 module linků, ~40 workflows, 7 admin r
 
 Nejmenší modul v projektu. Jediný model:
 
-[merchant-order-state.ts](backend/src/modules/merchant-order/models/merchant-order-state.ts)
+[merchant-order-state.ts](medusa_backend/src/modules/merchant-order/models/merchant-order-state.ts)
 
 ```
 merchant_order_state
@@ -44,7 +44,7 @@ merchant_order_state
 ```
 
 Napojení na Medusa: read-only link
-[merchant-order-state-order.ts](backend/src/links/merchant-order-state-order.ts) →
+[merchant-order-state-order.ts](medusa_backend/src/links/merchant-order-state-order.ts) →
 `merchantOrderState.order_id` ⇒ `order`.
 
 Tok:
@@ -66,8 +66,8 @@ Admin UI  ──▶ PATCH /admin/merchant-orders/:orderId
 Merchandising nad nativními `product_collection` / `product_category`:
 `collection_profile` (obrázky, SEO, pořadí, viditelnost), `collection_category_assignment`,
 `seasonal_selection` + `seasonal_selection_item`. Workflows
-[manage-merchant-collection.ts](backend/src/workflows/manage-merchant-collection.ts) a
-[manage-seasonal-selection.ts](backend/src/workflows/manage-seasonal-selection.ts) volají
+[manage-merchant-collection.ts](medusa_backend/src/workflows/manage-merchant-collection.ts) a
+[manage-seasonal-selection.ts](medusa_backend/src/workflows/manage-seasonal-selection.ts) volají
 nativní `createProductsWorkflow` / `createRemoteLinkStep`. **Toto je správně navržená
 aditivní nadstavba** — nenahrazuje nativní kolekce, jen k nim přidává data.
 
@@ -75,7 +75,7 @@ aditivní nadstavba** — nenahrazuje nativní kolekce, jen k nim přidává dat
 
 Není samostatný modul — je to `seasonal_selection` + `seasonal_selection_item` uvnitř
 `merchant-catalog`, s linkem na nativní `price_list`
-([seasonal-selection-price-list.ts](backend/src/links/seasonal-selection-price-list.ts)).
+([seasonal-selection-price-list.ts](medusa_backend/src/links/seasonal-selection-price-list.ts)).
 Slevy tedy řeší nativní Price Lists. Správně.
 
 #### `made-to-order`
@@ -84,7 +84,7 @@ Nejsložitější modul. `product_production_profile`, `variant_production_profi
 `production_order`, `production_payment_request`. Lifecycle
 `specification_pending → confirmed → in_production → awaiting_balance → ready_to_ship → completed`.
 
-Pozitivní zjištění: [actions/route.ts](backend/src/api/admin/made-to-order/orders/[orderId]/actions/route.ts)
+Pozitivní zjištění: [actions/route.ts](medusa_backend/src/api/admin/made-to-order/orders/[orderId]/actions/route.ts)
 používá **nativní workflows** pro všechny peněžní operace —
 `beginOrderEditOrderWorkflow`, `orderEditUpdateItemQuantityWorkflow`,
 `requestOrderEditRequestWorkflow`, `confirmOrderEditRequestWorkflow`,
@@ -122,7 +122,7 @@ Nativní stav a `merchant_order_state` se nikdy nesynchronizují zpět. To je ko
 
 **Root cause: neúplná projekce položek v ručně psaném `query.graph`.**
 
-[route.ts:24-46](backend/src/api/admin/merchant-orders/route.ts#L24-L46) žádá:
+[route.ts:24-46](medusa_backend/src/api/admin/merchant-orders/route.ts#L24-L46) žádá:
 
 ```ts
 fields: ["id","display_id","created_at","email","currency_code","total",
@@ -169,7 +169,7 @@ Proč to nespadne s chybou: MikroORM neznámé pole v `fields` **tiše zahodí**
 (`@mikro-orm/knex/AbstractSqlDriver.js:1277-1280`). Endpoint tedy vrátí 200,
 jen bez těch dvou klíčů.
 
-Důsledek v UI: [page.tsx:215](backend/src/admin/routes/merchant-orders/page.tsx#L215)
+Důsledek v UI: [page.tsx:215](medusa_backend/src/admin/routes/merchant-orders/page.tsx#L215)
 vypisuje `order.payment_status || "Stav platby neznámý"` → **u každé objednávky
 vždy „Stav platby neznámý"**, i když ComGate v pořádku zachytil platbu.
 
@@ -178,7 +178,7 @@ nativně je stav **správně**, jen ho Denní práce neumí přečíst.
 
 ### 2.3 „Otevřít objednávku" neotevře nativní stránku přirozeně
 
-[page.tsx:131-138, 219-221](backend/src/admin/routes/merchant-orders/page.tsx#L131-L138)
+[page.tsx:131-138, 219-221](medusa_backend/src/admin/routes/merchant-orders/page.tsx#L131-L138)
 
 ```ts
 const getOrderHref = (orderId: string) => {
@@ -200,18 +200,18 @@ Dvě chyby:
 
 Nativní řešení je `Link` / `useNavigate` z `react-router-dom`. Admin extensions sdílejí
 router instanci s dashboardem — `react-router-dom` je v
-[medusa-config.js](backend/medusa-config.js) uveden v `build.rollupOptions.external`,
+[medusa-config.js](medusa_backend/medusa-config.js) uveden v `build.rollupOptions.external`,
 takže se nebundluje dvakrát. Klientská navigace je tedy okamžitá.
 
 ### 2.4 „Odesláno" nespustí nativní fulfilment
 
-**Root cause: v celém `backend/src/` není jediné volání fulfilment workflow.**
+**Root cause: v celém `medusa_backend/src/` není jediné volání fulfilment workflow.**
 
 Ověřeno `grep` napříč repozitářem — `createOrderFulfillmentWorkflow`,
 `createOrderShipmentWorkflow`, `cancelOrderFulfillmentWorkflow`,
 `markOrderFulfillmentAsDeliveredWorkflow` a `capturePaymentWorkflow` se **nevyskytují nikde**.
 
-[transition-merchant-order.ts](backend/src/workflows/transition-merchant-order.ts) dělá
+[transition-merchant-order.ts](medusa_backend/src/workflows/transition-merchant-order.ts) dělá
 pouze `service.updateMerchantOrderStates({ stage: "shipped" })` a vypustí event.
 Nativní objednávka zůstane `fulfillment_status: not_fulfilled` navždy.
 
@@ -233,16 +233,16 @@ Dva směry, oba rozbité:
 * **native → merchant**: když majitelka vytvoří fulfilment na nativní stránce objednávky,
   `merchant_order_state.stage` se nezmění. Není žádný subscriber na
   `shipment.created` / `order.fulfillment_created` — ověřeno v
-  [backend/src/subscribers/](backend/src/subscribers/) (existují pouze `order.placed` ×3,
+  [medusa_backend/src/subscribers/](medusa_backend/src/subscribers/) (existují pouze `order.placed` ×3,
   `customer.created`, `auth.password_reset`, `product.*`, `user invite`).
 
 Navíc `emitEventStep("merchant-order.stage-changed")` v
-[transition-merchant-order.ts:98](backend/src/workflows/transition-merchant-order.ts#L98)
+[transition-merchant-order.ts:98](medusa_backend/src/workflows/transition-merchant-order.ts#L98)
 vypouští event, který **nikdo neposlouchá** — mrtvý kód.
 
 ### 2.6 Chybný link direction
 
-[[orderId]/route.ts:34-36](backend/src/api/admin/merchant-orders/[orderId]/route.ts#L34-L36)
+[[orderId]/route.ts:34-36](medusa_backend/src/api/admin/merchant-orders/[orderId]/route.ts#L34-L36)
 žádá `production_order.*` na entitě `order`.
 
 Read-only linky jsou v Meduse **jednosměrné**. Dokumentace to říká doslova:
@@ -252,11 +252,11 @@ registruje `extendsConfig` výhradně na `serviceA`
 (`@medusajs/utils/dist/modules-sdk/define-link.js:298-336`).
 
 Link je definován jako `productionOrder → order`
-([production-order-order.ts](backend/src/links/production-order-order.ts)), takže
+([production-order-order.ts](medusa_backend/src/links/production-order-order.ts)), takže
 dotazovat se lze **jen** `entity: "production_order", fields: ["order.*"]`.
 Opačný směr tiše vrací nic.
 
-Stejná chyba se projeví ve výpisu: [page.tsx:271-274](backend/src/admin/routes/merchant-orders/page.tsx#L271-L274)
+Stejná chyba se projeví ve výpisu: [page.tsx:271-274](medusa_backend/src/admin/routes/merchant-orders/page.tsx#L271-L274)
 čte `order?.production_order?.stage`, ale list endpoint `production_order` vůbec
 nežádá → **badge „Zakázková výroba" se v Denní práci nikdy nezobrazí**.
 
@@ -266,20 +266,20 @@ nežádá → **badge „Zakázková výroba" se v Denní práci nikdy nezobraz�
 | --- | --- |
 | `formatAmount()` ve 2 souborech, `Intl.NumberFormat` s natvrdo `maximumFractionDigits: 2` | `getStylizedAmount()` / `getLocaleAmount()` (`@medusajs/dashboard/src/lib/money-amount-helpers.ts`) |
 | `toNumber()` na BigNumber ve 4 souborech | `MathBN` z `@medusajs/framework/utils` |
-| `setMerchantStage()` v [actions/route.ts:60-76](backend/src/api/admin/made-to-order/orders/[orderId]/actions/route.ts#L60-L76) — zapisuje stav mimo workflow, bez zámku i bez validace přechodů | `transitionMerchantOrderWorkflow` |
-| Ruční stránkování + `summary` počítané načtením **všech** řádků `listMerchantOrderStates({})` ([route.ts:53](backend/src/api/admin/merchant-orders/route.ts#L53)) | `listAndCount` + agregace v DB |
-| Vlastní list-page layout (`<article className="grid …">`) | `DataTable` + `useDataTable` z `@medusajs/ui` (projekt je už používá v [reviews/page.tsx](backend/src/admin/routes/reviews/page.tsx) a [bundled-products/page.tsx](backend/src/admin/routes/bundled-products/page.tsx)) |
+| `setMerchantStage()` v [actions/route.ts:60-76](medusa_backend/src/api/admin/made-to-order/orders/[orderId]/actions/route.ts#L60-L76) — zapisuje stav mimo workflow, bez zámku i bez validace přechodů | `transitionMerchantOrderWorkflow` |
+| Ruční stránkování + `summary` počítané načtením **všech** řádků `listMerchantOrderStates({})` ([route.ts:53](medusa_backend/src/api/admin/merchant-orders/route.ts#L53)) | `listAndCount` + agregace v DB |
+| Vlastní list-page layout (`<article className="grid …">`) | `DataTable` + `useDataTable` z `@medusajs/ui` (projekt je už používá v [reviews/page.tsx](medusa_backend/src/admin/routes/reviews/page.tsx) a [bundled-products/page.tsx](medusa_backend/src/admin/routes/bundled-products/page.tsx)) |
 | `initialize-merchant-order` subscriber dělá byznys logiku přímo v handleru (bez kompenzace, bez zámku) | workflow + `emitEventStep` |
 
 ### 2.8 Drobnosti
 
 * `created_at: record.created_at ?? order?.created_at`
-  ([page.tsx:261](backend/src/admin/routes/merchant-orders/page.tsx#L261)) — `record` je
+  ([page.tsx:261](medusa_backend/src/admin/routes/merchant-orders/page.tsx#L261)) — `record` je
   řádek `merchant_order_state`, takže se zobrazuje **datum vzniku stavu, ne objednávky**.
 * Objednávky bez `merchant_order_state` (vzniklé před nasazením modulu, nebo když
   subscriber selhal) se v Denní práci **nikdy neobjeví**.
 * `@medusajs/draft-order@2.18.0` je nainstalovaný a sestavený v `node_modules`, ale
-  **není zaregistrovaný** — v [medusa-config.js](backend/medusa-config.js) chybí klíč `plugins`.
+  **není zaregistrovaný** — v [medusa-config.js](medusa_backend/medusa-config.js) chybí klíč `plugins`.
 
 ---
 
@@ -336,7 +336,7 @@ takže rodič je vždy zpracován první. Dokumentace to potvrzuje pro `src/admi
 Cílová struktura:
 
 ```
-backend/src/admin/routes/denni-prace/
+medusa_backend/src/admin/routes/denni-prace/
   page.tsx                  label: "Denní práce"      (bez `nested`!)  → /denni-prace
   nove/page.tsx             label: "Nové"                              → /denni-prace/nove
   pripravujeme/page.tsx     label: "Připravujeme"     rank: 20
@@ -361,7 +361,7 @@ if (parentItem?.nested && NESTED_ROUTE_POSITIONS.includes(parentItem?.nested) &&
 ```
 
 Současná Denní práce **má** `nested: "/orders"`
-([page.tsx:352-357](backend/src/admin/routes/merchant-orders/page.tsx#L352-L357)).
+([page.tsx:352-357](medusa_backend/src/admin/routes/merchant-orders/page.tsx#L352-L357)).
 Aby mohla mít podpoložky, musí se `nested` **odstranit** a stát se samostatnou
 top-level položkou (dashboard ji pak vykreslí ze skupiny `coreExtensions`,
 `main-layout.tsx:311, 337-349`).
@@ -444,19 +444,19 @@ Každý slice je samostatně nasaditelný a samostatně ověřitelný. Po každ�
 `pnpm typecheck` → `pnpm lint` → backend build → admin build. Bez zeleného výsledku
 se nepokračuje.
 
-> **Poznámka k současným skriptům:** `backend/package.json` dnes **nemá** `typecheck`
+> **Poznámka k současným skriptům:** `medusa_backend/package.json` dnes **nemá** `typecheck`
 > ani `lint` skript. Slice 0 je proto musí doplnit (`tsc --noEmit`, resp. eslint),
 > jinak nelze požadovaný verifikační cyklus vůbec spustit.
 
 ### Slice 0 — příprava (bez funkční změny)
 
-* Doplnit `typecheck` a `lint` skripty do `backend/package.json`.
+* Doplnit `typecheck` a `lint` skripty do `medusa_backend/package.json`.
 * Ověřit, že `medusa build` (backend + admin) projde na čistém stromu.
 * **Výstup:** zelený baseline.
 
 ### Slice 1 — opravit čtení dat (nejvyšší poměr přínos/riziko)
 
-Přepsat [GET /admin/merchant-orders](backend/src/api/admin/merchant-orders/route.ts) tak, aby:
+Přepsat [GET /admin/merchant-orders](medusa_backend/src/api/admin/merchant-orders/route.ts) tak, aby:
 
 1. z `merchant_order_state` získal jen `order_id` + stage (stránkovaně, `listAndCount`),
 2. objednávky načetl přes **`getOrdersListWorkflow`** s `filters: { id: [...] }` —
@@ -561,7 +561,7 @@ přes layout customization.
 * Admin API – Create Fulfillment — https://docs.medusajs.com/api/admin#orders_postordersidfulfillments
 * Admin API – Create Shipment — https://docs.medusajs.com/api/admin#orders_postordersidfulfillmentsfulfillment_idshipments
 
-**Zdrojový kód 2.18.0 (`backend/node_modules/`)**
+**Zdrojový kód 2.18.0 (`medusa_backend/node_modules/`)**
 
 | Tvrzení | Soubor |
 | --- | --- |
@@ -655,7 +655,7 @@ zakázková výroba se zaplacenou zálohou skončila ve frontě problémů.
 `@medusajs/dashboard` vystavuje jen `LayoutComposer`, `ConfigurableDataTable`,
 `createTableAdapter` a `defineCellRenderer`. Import z `@medusajs/dashboard/src/...` by
 sahal do interních částí balíčku a rozbil se při upgradu. Lokální helper
-[format.ts](backend/src/admin/lib/format.ts) proto zůstává, ale chová se stejně jako
+[format.ts](medusa_backend/src/admin/lib/format.ts) proto zůstává, ale chová se stejně jako
 nativní: počet desetinných míst bere z měny, ne natvrdo.
 
 **R7 — Denní práce ztratila `nested: "/orders"`.**
@@ -741,7 +741,7 @@ V kódu bylo provedeno to, co jít mohlo:
 Zbytek pořadí (proložení s nativními sekcemi) vyžaduje zápis do sdíleného, perzistentního
 stavu (`is_default: true` mění layout pro **všechny** adminy) — proto nebyl proveden
 automaticky. Přesný payload a curl příkaz jsou v
-[backend/scripts/set-sidebar-order.md](backend/scripts/set-sidebar-order.md), včetně
+[medusa_backend/scripts/set-sidebar-order.md](medusa_backend/scripts/set-sidebar-order.md), včetně
 rollbacku (`DELETE` na stejný endpoint).
 
 ---

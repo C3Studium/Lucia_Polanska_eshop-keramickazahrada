@@ -6,7 +6,7 @@
  * `GET /store/legal/facts` (`@lib/data/legal-facts` → `getLegalFacts()`).
  * Tenhle soubor je jen ZÁLOHA pro chvíli, kdy backend neodpovídá, a výchozí
  * hodnota testů — stejné hodnoty má backend jako výchozí
- * (`backend/src/lib/legal-facts.ts`).
+ * (`medusa_backend/src/lib/legal-facts.ts`).
  *
  * Hodnota `null` = zadavatel ji zatím nedodal. V textu se pak `{{klíč}}`
  * vykreslí jako zvýrazněné `[[DOPLNIT: …]]` s popisem z `missing` a otázka je

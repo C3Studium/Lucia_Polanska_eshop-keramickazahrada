@@ -80,7 +80,7 @@ jinak `in_transit`), vždy se uloží syrová událost.
 
 ## 2. Datový model — modul `parcel-tracking`
 
-`backend/src/modules/parcel-tracking` (DML + ruční migrace jako u
+`medusa_backend/src/modules/parcel-tracking` (DML + ruční migrace jako u
 `return-request`), model `parcel_tracking`:
 
 | pole | typ | poznámka |
@@ -142,12 +142,12 @@ doplnit `trackingLink` = `https://www.postaonline.cz/trackandtrace/-/zasilka/cis
 
 ## 5. Job + API
 
-**Job `backend/src/jobs/watch-parcel-tracking.ts`** — `*/30 * * * *`: řádky
+**Job `medusa_backend/src/jobs/watch-parcel-tracking.ts`** — `*/30 * * * *`: řádky
 `done = false` s `parcel_code`, max 50 za běh, seřazené podle
 `last_checked_at` (nejstarší první). Pro každý: dotaz ČP (timeout 10 s, chyba
 sítě → jen log a `last_checked_at`), `applyParcelEvents`. Log souhrn.
 
-**Admin API** (`backend/src/api/admin/merchant-orders/[orderId]/tracking/route.ts`):
+**Admin API** (`medusa_backend/src/api/admin/merchant-orders/[orderId]/tracking/route.ts`):
 
 - `GET` → `{ tracking: ParcelTracking | null, parcel_code: string | null (z metadat, i bez záznamu), tracking_url: string | null, simulate_allowed: boolean, carrier_label: string }`
 - `POST { action: "start" }` → založí záznam z metadat (400 bez čísla zásilky).
@@ -187,7 +187,7 @@ je k dispozici a liší se. Text: „kousek je u vás už týden…". Helper
 
 ## 7. Admin widget
 
-`backend/src/admin/widgets/cp-tracking.tsx`, zone `order.details.side.after`
+`medusa_backend/src/admin/widgets/cp-tracking.tsx`, zone `order.details.side.after`
 (pod štítkem; vzor `cp-label.tsx`: QueryClientProvider, `sdk.client.fetch`,
 skrýt u osobního odběru / mimo ČP). Obsah:
 

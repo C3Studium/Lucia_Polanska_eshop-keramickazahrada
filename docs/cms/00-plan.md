@@ -35,7 +35,7 @@ upravit, stáhnout i smazat; revize píše jen Studio). Proto:
 ## Smlouvy (kontrakty mezi částmi)
 
 ### A. Backend — Právní údaje
-- `backend/src/lib/legal-facts.ts`: `LEGAL_FACT_KEYS` (19 klíčů = `storefront/src/lib/legal/facts.ts`),
+- `medusa_backend/src/lib/legal-facts.ts`: `LEGAL_FACT_KEYS` (19 klíčů = `storefront/src/lib/legal/facts.ts`),
   výchozí hodnoty = `FACTS` ze storefrontu (identita + `delivery.dispatchTime`, zbytek `null`),
   popisky/nápověda/skupiny/max. délky pro formulář, `resolveLegalFacts(settings)`.
 - merchant setting `legal_facts`: objekt `{ [klíč]: string }`; chybějící klíč = výchozí hodnota,

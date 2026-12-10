@@ -1,7 +1,15 @@
 {
   "scripts": {
     "legal:build": "cd storefront && node scripts/legal-build.mjs",
-    "legal:upload": "cd backend && node scripts/legal-upload.mjs"
+    "legal:upload": "cd medusa_backend && node scripts/legal-upload.mjs",
+    "medusa:dev": "cd medusa_backend && pnpm dev",
+    "medusa:build": "cd medusa_backend && pnpm build",
+    "medusa:start": "cd medusa_backend && pnpm start",
+    "backend:build": "cd backend && cargo build --release",
+    "backend:start": "cd backend && cargo run --release",
+    "backend:test": "cd backend && cargo test --release",
+    "compare:smoke": "node backend/tools/smoke.mjs",
+    "compare:admin": "node backend/tools/admin-check.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2"

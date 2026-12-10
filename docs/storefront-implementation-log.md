@@ -429,7 +429,7 @@ being honest — and editing it twice would risk conflicting edits. A4 keeps the
 and a 500 risk — spec §12) is gone along with the duplicate label that pointed near it. A second
 0-byte file the audit did not list, `src/app/api/reset-password/route.ts`, is also gone: verified
 first that nothing references it and that the backend's password-reset e-mail links to the
-`/reset-password` **page**, not this route (`backend/src/subscribers/handle-reset-password.ts:49`,
+`/reset-password` **page**, not this route (`medusa_backend/src/subscribers/handle-reset-password.ts:49`,
 read-only check). `[maintainability]` `[trust]`
 
 **Gate**
@@ -1536,7 +1536,7 @@ only `pp_comgate_comgate` / `pp_system_default` with three `ceska-posta-fulfillm
 options. The code for `/progress` **is** in `main` — it simply has not been deployed.
 
 That turned out to be an advantage: rather than trusting the brief I read
-`backend/src/api/store/orders/[id]/progress/route.ts` (read-only) and built against the real
+`medusa_backend/src/api/store/orders/[id]/progress/route.ts` (read-only) and built against the real
 implementation. Its response shape matches the brief exactly, and the route additionally **401s**
 when unauthenticated, which the brief does not mention.
 

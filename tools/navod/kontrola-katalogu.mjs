@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '../..');
-const kat = fs.readFileSync(path.join(root, 'backend/src/admin/lib/navod-katalog.ts'), 'utf8');
+const kat = fs.readFileSync(path.join(root, 'medusa_backend/src/admin/lib/navod-katalog.ts'), 'utf8');
 const manifest = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '.vystup/manifest.json'), 'utf8'));
 const klipyVKatalogu = [...kat.matchAll(/klic: "([a-z0-9.-]+)", popis/g)].map((x) => x[1]);
 const temata = [...kat.matchAll(/klic: "([a-z0-9.-]+)",\s*\n\s*sekce/g)].map((x) => x[1]);
@@ -21,7 +21,7 @@ const projit = (dir) => {
     else if (/\.tsx?$/.test(e.name)) for (const m of fs.readFileSync(p, 'utf8').matchAll(/(?:tema|tip)="([a-z0-9.-]+)"/g)) tipy.add(m[1]);
   }
 };
-projit(path.join(root, 'backend/src/admin'));
+projit(path.join(root, 'medusa_backend/src/admin'));
 
 const vypis = (nadpis, seznam) => console.log(`${nadpis}: ${seznam.length ? seznam.join(', ') : '—'}`);
 const adminKlipy = Object.entries(manifest).filter(([, m]) => m.oblast === 'admin').map(([k]) => k);

@@ -13,7 +13,7 @@ Your human counterpart is **Matěj** (developer, owner of this repo). He holds a
 ## 2. Documents — authority order
 
 1. **`WorkflowPlan.md`** — the authoritative spec: 26 sections, §24 roadmap (phases P0–P12 with task IDs `P<phase>-<n>`), §25 acceptance criteria, §26 decisions **D1–D8** and amendments **A1–A3**. D/A entries supersede any conflicting sentence anywhere else in the document.
-2. **Installed source** (`backend/node_modules/@medusajs/*`) and the repo itself — ground truth for what exists today. The plan's factual claims were verified against source at file:line on 2026-08-04. Trust them; re-verify only the specific claim you are about to build on.
+2. **Installed source** (`medusa_backend/node_modules/@medusajs/*`) and the repo itself — ground truth for what exists today. The plan's factual claims were verified against source at file:line on 2026-08-04. Trust them; re-verify only the specific claim you are about to build on.
 3. **`docs/denni-prace-audit.md`** — background: the architecture audit plus §9 implementation log of what is already built and green (Slices 0–8). Read §9–§12 before coding. Do not re-derive its findings and do not re-audit the backend — the commissioning explicitly prohibits rereading everything.
 4. **Official Medusa 2.18 docs** (reference URLs in audit §7) — for any native API you use. Never guess an API shape: read the installed source or the docs first.
 
@@ -36,17 +36,17 @@ Your human counterpart is **Matěj** (developer, owner of this repo). He holds a
 
 Slices 0–8 (audit §9) are implemented, typechecked and built. Modify these only where a §24 task explicitly says so:
 
-- `backend/src/modules/merchant-order/stages.ts` + `payment-state.ts` — stage machine, transitions, payment-problem derivation (single source of truth).
-- `backend/src/workflows/transition-merchant-order.ts` — guarded transitions + `reconcile: true` flag for system facts.
-- `backend/src/workflows/ship-merchant-order.ts` — ship orchestrator over native fulfilment/shipment workflows (P3-4/P3-5/P4-1 extend this file).
-- `backend/src/subscribers/reconcile-merchant-order.ts` — fulfilment/shipment/cancel/capture reconciliation (P3-1 extends).
-- `backend/src/subscribers/initialize-merchant-order.ts` — order.placed → initial stage by payment.
-- `backend/src/api/admin/merchant-orders/…` — list/detail/PATCH routes + `projection.ts` flat DTO (uses `getOrdersListWorkflow`/`getOrderDetailWorkflow`).
-- `backend/src/admin/routes/denni-prace/…` + `components/merchant-order-queue.tsx` + `widgets/merchant-order-state.tsx` — queue UI, stage pages, order-detail widget.
-- `backend/src/admin/lib/format.ts` — money/date formatting (use this; see trap 3).
-- Draft-order plugin registered in `medusa-config.js`; reviews page top-level; sidebar-order payload documented in `backend/scripts/set-sidebar-order.md` (P1-4 extends it).
+- `medusa_backend/src/modules/merchant-order/stages.ts` + `payment-state.ts` — stage machine, transitions, payment-problem derivation (single source of truth).
+- `medusa_backend/src/workflows/transition-merchant-order.ts` — guarded transitions + `reconcile: true` flag for system facts.
+- `medusa_backend/src/workflows/ship-merchant-order.ts` — ship orchestrator over native fulfilment/shipment workflows (P3-4/P3-5/P4-1 extend this file).
+- `medusa_backend/src/subscribers/reconcile-merchant-order.ts` — fulfilment/shipment/cancel/capture reconciliation (P3-1 extends).
+- `medusa_backend/src/subscribers/initialize-merchant-order.ts` — order.placed → initial stage by payment.
+- `medusa_backend/src/api/admin/merchant-orders/…` — list/detail/PATCH routes + `projection.ts` flat DTO (uses `getOrdersListWorkflow`/`getOrderDetailWorkflow`).
+- `medusa_backend/src/admin/routes/denni-prace/…` + `components/merchant-order-queue.tsx` + `widgets/merchant-order-state.tsx` — queue UI, stage pages, order-detail widget.
+- `medusa_backend/src/admin/lib/format.ts` — money/date formatting (use this; see trap 3).
+- Draft-order plugin registered in `medusa-config.js`; reviews page top-level; sidebar-order payload documented in `medusa_backend/scripts/set-sidebar-order.md` (P1-4 extends it).
 
-Existing custom modules (keep, extend only as specified): merchant-order, made-to-order, merchant-catalog, bundled-product, product-review, restock, wishlist, comgate provider, resend templates (34 Czech e-mail templates in `backend/src/modules/resend/emails/` — P5 wires them; almost no new templates needed).
+Existing custom modules (keep, extend only as specified): merchant-order, made-to-order, merchant-catalog, bundled-product, product-review, restock, wishlist, comgate provider, resend templates (34 Czech e-mail templates in `medusa_backend/src/modules/resend/emails/` — P5 wires them; almost no new templates needed).
 
 ## 5. Execution protocol
 

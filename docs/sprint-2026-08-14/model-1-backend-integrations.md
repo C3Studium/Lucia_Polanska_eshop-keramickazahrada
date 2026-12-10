@@ -6,14 +6,14 @@ is Czech, code and comments English. Do NOT commit — leave all changes in the
 working tree. Do NOT add npm dependencies (use `fetch`); do NOT edit `package.json`.
 
 Three other models work in this repo in parallel. **File ownership — you may edit:**
-- `backend/src/modules/ceskaPostaFulfillment/**`
-- `backend/src/modules/zasilkovnaFulfillment/**`
-- `backend/src/modules/resend/**` (you are the ONLY model allowed here)
-- `backend/medusa-config.js` (you are the ONLY model allowed here)
-- `backend/.env.template`
-- NEW files you create: `backend/src/modules/idoklad/**` (or `src/lib/idoklad*`),
-  new subscribers `backend/src/subscribers/issue-invoice*.ts`, new admin widget
-  `backend/src/admin/widgets/order-invoice.tsx`, new unit tests.
+- `medusa_backend/src/modules/ceskaPostaFulfillment/**`
+- `medusa_backend/src/modules/zasilkovnaFulfillment/**`
+- `medusa_backend/src/modules/resend/**` (you are the ONLY model allowed here)
+- `medusa_backend/medusa-config.js` (you are the ONLY model allowed here)
+- `medusa_backend/.env.template`
+- NEW files you create: `medusa_backend/src/modules/idoklad/**` (or `src/lib/idoklad*`),
+  new subscribers `medusa_backend/src/subscribers/issue-invoice*.ts`, new admin widget
+  `medusa_backend/src/admin/widgets/order-invoice.tsx`, new unit tests.
 
 Do NOT touch: `src/api/**`, `src/lib/constants.ts`, `src/admin/routes/**`,
 existing subscribers, jobs, other workflows. If a task seems to need them, note

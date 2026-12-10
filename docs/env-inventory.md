@@ -2,7 +2,7 @@
 
 Task **P0-3** of `WorkflowPlan.md` §24. Variable **names and meanings only** —
 this file never contains values. Values live in Railway's variable editor and in
-the untracked `backend/.env` / `storefront/.env.local`.
+the untracked `medusa_backend/.env` / `storefront/.env.local`.
 
 ## Services
 
@@ -15,7 +15,7 @@ the untracked `backend/.env` / `storefront/.env.local`.
 
 ## Backend variables
 
-Everything the backend reads goes through `backend/src/lib/constants.ts`; the
+Everything the backend reads goes through `medusa_backend/src/lib/constants.ts`; the
 table follows that file's order.
 
 ### Core (required)

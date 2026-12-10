@@ -70,7 +70,7 @@ empty state. Nízký stav should name the real threshold („3 kusy"), which pro
 
 ## 4. Sidebar order (Phase 1 — your action)
 
-Apply the payload in [backend/scripts/set-sidebar-order.md](../backend/scripts/set-sidebar-order.md)
+Apply the payload in [medusa_backend/scripts/set-sidebar-order.md](../medusa_backend/scripts/set-sidebar-order.md)
 **on staging first**.
 
 1. Log in as a **second** admin user and confirm the §2.2 order.

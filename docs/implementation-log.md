@@ -22,7 +22,7 @@ Gate for every task: `cd backend && pnpm typecheck && pnpm build`.
 
 ## P0-1 — runtime facts   (2026-08-04)   **BLOCKED — needs Matěj**
 
-- Files: `backend/scripts/p0-runtime-facts.mjs` (new, read-only collector).
+- Files: `medusa_backend/scripts/p0-runtime-facts.mjs` (new, read-only collector).
 - Native used: admin read endpoints only (`/admin/stock-locations`,
   `/admin/fulfillment-providers`, `/admin/shipping-options`, `/admin/orders`)
   plus the repo's own `/admin/made-to-order/products`.
@@ -41,8 +41,8 @@ reads:
 | --- | --- |
 | `GET https://backend-production-81e2.up.railway.app/health` | `200` |
 | `GET …/admin/stock-locations` (no auth) | `401` |
-| `backend/.env` `DATABASE_URL` host | `postgres-qd3s.railway.internal` — Railway-private, `NXDOMAIN` from outside |
-| `backend/.env` | no `MEDUSA_ADMIN_EMAIL` / `MEDUSA_ADMIN_PASSWORD` |
+| `medusa_backend/.env` `DATABASE_URL` host | `postgres-qd3s.railway.internal` — Railway-private, `NXDOMAIN` from outside |
+| `medusa_backend/.env` | no `MEDUSA_ADMIN_EMAIL` / `MEDUSA_ADMIN_PASSWORD` |
 
 So neither the admin API nor the database is reachable from a development
 machine without credentials Matěj holds.
@@ -106,8 +106,8 @@ in P1, P2, P3, P5 and the rest of P6 is independent of it.
   the same admin access as P0-1 and is step 5 of the collector script above.
 - Static half done here: the Packeta shipping options are identified by
   `provider_id` — the provider registers as `id: "packeta"` with
-  `static identifier = "packeta"` (`backend/medusa-config.js:138-141`,
-  `backend/src/modules/zasilkovnaFulfillment/service.ts:9`), so its options carry
+  `static identifier = "packeta"` (`medusa_backend/medusa-config.js:138-141`,
+  `medusa_backend/src/modules/zasilkovnaFulfillment/service.ts:9`), so its options carry
   `provider_id = "packeta_packeta"`. The script matches on that plus the option
   name, so it stays correct even if the composed id differs at runtime.
 
@@ -162,9 +162,9 @@ the client's admin account on production — Matěj's click, per brief §7.1.
 
 ## P0-3 — env inventory   (2026-08-04)
 
-- Files: `backend/src/lib/constants.ts` (added `DEV_NOTIFICATION_EMAIL`,
+- Files: `medusa_backend/src/lib/constants.ts` (added `DEV_NOTIFICATION_EMAIL`,
   `OWNER_NOTIFICATION_EMAIL`, `BALIKOVNA_API_URL|KEY|SECRET|CUSTOMER_ID`;
-  documented `PACKETA_API_KEY` as legacy per D8), `backend/.env.template`,
+  documented `PACKETA_API_KEY` as legacy per D8), `medusa_backend/.env.template`,
   `docs/env-inventory.md` (new).
 - Native used: none (configuration only).
 - Custom added: six optional env constants. Native Medusa has no place for
@@ -176,7 +176,7 @@ the client's admin account on production — Matěj's click, per brief §7.1.
   the provider's record-only fallback is the default.
 - Gate: typecheck ✓ · build ✓ (backend 6.25 s, admin 16.82 s) · tests: none yet.
 - Notes for Matěj: no secrets committed — only names and semantics. Local
-  `backend/.env` was deliberately **not** modified; empty and absent behave
+  `medusa_backend/.env` was deliberately **not** modified; empty and absent behave
   identically. Add the two notification addresses in Railway when convenient
   (see `docs/env-inventory.md` → „What Matěj needs to do").
 
@@ -206,9 +206,9 @@ findings exist. Everything else proceeds.
 
 ## P1-1 — merchant-settings accessor (A3)   (2026-08-04)
 
-- Files: `backend/src/lib/merchant-settings.ts` (new),
-  `backend/src/lib/__tests__/merchant-settings.unit.spec.ts` (new),
-  `backend/jest.config.js` (new), `backend/package.json` (`test:unit` script).
+- Files: `medusa_backend/src/lib/merchant-settings.ts` (new),
+  `medusa_backend/src/lib/__tests__/merchant-settings.unit.spec.ts` (new),
+  `backend/jest.config.js` (new), `medusa_backend/package.json` (`test:unit` script).
 - Native used: `updateStoresWorkflow` (`@medusajs/medusa/core-flows`) for writes;
   the store module service for reads. No direct module writes, no SQL.
 - Custom added: one accessor file. Native Medusa has no generic settings store —
@@ -273,11 +273,11 @@ pre-existing convention and was left alone. Integration tests with
 
 ## P1-2 — move the made-to-order section   (2026-08-04)
 
-- Files: `backend/src/admin/routes/made-to-order/page.tsx` → moved (git mv) to
-  `backend/src/admin/routes/zakazkova-vyroba/produkty/page.tsx`;
-  `backend/src/admin/routes/made-to-order/page.tsx` recreated as a redirect stub;
-  `backend/src/admin/routes/zakazkova-vyroba/page.tsx` (new section landing);
-  `backend/src/admin/routes/zakazkova-vyroba/zakazky/page.tsx` (new route, filled
+- Files: `medusa_backend/src/admin/routes/made-to-order/page.tsx` → moved (git mv) to
+  `medusa_backend/src/admin/routes/zakazkova-vyroba/produkty/page.tsx`;
+  `medusa_backend/src/admin/routes/made-to-order/page.tsx` recreated as a redirect stub;
+  `medusa_backend/src/admin/routes/zakazkova-vyroba/page.tsx` (new section landing);
+  `medusa_backend/src/admin/routes/zakazkova-vyroba/zakazky/page.tsx` (new route, filled
   in by P6-1).
 - Native used: `defineRouteConfig` + the dashboard's parent-path child grouping.
 - Custom added: nothing beyond the pages themselves.
@@ -323,12 +323,12 @@ it stays reachable for bookmarks without appearing twice in the sidebar — the
 
 ## P1-3 — Sklad children, reviews tabs, seasonal selections   (2026-08-04)
 
-- Files: `backend/src/admin/routes/sklad-nizky-stav/page.tsx` (new),
-  `backend/src/admin/routes/sklad-vyprodano/page.tsx` (new),
-  `backend/src/admin/routes/sezonni-vybery/page.tsx` (new),
-  `backend/src/admin/routes/reviews/page.tsx` (tabs),
-  `backend/src/api/admin/reviews/route.ts` (status filter),
-  `backend/src/admin/lib/format.ts` (`formatDate`).
+- Files: `medusa_backend/src/admin/routes/sklad-nizky-stav/page.tsx` (new),
+  `medusa_backend/src/admin/routes/sklad-vyprodano/page.tsx` (new),
+  `medusa_backend/src/admin/routes/sezonni-vybery/page.tsx` (new),
+  `medusa_backend/src/admin/routes/reviews/page.tsx` (tabs),
+  `medusa_backend/src/api/admin/reviews/route.ts` (status filter),
+  `medusa_backend/src/admin/lib/format.ts` (`formatDate`).
 - Native used: `nested: "/inventory"` route placement; `validateAndTransformQuery`'s
   `req.filterableFields` for the review status filter; `query.graph` for both lists.
 - Custom added: three pages and one query parameter. No new module, no migration.
@@ -396,7 +396,7 @@ dashboard accepts, and neither has children — so they do not hit the
 
 ## P1-4 — sidebar default layout payload   (2026-08-04)   apply is Matěj's
 
-- Files: `backend/scripts/set-sidebar-order.md` (rewritten for the §2.2 target).
+- Files: `medusa_backend/scripts/set-sidebar-order.md` (rewritten for the §2.2 target).
 - Native used: `POST /admin/layouts/sidebar/configuration` — the Layout
   Configuration mechanism, which is the only thing that can interleave native and
   extension sidebar items (§2.1).
@@ -467,7 +467,7 @@ The gate from here on is **typecheck + build + test:unit**.
 5. Sezónní výběry loads. If selections exist they appear under the right tab
    (check one whose `ends_at` has passed — it belongs under Archivované even if
    its status still says published).
-6. Apply the sidebar payload from `backend/scripts/set-sidebar-order.md` on
+6. Apply the sidebar payload from `medusa_backend/scripts/set-sidebar-order.md` on
    staging, log in as a **second** admin user and confirm the §2.2 order and the
    hidden sections. Then production.
 7. Nothing under Nastavení changed — spot-check one settings page.
@@ -480,7 +480,7 @@ the page itself lands in P2-3.
 
 ## P2-1 — feed notification provider   (2026-08-04)
 
-- Files: `backend/medusa-config.js`, `backend/package.json`,
+- Files: `medusa_backend/medusa-config.js`, `medusa_backend/package.json`,
   `backend/pnpm-lock.yaml`.
 - Native used: `@medusajs/notification` + `@medusajs/notification-local`, which
   the admin bell already reads (`channel: "feed"`).
@@ -516,13 +516,13 @@ the page itself lands in P2-3.
 
 ## P2-2 — notify helper + first five merchant notifications   (2026-08-04)
 
-- Files: `backend/src/lib/notify.ts` (new),
-  `backend/src/lib/__tests__/notify.unit.spec.ts` (new),
-  `backend/src/subscribers/merchant-notifications.ts` (new),
-  `backend/src/modules/resend/emails/merchant-notification.tsx` (new),
-  `backend/src/modules/resend/service.ts` (template registration + subject),
-  `backend/src/workflows/create-review.ts` (emits `review.created`),
-  `backend/src/api/hooks/payment/pp_comgate_comgate/route.ts` (emits
+- Files: `medusa_backend/src/lib/notify.ts` (new),
+  `medusa_backend/src/lib/__tests__/notify.unit.spec.ts` (new),
+  `medusa_backend/src/subscribers/merchant-notifications.ts` (new),
+  `medusa_backend/src/modules/resend/emails/merchant-notification.tsx` (new),
+  `medusa_backend/src/modules/resend/service.ts` (template registration + subject),
+  `medusa_backend/src/workflows/create-review.ts` (emits `review.created`),
+  `medusa_backend/src/api/hooks/payment/pp_comgate_comgate/route.ts` (emits
   `made-to-order.balance-paid`).
 - Native used: `createNotifications` (dedupe, audit and delivery all come free),
   `emitEventStep`, the event bus, `getLastPaymentStatus`, `query.graph`.
@@ -668,11 +668,11 @@ Two supporting changes it needs to be safe:
 
 ## P2-3 — operations summary endpoint + /prehled page   (2026-08-04)
 
-- Files: `backend/src/api/admin/operations/summary/route.ts` (new),
-  `backend/src/admin/routes/prehled/page.tsx` (new),
-  `backend/src/lib/inventory-alerts.ts` (new),
-  `backend/src/lib/__tests__/inventory-alerts.unit.spec.ts` (new),
-  `backend/src/admin/components/merchant-order-queue.tsx` (exports `OrderRow`),
+- Files: `medusa_backend/src/api/admin/operations/summary/route.ts` (new),
+  `medusa_backend/src/admin/routes/prehled/page.tsx` (new),
+  `medusa_backend/src/lib/inventory-alerts.ts` (new),
+  `medusa_backend/src/lib/__tests__/inventory-alerts.unit.spec.ts` (new),
+  `medusa_backend/src/admin/components/merchant-order-queue.tsx` (exports `OrderRow`),
   rank renumbering in `denni-prace/page.tsx` and `reviews/page.tsx`.
 - Native used: `getOrdersListWorkflow` (the only source of correct totals and
   computed `payment_status`), `query.graph` for reviews, price lists, seasonal
@@ -740,10 +740,10 @@ window focus, since this page sits open on a workbench all day.
 
 ## P2-4 — failed-e-mail visibility   (2026-08-04)
 
-- Files: `backend/src/api/admin/operations/emails/route.ts` (new),
-  `backend/src/api/admin/notifications/[id]/retry/route.ts` (new),
-  `backend/src/jobs/watch-failed-emails.ts` (new),
-  `backend/src/admin/routes/prehled/emaily/page.tsx` (new).
+- Files: `medusa_backend/src/api/admin/operations/emails/route.ts` (new),
+  `medusa_backend/src/api/admin/notifications/[id]/retry/route.ts` (new),
+  `medusa_backend/src/jobs/watch-failed-emails.ts` (new),
+  `medusa_backend/src/admin/routes/prehled/emaily/page.tsx` (new).
 - Native used: the notification module's records and `createNotifications`; the
   model's own `original_notification_id` column for chaining retries.
 - Custom added: a list endpoint, a retry endpoint, a poller and a page.
@@ -799,9 +799,9 @@ Přehled 0, Denní práce 10, Zakázková výroba 20, Recenze 30, Sezónní výb
 
 ## P2-5 — daily summary   (2026-08-04)
 
-- Files: `backend/src/jobs/send-daily-summary.ts` (new),
-  `backend/src/modules/resend/emails/merchant-daily-summary.tsx` (new),
-  `backend/src/modules/resend/service.ts` (template registration).
+- Files: `medusa_backend/src/jobs/send-daily-summary.ts` (new),
+  `medusa_backend/src/modules/resend/emails/merchant-daily-summary.tsx` (new),
+  `medusa_backend/src/modules/resend/service.ts` (template registration).
 - Native used: `getOrdersListWorkflow` for takings (the only source of the
   computed `payment_status`), `query.graph` for drafts and carts,
   `createNotifications` for delivery and dedupe.
@@ -875,7 +875,7 @@ column or an index.
 
 ## P3-1 — cancelled orders leave the queues   (2026-08-04)
 
-- Files: `backend/src/subscribers/reconcile-merchant-order.ts`.
+- Files: `medusa_backend/src/subscribers/reconcile-merchant-order.ts`.
 - Native used: the `order.canceled` event (`@medusajs/utils/dist/core-flows/events.js:149`).
 - Custom added: one handler on the existing reconciliation subscriber.
 - Deviations: none.
@@ -892,9 +892,9 @@ and un-shipping it would make the queue lie.
 
 ## P3-2, P3-3 — pagination, live refetch, backfill   (2026-08-04)
 
-- Files: `backend/src/admin/components/merchant-order-queue.tsx`,
-  `backend/src/admin/routes/denni-prace/page.tsx`,
-  `backend/src/api/admin/merchant-orders/backfill/route.ts` (new).
+- Files: `medusa_backend/src/admin/components/merchant-order-queue.tsx`,
+  `medusa_backend/src/admin/routes/denni-prace/page.tsx`,
+  `medusa_backend/src/api/admin/merchant-orders/backfill/route.ts` (new).
 - Native used: the module service's own paginated counts; `getOrdersListWorkflow`
   for the backfill scan (the only source of the computed `payment_status` the
   initial stage is derived from).
@@ -926,15 +926,15 @@ years later.
 
 ## P3-4, P3-5 — the A2 ship gate, the lock, and failure #10   (2026-08-04)
 
-- Files: `backend/src/lib/ship-gate.ts` (new),
-  `backend/src/lib/__tests__/ship-gate.unit.spec.ts` (new),
-  `backend/src/workflows/steps/assert-ship-gate.ts` (new),
-  `backend/src/workflows/ship-merchant-order.ts`,
-  `backend/src/api/admin/merchant-orders/projection.ts`,
-  `backend/src/api/admin/merchant-orders/route.ts`,
-  `backend/src/api/admin/merchant-orders/[orderId]/route.ts`,
-  `backend/src/api/admin/operations/summary/route.ts`,
-  `backend/src/admin/components/merchant-order-queue.tsx`.
+- Files: `medusa_backend/src/lib/ship-gate.ts` (new),
+  `medusa_backend/src/lib/__tests__/ship-gate.unit.spec.ts` (new),
+  `medusa_backend/src/workflows/steps/assert-ship-gate.ts` (new),
+  `medusa_backend/src/workflows/ship-merchant-order.ts`,
+  `medusa_backend/src/api/admin/merchant-orders/projection.ts`,
+  `medusa_backend/src/api/admin/merchant-orders/route.ts`,
+  `medusa_backend/src/api/admin/merchant-orders/[orderId]/route.ts`,
+  `medusa_backend/src/api/admin/operations/summary/route.ts`,
+  `medusa_backend/src/admin/components/merchant-order-queue.tsx`.
 - Native used: `getEpsilonFromDecimalPrecision` + `defaultCurrencies` for the
   tolerance, `order.summary.pending_difference`, the `order_change` entity, the
   payment collections' own captured/refunded amounts, `acquireLockStep` /
@@ -1043,9 +1043,9 @@ migrations in Phase 3 either.**
 Pulled forward out of Phase 4 at Matěj's request. It depends only on P3-4, not
 on the P0-1 carrier findings, so nothing about it was actually blocked.
 
-- Files: `backend/src/lib/require-ship-gate.ts` (new),
-  `backend/src/lib/__tests__/require-ship-gate.unit.spec.ts` (new),
-  `backend/src/api/middlewares.ts`.
+- Files: `medusa_backend/src/lib/require-ship-gate.ts` (new),
+  `medusa_backend/src/lib/__tests__/require-ship-gate.unit.spec.ts` (new),
+  `medusa_backend/src/api/middlewares.ts`.
 - Native used: `query.graph`; the routes themselves are Medusa's.
 - Custom added: one middleware. It reuses the P3-4 rules verbatim, so the two
   doors cannot enforce different arithmetic.
@@ -1084,8 +1084,8 @@ API refuses. Runbook §10c's known gap is closed.
 
 ## FIX — boot crash in `send-order-confirmation`   (2026-08-04)
 
-- Files: `backend/src/workflows/send-order-confirmation.ts`,
-  `backend/src/workflows/__tests__/composition.unit.spec.ts` (new).
+- Files: `medusa_backend/src/workflows/send-order-confirmation.ts`,
+  `medusa_backend/src/workflows/__tests__/composition.unit.spec.ts` (new).
 
 ### What broke
 
@@ -1135,16 +1135,16 @@ already used `transform`.
 Requested by Matěj after seeing Phases 0–3 running. It is a deliberate
 **deviation from §2.2**, recorded here and in `set-sidebar-order.md`.
 
-- Files: `backend/src/admin/components/work-tabs.tsx` (new),
-  `backend/src/admin/routes/prehled/prace/page.tsx` (new),
-  `backend/src/admin/routes/prehled/zakazky/page.tsx` (new),
-  `backend/src/admin/routes/prehled/page.tsx`,
-  `backend/src/admin/routes/prehled/emaily/page.tsx`,
-  `backend/src/admin/routes/denni-prace/**` (6 files → redirects),
-  `backend/src/admin/routes/zakazkova-vyroba/{page,zakazky/page,produkty/page}.tsx`,
-  `backend/src/admin/routes/merchant-orders/page.tsx`,
-  `backend/src/admin/widgets/merchant-order-state.tsx`,
-  `backend/scripts/set-sidebar-order.md`.
+- Files: `medusa_backend/src/admin/components/work-tabs.tsx` (new),
+  `medusa_backend/src/admin/routes/prehled/prace/page.tsx` (new),
+  `medusa_backend/src/admin/routes/prehled/zakazky/page.tsx` (new),
+  `medusa_backend/src/admin/routes/prehled/page.tsx`,
+  `medusa_backend/src/admin/routes/prehled/emaily/page.tsx`,
+  `medusa_backend/src/admin/routes/denni-prace/**` (6 files → redirects),
+  `medusa_backend/src/admin/routes/zakazkova-vyroba/{page,zakazky/page,produkty/page}.tsx`,
+  `medusa_backend/src/admin/routes/merchant-orders/page.tsx`,
+  `medusa_backend/src/admin/widgets/merchant-order-state.tsx`,
+  `medusa_backend/scripts/set-sidebar-order.md`.
 
 ### The change
 

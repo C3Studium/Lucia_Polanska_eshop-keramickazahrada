@@ -32,7 +32,7 @@ export type ClaimRequestedResolution = "repair" | "replace" | "refund"
 /**
  * Co jde požadovat v NOVÉ reklamaci (12. 10. 2026, Matěj: oprava z formuláře
  * pryč — jen výměna nebo vrácení peněz). Zrcadlo serveru
- * (`NEW_CLAIM_RESOLUTIONS` v `backend/src/lib/claims/constants.ts`), který
+ * (`NEW_CLAIM_RESOLUTIONS` v `medusa_backend/src/lib/claims/constants.ts`), který
  * opravu u nové žádosti odmítne.
  */
 export const NEW_CLAIM_RESOLUTIONS: ClaimRequestedResolution[] = [
@@ -52,7 +52,7 @@ export const NEW_CLAIM_RESOLUTIONS: ClaimRequestedResolution[] = [
  * to znamená nové znění řádu, ne jinou větu tady.
  *
  * Jedno znění pro web i e-maily — druhá polovina je
- * `CARRIER_DAMAGE_CUSTOMER_TEXT(S)` v `backend/src/lib/claims/constants.ts`
+ * `CARRIER_DAMAGE_CUSTOMER_TEXT(S)` v `medusa_backend/src/lib/claims/constants.ts`
  * (tam i překlady). Kdo mění jednu, mění obě.
  */
 export const CARRIER_DAMAGE_CUSTOMER_TEXT =

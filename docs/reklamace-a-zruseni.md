@@ -110,7 +110,7 @@ Finální: `resolved`, `rejected`, `cancelled`. Z finálního se nikam nejde.
 Hlídá **všechny nefinální** stavy (`pending`, `approved`, `received`): před lhůtou 3 d upozorní, po lhůtě denně urgentně; po `resolved`/`rejected`/`cancelled` mlčí.
 
 ## 8. Admin UI — nový top-level modul
-`backend/src/admin/routes/reklamace/page.tsx`, `defineRouteConfig({ label: "Reklamace a zrušení", icon })`.
+`medusa_backend/src/admin/routes/reklamace/page.tsx`, `defineRouteConfig({ label: "Reklamace a zrušení", icon })`.
 - Taby s počty: **Nové** (pending) · **Schválené – čeká na zboží** (approved) · **Zboží přijato** (received) · **Vyřízené** (resolved) · **Zamítnuté** (rejected) · Stornované (cancelled). Filtr druhu, hledání.
 - Řádek: číslo objednávky, zákazník, druh, požadované vyřízení, stav, lhůta (badge, po lhůtě červeně), zbývá vrátit.
 - Detail (drawer/sekce): časová osa (přijato → rozhodnuto → zboží přijato → vyřízeno), důvod, fotky (lightbox), protokol PDF, platby (zachyceno / vráceno / zbývá), číslo vrácené zásilky, poznámky.

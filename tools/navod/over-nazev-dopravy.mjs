@@ -13,7 +13,7 @@ const { order } = await api(`/admin/orders/${orderId}?fields=id,display_id,curre
 console.log(`objednávka #${order.display_id}: doprava „${order.shipping_methods.map((m) => m.name).join(' / ')}" ${order.shipping_methods[0]?.amount} ${order.currency_code}`);
 
 /* e-mail potvrzení objednávky ze zachytávače (HTML soubor vedle JSON) */
-const MAIL = path.resolve(import.meta.dirname, '../../backend/sandbox/.mail');
+const MAIL = path.resolve(import.meta.dirname, '../../medusa_backend/sandbox/.mail');
 const jsony = fs.readdirSync(MAIL).filter((f) => f.endsWith('.json')).sort().reverse();
 for (const jmeno of jsony.slice(0, 40)) {
   const zaznam = JSON.parse(fs.readFileSync(path.join(MAIL, jmeno), 'utf8'));
@@ -25,6 +25,6 @@ for (const jmeno of jsony.slice(0, 40)) {
   console.log(`e-mail „${zaznam.subject}":`, m ? `„${m[0].trim()}"` : '(název nenalezen)');
 }
 
-const STATIC = path.resolve(import.meta.dirname, '../../backend/static');
+const STATIC = path.resolve(import.meta.dirname, '../../medusa_backend/static');
 const pdf = fs.readdirSync(STATIC).find((f) => f.includes(order.id) && f.endsWith('.pdf'));
 console.log('PDF_CESTA=' + (pdf ? path.join(STATIC, pdf) : '(nenalezeno)'));

@@ -16,11 +16,11 @@ const require = createRequire(import.meta.url);
 const sharp = (() => {
   for (const p of [
     'sharp',
-    path.resolve(import.meta.dirname, '../../../backend/node_modules/.pnpm/sharp@0.34.5/node_modules/sharp'),
+    path.resolve(import.meta.dirname, '../../../medusa_backend/node_modules/.pnpm/sharp@0.34.5/node_modules/sharp'),
   ]) {
     try { return require(p); } catch { /* další */ }
   }
-  throw new Error('Nenašel jsem sharp (backend/node_modules).');
+  throw new Error('Nenašel jsem sharp (medusa_backend/node_modules).');
 })();
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

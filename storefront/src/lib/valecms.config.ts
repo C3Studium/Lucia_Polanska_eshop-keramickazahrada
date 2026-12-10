@@ -587,6 +587,14 @@ export default defineSite({
      */
     reviews: false,
     /*
+     * E-shop ve Studiu (ValeCMS 2.1.0-alpha.5, větev rust-migrace, 10. 12. 2026).
+     *
+     * Celý obchod Keramické zahrady — zakázky, poškozené kusy i kurzy. Studio mluví
+     * s Rust backendem přes env: MEDUSA_INTERNAL_URL + STUDIO_SHARED_SECRET
+     * (stejné tajemství jako backend). Typy alpha znají jen `shop?: boolean`.
+     */
+    ...({ shop: true } as object),
+    /*
      * ZÁKAZNICKÉ e-maily posílá Medusa; CMS posílá jen ty svoje.
      *
      * Backend má vlastní resend modul a šablony: potvrzení objednávky,

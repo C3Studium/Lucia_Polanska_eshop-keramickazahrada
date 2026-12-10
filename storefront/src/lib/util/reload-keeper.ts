@@ -4,7 +4,7 @@
  * a rozepsané vstupy se nesmí ztratit").
  *
  * Vložený skript (bez závislostí, běží i v adminu — kopie je v
- * `backend/medusa-config.js`, držet obě stejné). Dává na `window`
+ * `medusa_backend/medusa-config.js`, držet obě stejné). Dává na `window`
  * `__kzReloadKeeper.reload()`:
  *
  * 1. hned uloží pole a obnoví — počká jen, dokud člověk zrovna mačká klávesu,

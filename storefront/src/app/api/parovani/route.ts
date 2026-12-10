@@ -3,7 +3,7 @@ import { NextResponse } from "next/server"
 /**
  * „Na jaké adresy se díváš?" — obchodní strana vzájemného ohlášení.
  *
- * Dvojče `backend/src/api/hooks/parovani/route.ts`; tam je i důvod, proč to
+ * Dvojče `medusa_backend/src/api/hooks/parovani/route.ts`; tam je i důvod, proč to
  * existuje. Stručně: backend a obchod se na sebe odkazují proměnnými, a když
  * se jedna rozejde, přestane fungovat něco, co nikomu nehlásí chybu. Tahle
  * routa jen řekne, co si obchod myslí; porovnává provozní hlídka backendu.

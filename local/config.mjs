@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url"
 
 export const LOCAL_DIR = path.dirname(fileURLToPath(import.meta.url))
 export const REPO_DIR = path.resolve(LOCAL_DIR, "..")
-export const BACKEND_DIR = path.join(REPO_DIR, "backend")
+export const BACKEND_DIR = path.join(REPO_DIR, "medusa_backend")
 export const STOREFRONT_DIR = path.join(REPO_DIR, "storefront")
 
 /** Všechna data (databáze i soubory) — v .gitignore, `reset` je smaže. */
@@ -18,8 +18,8 @@ export const PG_LOG_FILE = path.join(DATA_DIR, "postgres.log")
 export const HOST = "127.0.0.1"
 
 /*
- * Porty mimo obvyklé: 5432 bývá obsazený vlastním Postgresem, 9000 je backend,
- * sandbox (backend/sandbox) má 54329 — oba se dají pustit zároveň.
+ * Porty mimo obvyklé: 5432 bývá obsazený vlastním Postgresem, 9000 je backend (Medusa),
+ * sandbox (medusa_backend/sandbox) má 54329 — oba se dají pustit zároveň.
  */
 export const PORTS = {
   postgres: Number(process.env.LOCAL_PG_PORT) || 55432,

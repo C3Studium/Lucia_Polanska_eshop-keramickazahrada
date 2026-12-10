@@ -127,5 +127,5 @@ WHERE o.deleted_at IS NULL
 SQL
 ```
 
-(Alternative: `backend/scripts/p0-runtime-facts.mjs` with admin credentials
+(Alternative: `medusa_backend/scripts/p0-runtime-facts.mjs` with admin credentials
 covers most of the same ground via the admin API.)

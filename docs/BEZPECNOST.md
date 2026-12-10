@@ -21,7 +21,7 @@ Fotky výrobků, GIFy návodu a profilové fotky zůstávají veřejné. Fotky z
 (brief) zatím taky — obchod je zákazníkovi vrací a ten je posílá zpátky, takže potřebují
 vlastní úpravu.
 
-Kód: `backend/src/lib/private-files.ts` (adresy a podepisování),
+Kód: `medusa_backend/src/lib/private-files.ts` (adresy a podepisování),
 `modules/minio-file` (`access: "private"`), `api/admin/soubory` (otevření v adminu),
 `lib/private-files-middleware.ts` (odpovědi obchodu), `modules/resend/service.ts` (e-maily).
 
@@ -52,7 +52,7 @@ návodu). Nic jiného tahle cesta nepřepošle.
 
 Administrace (`/app`, `/admin/*`, `/auth/user/*`) a webhooky (`/hooks/*`) se nemění.
 
-Kód: `backend/src/lib/store-gate.ts`, `storefront/src/lib/shop-server.ts`,
+Kód: `medusa_backend/src/lib/store-gate.ts`, `storefront/src/lib/shop-server.ts`,
 `storefront/src/app/api/obchod/[...path]/route.ts`.
 
 ### Zapnutí

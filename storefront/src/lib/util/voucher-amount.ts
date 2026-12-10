@@ -1,7 +1,7 @@
 /**
  * Dárkový poukaz s vlastní částkou — meze a kontrola zvolené hodnoty.
  *
- * Pravidla jsou KOPIE backendových (`backend/src/lib/voucher.ts`): meze
+ * Pravidla jsou KOPIE backendových (`medusa_backend/src/lib/voucher.ts`): meze
  * z `product.metadata`, výchozí 100 / 10 000 / 100 Kč, krok počítaný od
  * minima. Tady jen kvůli okamžité odezvě — rozhoduje backend.
  *

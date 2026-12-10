@@ -2,7 +2,7 @@
 
 Two surfaces, one owner, one audience rule.
 
-- **Admin** (`backend/src/admin`) — Medusa v2 admin + our own Czech pages
+- **Admin** (`medusa_backend/src/admin`) — Medusa v2 admin + our own Czech pages
   ("workbench" lists, Přehled, Denní práce). Built on `@medusajs/ui`.
 - **E-shop** (`storefront/`) — Next.js, the atelier's own look (cream /
   near-black, clay accents, serif headings).

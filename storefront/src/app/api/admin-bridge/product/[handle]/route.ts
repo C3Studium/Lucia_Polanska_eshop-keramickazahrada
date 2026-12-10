@@ -47,7 +47,7 @@ export async function GET(
     }
 
     // The shop's own simple product editor, not the native Medusa page —
-    // it is where `backend/src/admin/routes/produkt/[id]` lives.
+    // it is where `medusa_backend/src/admin/routes/produkt/[id]` lives.
     return NextResponse.redirect(`${backendUrl}/app/produkt/${id}`)
   } catch {
     return NextResponse.redirect(productPage)

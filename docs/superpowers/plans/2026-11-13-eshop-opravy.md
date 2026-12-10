@@ -78,12 +78,12 @@
 - [ ] Hlavní fotka s šipkami ←/→ (i klávesy a tah prstem), pod ní řada náhledů jako tlačítka (`aria-current`); výběr varianty přepne na její fotky. Bez animací.
 
 ### Task 9: Dobírka jako platba
-**Files:** Create `storefront/src/lib/util/payment-fee-lines.ts` (`splitPaymentFee(items): { products, paymentFee }`), použít v košíku, pokladně, přehledu, objednávce; backend `backend/src/lib/email-items.ts` (e-maily).
-- [ ] Rozhodnutí: technicky zůstává řádek (`backend/src/lib/dobirka-fee.ts` — na něm stojí součty, iDoklad, štítek ČP, reklamace; přestavba přes 30 souborů není úměrná). Zákazník ho vidí jen jako „Příplatek za dobírku" v ceně vedle Dopravy, nikdy mezi výrobky ani v počtu kusů.
+**Files:** Create `storefront/src/lib/util/payment-fee-lines.ts` (`splitPaymentFee(items): { products, paymentFee }`), použít v košíku, pokladně, přehledu, objednávce; backend `medusa_backend/src/lib/email-items.ts` (e-maily).
+- [ ] Rozhodnutí: technicky zůstává řádek (`medusa_backend/src/lib/dobirka-fee.ts` — na něm stojí součty, iDoklad, štítek ČP, reklamace; přestavba přes 30 souborů není úměrná). Zákazník ho vidí jen jako „Příplatek za dobírku" v ceně vedle Dopravy, nikdy mezi výrobky ani v počtu kusů.
 - [ ] Platí i pro staré objednávky (#7x). Unit test `splitPaymentFee` na řádku z `dobirka-fee.ts`.
 
 ### Task 10: Účet
-**Files:** `storefront/src/modules/order/components/withdrawal/entry.tsx` (+ 3 klientské rodiče), `storefront/src/app/[countryCode]/(main)/account/loading.tsx`, `@dashboard/loading.tsx`, komponenta hesla s okem, `storefront/src/lib/data/customer.ts`, `backend/src/subscribers/handle-reset-password.ts`, `backend/src/lib/storefront-url.ts`
+**Files:** `storefront/src/modules/order/components/withdrawal/entry.tsx` (+ 3 klientské rodiče), `storefront/src/app/[countryCode]/(main)/account/loading.tsx`, `@dashboard/loading.tsx`, komponenta hesla s okem, `storefront/src/lib/data/customer.ts`, `medusa_backend/src/subscribers/handle-reset-password.ts`, `medusa_backend/src/lib/storefront-url.ts`
 - [ ] Detail objednávky / reklamace / odstoupení: `WithdrawalEntry` async v klientském stromu → texty načíst na serveru a poslat jako props; opravit doslovný `{texty["order.withdrawal_2"]}` a „…do $".
 - [ ] Kostra účtu jen pro přihlášeného (bez cookie `_medusa_jwt` kostra přihlášení).
 - [ ] Heslo: jedno oko (`::-ms-reveal`/`::-webkit-credentials-auto-fill-button` pryč), vystředěné s textem.

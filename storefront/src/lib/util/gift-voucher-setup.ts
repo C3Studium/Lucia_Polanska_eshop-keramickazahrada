@@ -5,7 +5,7 @@
  * jen „Přidat do košíku" a hodnotu, podobu i obdarovaného zvolí zákazník až
  * v košíku, pod jeho řádkem. Dokud to neudělá, košík k pokladně nepustí.
  *
- * ZRCADLÍ `giftVoucherSetupProblem` v `backend/src/lib/voucher.ts` — ten
+ * ZRCADLÍ `giftVoucherSetupProblem` v `medusa_backend/src/lib/voucher.ts` — ten
  * rozhoduje (brána před dokončením košíku), tohle je jen pro to, aby zákazník
  * nenarazil až u platby. Čistý modul bez „use client": čte z něj i košík
  * vykreslovaný na serveru.

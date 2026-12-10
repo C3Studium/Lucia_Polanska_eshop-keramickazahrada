@@ -6,7 +6,7 @@
  * Rozhoduje backend, ne obchod: Medusa při výpočtu akce vynechá položku
  * s `is_discountable: false` a ta hodnota se na položku obtiskne z
  * `product.discountable` ve chvíli přidání do košíku (pravidlo a jeho důvody
- * jsou v `backend/src/lib/discountable.ts`). To je tedy první a jediná
+ * jsou v `medusa_backend/src/lib/discountable.ts`). To je tedy první a jediná
  * autoritativní otázka.
  *
  * Zbylé dvě jsou pro košíky, které vznikly dřív, než pravidlo začalo platit —

@@ -53,7 +53,7 @@ musí se přihlásit znovu formulářem.
 - [x] **Souhlas s dokladem (double opt-in).** Uchováváme kdy se adresa
       přihlásila (`subscribed_at`), odkud (`source`) a kdy potvrdila
       (`confirmed_at`). Kampaně jdou **jen** potvrzeným — jediné místo,
-      které o tom rozhoduje, je `backend/src/lib/newsletter-recipients.ts`,
+      které o tom rozhoduje, je `medusa_backend/src/lib/newsletter-recipients.ts`,
       a používá ho jak rozesílka, tak počet příjemců v potvrzovacím dialogu.
 - [x] **Funkční odhlášení v každé kampani.** Odkaz je per příjemce,
       podepsaný HMAC, nikdy neexpiruje. Bez nastaveného
@@ -69,7 +69,7 @@ musí se přihlásit znovu formulářem.
       potvrzovací odkaz odhlášení nepřebije, záznam se nemaže (aby „byla
       tahle adresa někdy přihlášená?" mělo poctivou odpověď).
 - [x] Tři povinné náležitosti e-mailu hlídá unit test
-      (`backend/src/modules/resend/__tests__/newsletter-blocks-email.unit.spec.tsx`) —
+      (`medusa_backend/src/modules/resend/__tests__/newsletter-blocks-email.unit.spec.tsx`) —
       kdyby je někdo ze šablony omylem odstranil, spadne build.
 
 **Stávající odběratelé (před nasazením):** migrace jim doplnila
@@ -81,18 +81,18 @@ Odhlášení zůstali nepotvrzení. Noví odběratelé už musí kliknout.
 
 | Co | Kde |
 | --- | --- |
-| Model odběratele + kampaně | `backend/src/modules/newsletter/models/` |
-| Migrace (confirmed_at, newsletter_campaign) | `backend/src/modules/newsletter/migrations/Migration20260818090000.ts` |
-| Podepsané odkazy (confirm + unsubscribe) | `backend/src/lib/newsletter-link.ts` |
-| Kdo smí dostat kampaň | `backend/src/lib/newsletter-recipients.ts` |
-| Bloky: schéma + sanitizace | `backend/src/lib/newsletter-blocks.ts` |
-| Rozesílka (idempotentní, stránkovaná) | `backend/src/lib/newsletter-campaign.ts` |
-| Přihlášení (pending + confirm mail) | `backend/src/api/store/newsletter/route.ts` |
-| Potvrzení / odhlášení (veřejné GET) | `backend/src/api/newsletter/confirm/`, `…/unsubscribe/` |
-| Admin API (subscribers, preview, test, campaigns) | `backend/src/api/admin/newsletter/` |
-| Admin stránka | `backend/src/admin/routes/newsletter/page.tsx` |
-| E-mail z bloků + právní patička | `backend/src/modules/resend/emails/newsletter-blocks.tsx` (deleguje na něj `promotional.tsx`) |
-| Potvrzovací e-mail | `backend/src/modules/resend/emails/newsletter-signup.tsx` (varianta s `confirmLink`) |
+| Model odběratele + kampaně | `medusa_backend/src/modules/newsletter/models/` |
+| Migrace (confirmed_at, newsletter_campaign) | `medusa_backend/src/modules/newsletter/migrations/Migration20260818090000.ts` |
+| Podepsané odkazy (confirm + unsubscribe) | `medusa_backend/src/lib/newsletter-link.ts` |
+| Kdo smí dostat kampaň | `medusa_backend/src/lib/newsletter-recipients.ts` |
+| Bloky: schéma + sanitizace | `medusa_backend/src/lib/newsletter-blocks.ts` |
+| Rozesílka (idempotentní, stránkovaná) | `medusa_backend/src/lib/newsletter-campaign.ts` |
+| Přihlášení (pending + confirm mail) | `medusa_backend/src/api/store/newsletter/route.ts` |
+| Potvrzení / odhlášení (veřejné GET) | `medusa_backend/src/api/newsletter/confirm/`, `…/unsubscribe/` |
+| Admin API (subscribers, preview, test, campaigns) | `medusa_backend/src/api/admin/newsletter/` |
+| Admin stránka | `medusa_backend/src/admin/routes/newsletter/page.tsx` |
+| E-mail z bloků + právní patička | `medusa_backend/src/modules/resend/emails/newsletter-blocks.tsx` (deleguje na něj `promotional.tsx`) |
+| Potvrzovací e-mail | `medusa_backend/src/modules/resend/emails/newsletter-signup.tsx` (varianta s `confirmLink`) |
 | Landing page potvrzení/odhlášení | `storefront/src/app/[countryCode]/(main)/newsletter/page.tsx` |
 
 Šablony v Resend providerovi se nepřidávaly: blokové kampaně jezdí na

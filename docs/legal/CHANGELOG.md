@@ -28,7 +28,7 @@ OZ = zákon č. 89/2012 Sb., ZOS = zákon č. 634/1992 Sb.
 
 - **N1 nezávadnost glazur**: stránka `/certifikaty` (seznam protokolů v `lib/certificates.ts`,
   zatím prázdný — protokoly má Lucie), FAQ skupina „Nezávadnost a bezpečnost“, odkaz
-  u výrobku s tvrzením; skript `backend/src/scripts/food-claims.ts` (list / strip / restore)
+  u výrobku s tvrzením; skript `medusa_backend/src/scripts/food-claims.ts` (list / strip / restore)
   pro 31 produktů s tvrzením „zdravotně nezávadné“. Tvrzení zatím ponechána (OPEN_QUESTIONS N1).
 - **N2 GPSR**: komponenta `safety-notice` na stránce výrobku — kotvení na fasádu, mráz,
   ostré střepy, podle kategorie.
@@ -80,7 +80,7 @@ Pravidla Z1–Z12 z `LEGAL_AUDIT.md` § 0 mají přednost před dřívějším n
   i v administraci; `{{vat.note}}` z faktu `vat.status` (dnes prázdný → věta o DPH chybí).
 - **Účet** — panel zakázky: stav (čeká / ve výrobě od), smluvní záloha, PDF, „Zrušit zakázku“
   jednokrokově před zahájením, dvoukrokově s částkou po něm.
-- Sandbox: scénář `z` v `backend/sandbox/e2e.mjs` (dvě objednávky — zrušení před a po zahájení).
+- Sandbox: scénář `z` v `medusa_backend/sandbox/e2e.mjs` (dvě objednávky — zrušení před a po zahájení).
 
 ## Nasazení 2. kolo (19.–20. 10. 2026)
 
@@ -329,7 +329,7 @@ Nálezy nezávislé kontroly storefrontu; backend se tu neměnil.
 
 ## Opravy po testech v sandboxu (R3)
 
-Nálezy z kontroly a z testovacích objednávek v izolovaném sandboxu (`backend/sandbox`).
+Nálezy z kontroly a z testovacích objednávek v izolovaném sandboxu (`medusa_backend/sandbox`).
 
 - **Potvrzení rezervace kurzu bez zástupného textu** (§ 1827 odst. 2 OZ). Dokud
   `COURSE_CANCELLATION_TERMS` (`modules/course/legal.ts`) nese `[[DOPLNIT`, e-mail storno

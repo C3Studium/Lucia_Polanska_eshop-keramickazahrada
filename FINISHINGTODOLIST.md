@@ -5,7 +5,7 @@ sprint prompty v `docs/sprint-2026-08-14/`; tady je to, co zbývá po nich.
 
 ## 1. iDoklad — kompletní implementace (POSLEDNÍ velká změna před launchem)
 
-Kód je HOTOVÝ (2026-08-14: modul `backend/src/modules/idoklad`, subscriber,
+Kód je HOTOVÝ (2026-08-14: modul `medusa_backend/src/modules/idoklad`, subscriber,
 admin routes + widget, e-mail šablona; tsc + 334 unit testů + build zelené).
 Zbývá: env vars z bodu 2 do Railway a ověření naživo s reálnými klíči
 (Default bez `templateId`, názvy způsobů úhrady „Dobírkou"/„Platební kartou",
@@ -26,12 +26,12 @@ filtr kontaktů podle e-mailu). Checkboxy škrtej až po ověření:
       `BALIKOVNA_API_URL`, `BALIKOVNA_API_TOKEN`, `BALIKOVNA_API_SECRET`,
       `BALIKOVNA_CUSTOMER_ID` — pak ověřit řetěz objednávka → podání → štítek
 - [ ] **iDoklad env vars** (Railway, backend service; dokumentace:
-      `docs/env-inventory.md` + `backend/.env.template`):
+      `docs/env-inventory.md` + `medusa_backend/.env.template`):
       - [ ] `IDOKLAD_CLIENT_ID` + `IDOKLAD_CLIENT_SECRET` — generuje Lucia
             v iDokladu: Nastavení → Aplikace → záložka API → „Vygenerovat".
             **Tohle stačí** — ověřeno NAŽIVO 2026-08-14: token OK, agenda
             „Lucie Polanská" (IČO 03441482), neplátce DPH ✓. Klíče jsou
-            zakomentované v `backend/.env` (jsou od OSTRÉ agendy — pozor na
+            zakomentované v `medusa_backend/.env` (jsou od OSTRÉ agendy — pozor na
             lokální testy); zbývá vložit do Railway
       - volitelné (pojistka do budoucna): `IDOKLAD_APPLICATION_ID` —
         registrace aplikace na https://developer.idoklad.cz; nový v3 token

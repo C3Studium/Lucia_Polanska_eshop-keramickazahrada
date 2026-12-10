@@ -102,7 +102,7 @@ mobile-hostile layouts flagged in code comments, accessibility landmines
 (unlabeled icon buttons in critical flows), hydration hazards, unhandled
 rejections in server actions, hardcoded Czech-crown formatting drift, wishlist/
 review/restock/price-watch flows end-to-end (do their endpoints exist in
-`../backend/src/api`? — grep to confirm each), Sanity-driven pages with no
+`../medusa_backend/src/api`? — grep to confirm each), Sanity-driven pages with no
 content fallback, the `/studio` route exposure. Check `public/` for leftover
 starter assets. Ignore cosmetics that don't affect launch.
 

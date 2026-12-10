@@ -112,7 +112,7 @@ reserved at ČP for 13 months.
 ## What changes once the credentials land (P4-2)
 
 One method gains a body — the seam is marked in
-`backend/src/modules/ceskaPostaFulfillment/service.ts`. `createFulfillment`
+`medusa_backend/src/modules/ceskaPostaFulfillment/service.ts`. `createFulfillment`
 starts returning `mode: "api"` with a tracking number and a PDF label, and the
 two-phase handover collapses back into a single click, because at that point the
 carrier genuinely has the parcel.

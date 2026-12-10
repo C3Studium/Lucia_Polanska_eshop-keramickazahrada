@@ -1,7 +1,7 @@
 /**
  * Kód dárkového poukazu ve storefrontu.
  *
- * ZRCADLÍ `backend/src/modules/gift-voucher/code.ts` (abeceda, délka,
+ * ZRCADLÍ `medusa_backend/src/modules/gift-voucher/code.ts` (abeceda, délka,
  * normalizace i tvar „XXXX XXXX") — když se změní tam, musí se změnit i tady.
  * O tom, jestli kód opravdu je poukaz, rozhoduje backend
  * (`GET /store/gift-voucher-codes/:code`); tady se podle tvaru jen poznává,
@@ -34,7 +34,7 @@ export const formatVoucherCode = (code: string | null | undefined): string => {
 
 /**
  * Je produkt dárkový poukaz? Stejné pravidlo jako `isGiftVoucherProduct`
- * v `backend/src/lib/gift-voucher-orders.ts`: vlajka `gift_voucher`, nebo
+ * v `medusa_backend/src/lib/gift-voucher-orders.ts`: vlajka `gift_voucher`, nebo
  * poukaz s vlastní částkou (`voucher_custom_amount`, viz
  * `isCustomAmountVoucher` v `lib/util/voucher-amount.ts`).
  */
@@ -48,7 +48,7 @@ export const isGiftVoucherProduct = (
 
 /**
  * Klíče metadat položky košíku z formuláře poukazu — musí sedět
- * s `VOUCHER_LINE_KEYS` v `backend/src/lib/gift-voucher-orders.ts`.
+ * s `VOUCHER_LINE_KEYS` v `medusa_backend/src/lib/gift-voucher-orders.ts`.
  */
 export const VOUCHER_LINE_KEYS = {
   kind: "gift_voucher_kind",

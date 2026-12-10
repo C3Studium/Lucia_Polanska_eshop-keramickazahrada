@@ -38,16 +38,16 @@ upomínek na opuštěný košík. Příčina je změřená, ne odhadnutá:
 
 **Co už je opravené** (v pracovním stromu, nezacommitované):
 
-- `backend/src/workflows/steps/send-abandoned-notifications.ts` — posílá po
+- `medusa_backend/src/workflows/steps/send-abandoned-notifications.ts` — posílá po
   vlnách 8 s pauzou 1.1 s a po jednom košíku, takže je jasné, který prošel.
   Rozlišuje přechodnou chybu (429, výpadek sítě → zítra znovu) od trvalé
   (odmítnutá adresa → košík se už upomínat nebude).
-- `backend/src/workflows/send-abandoned-carts.ts` — razítkuje jen košíky,
+- `medusa_backend/src/workflows/send-abandoned-carts.ts` — razítkuje jen košíky,
   které krok opravdu vyřídil.
-- `backend/src/jobs/send-abandoned-cart-notification.ts` — dotaz na košík
+- `medusa_backend/src/jobs/send-abandoned-cart-notification.ts` — dotaz na košík
   konečně vrací `currency_code` a `shipping_address` (šablona z nich čte,
   ale nikdy je nedostala), a prázdná stránka už workflow nespouští.
-- `backend/src/workflows/__tests__/abandoned-cart-throttle.unit.spec.ts` —
+- `medusa_backend/src/workflows/__tests__/abandoned-cart-throttle.unit.spec.ts` —
   nový test na třídění chyb.
 
 **Co zbývá — TOHLE JE TA PRÁCE NA ZÍTRA:**
@@ -125,7 +125,7 @@ doručovací adresa nejsou totéž). To je samostatný kus práce, ne přívaže
   `storefront/src/lib/data/cart.ts` — pozor, adresa v Meduse metadata
   nepodporuje a tiše je zahodí, proto košík
 - Předání na fakturu jako `IdentificationNumber` / `VatIdentificationNumber`:
-  `backend/src/modules/idoklad/utils.ts`
+  `medusa_backend/src/modules/idoklad/utils.ts`
 
 **Až se do toho půjde.** Endpoint je
 `https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/{ico}`,
@@ -144,7 +144,7 @@ je pohodlí; když registr mlčí, člověk vyplní název sám a jde dál.
 **Co to je.** `payment_status` má tři hodnoty — `pending`, `paid`, `on_site`.
 `on_site` je koncová: nastaví se při založení rezervace a **nic ji nikdy
 nepřeklopí**. Jediné místo v celém kódu, které píše `paid`, je subscriber na
-`payment.captured` (`backend/src/subscribers/course-payment.ts:117,146`), a ten
+`payment.captured` (`medusa_backend/src/subscribers/course-payment.ts:117,146`), a ten
 se u platby na místě z podstaty nespustí.
 
 **Proč to vadí.** V adminu ani v datech není rozdíl mezi „přišel a zaplatil"
@@ -152,7 +152,7 @@ a „nepřišel vůbec". Po sezóně se nedá zpětně zjistit, kdo kurz opravdu
 zaplatil, a nedá se z toho udělat podklad pro účetnictví.
 
 **Co by to obnášelo.** Buď čtvrtá hodnota (`collected`) plus tlačítko
-v `backend/src/admin/routes/kurzy-sprava/page.tsx` u řádku rezervace, nebo
+v `medusa_backend/src/admin/routes/kurzy-sprava/page.tsx` u řádku rezervace, nebo
 sloupec `collected_at`. Druhé je menší zásah: nemění se enum ani migrace
 kontrolních podmínek, jen se přidá časové razítko a jedna admin routa.
 
@@ -166,14 +166,14 @@ je to jediná z těchhle tří věcí, která umí vzít peníze a nedat místo.
 
 **Co to je.** Zaplaceno neoznačí návrat prohlížeče z brány, ale až serverový
 push od ComGate na `/hooks/payment/pp_comgate_comgate`
-(`backend/src/api/hooks/payment/pp_comgate_comgate/route.ts:104`). Ten se
+(`medusa_backend/src/api/hooks/payment/pp_comgate_comgate/route.ts:104`). Ten se
 navíc ještě sám doptá stavové API ComGate, takže je to správně navržené.
 Jenže **když push nedorazí, neexistuje nic, co by to dopočítalo**: pro kurzy
 není žádný dorovnávací job. Made-to-order ho má
-(`backend/src/jobs/reconcile-balance-payments.ts`), kurzy ne.
+(`medusa_backend/src/jobs/reconcile-balance-payments.ts`), kurzy ne.
 
 **Jak to dopadne.** Zákazník zaplatí, notifikace se ztratí, po 24 hodinách
-hodinový job `backend/src/jobs/expire-course-payments.ts` rezervaci zruší jako
+hodinový job `medusa_backend/src/jobs/expire-course-payments.ts` rezervaci zruší jako
 `auto_expired` a pošle e-mail „Platba nedorazila — rezervaci jsme uvolnili".
 Peníze zůstanou u nás, místo je pryč a nikdo o tom neví.
 
@@ -183,7 +183,7 @@ a poslat si testovací platbu. Teprve pak zvažovat job, který u rezervací se
 před tím, než je expirační job zruší.
 
 **Vedlejší nález.** Kurzům se do ComGate session neposílá `expirationTime`
-(`backend/src/lib/course-payment.ts:106-119`), takže odkaz na bránu přežije
+(`medusa_backend/src/lib/course-payment.ts:106-119`), takže odkaz na bránu přežije
 naše vlastní 24hodinové pravidlo. Sám o sobě to problém není — zaplatit se
 po expiraci dá jen do zrušené rezervace, a to skončí u případu níž.
 
@@ -196,7 +196,7 @@ po expiraci dá jen do zrušené rezervace, a to skončí u případu níž.
 expirační job, nebo se zrušil celý termín), zapíšou se jako `paid` na zrušený
 řádek. Faktura ani potvrzení se nepošlou a majitelce přijde *urgentní*
 upozornění „peníze je nutné vrátit ručně"
-(`backend/src/subscribers/course-payment.ts:113-140`).
+(`medusa_backend/src/subscribers/course-payment.ts:113-140`).
 
 **Proč ne automaticky.** Automatický refund by v tomhle případě znamenal
 vracet peníze bez toho, aby se kdokoli podíval, proč platba dorazila pozdě.
@@ -233,7 +233,7 @@ neprošel. Vypsat si v adminu jeden termín a projít:
 - [ ] Rezervace **online**: výběr termínu → údaje → ComGate → návrat na
       `/kurzy/rezervace/{id}?token=…&vysledek=paid`
 - [ ] Ověřit, že stav `paid` zapsal **serverový callback**, ne návrat prohlížeče
-      (`backend/src/api/hooks/payment/pp_comgate_comgate/route.ts`)
+      (`medusa_backend/src/api/hooks/payment/pp_comgate_comgate/route.ts`)
 - [ ] Rezervace **na místě** — místo se drží hned, potvrzení odchází ihned
 - [ ] Nedokončená platba → po 24 h ji zruší `expire-course-payments`
 - [ ] Tlačítko „Zkusit zaplatit znovu" na stránce rezervace
@@ -250,7 +250,7 @@ neprošel. Vypsat si v adminu jeden termín a projít:
       (`order-edit-payment`) a vypršení (`expire-customer-edits`)
 - [ ] Nákup na firmu (IČO/DIČ) až na fakturu
 - [ ] Slevový kód: platný / neexistující / prošlý — až po nasazení routy
-      `backend/src/api/store/promotions/[code]` (viz níž, pořád netrackovaná)
+      `medusa_backend/src/api/store/promotions/[code]` (viz níž, pořád netrackovaná)
 - [ ] Dobírka a osobní odběr (`dobirkaPayment`, `pickupFulfillment`)
 
 ### Backend

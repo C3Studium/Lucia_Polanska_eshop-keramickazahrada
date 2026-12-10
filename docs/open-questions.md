@@ -11,7 +11,7 @@ the reversible one and recorded it.
 Customer e-mails link to `{STOREFRONT_PUBLIC_URL}/objednavka/{order_id}`. I could
 not verify that route exists in the storefront (it is a separate tree and out of
 scope here). If the real path differs, it is one constant —
-`orderLink()` in `backend/src/lib/customer-email.ts`.
+`orderLink()` in `medusa_backend/src/lib/customer-email.ts`.
 
 Same for the balance-payment failure bounce, which redirects to
 `{STOREFRONT_PUBLIC_URL}/doplatek?stav=…`.

@@ -16,7 +16,7 @@ import { pathToFileURL } from 'node:url';
 import { Nahravka, otevritProhlizec } from './lib/rekorder.mjs';
 
 const require = createRequire(import.meta.url);
-const sharp = require(path.resolve(import.meta.dirname, '../../backend/node_modules/.pnpm/sharp@0.34.5/node_modules/sharp'));
+const sharp = require(path.resolve(import.meta.dirname, '../../medusa_backend/node_modules/.pnpm/sharp@0.34.5/node_modules/sharp'));
 const slozka = path.join(import.meta.dirname, 'nahledy');
 const cil = path.join(import.meta.dirname, '.vystup/nahledy');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

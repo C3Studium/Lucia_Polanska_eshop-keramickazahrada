@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { css } from '../lib/rekorder.mjs';
 
-const SANDBOX = path.resolve(import.meta.dirname, '../../../backend/sandbox');
+const SANDBOX = path.resolve(import.meta.dirname, '../../../medusa_backend/sandbox');
 const LIDE = [
   ['Jana', 'Nováková', 'Lipová 12', 'Písek', '397 01'],
   ['Petr', 'Svoboda', 'Nádražní 5', 'Strakonice', '386 01'],

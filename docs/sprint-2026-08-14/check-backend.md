@@ -34,7 +34,7 @@ than volume — every claim with `file:line`, every uncertainty labeled.
 Confirmed already by a human: (a) `medusa-config.js:30` destructures
 `STOREFRONT_URL` from `src/lib/constants.ts` which no longer exports it (only a
 comment ~line 28) → `admin.storefrontUrl` undefined → reset-password mails fall
-back to `https://storefront.com`; (b) `backend/.env` is git-ignored and
+back to `https://storefront.com`; (b) `medusa_backend/.env` is git-ignored and
 untracked. Re-verify the rest:
 
 1. `src/modules/zasilkovnaFulfillment/service.ts` — constructor `(options)`

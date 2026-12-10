@@ -15,7 +15,7 @@ import { shopFetch } from "@lib/shop-server"
  * Proto tenhle soubor nemá `"use server"` ani `server-only`: volá ho klientský
  * formulář (`modules/vyroba/InquiryForm/form.tsx`).
  *
- * Stropy níž zrcadlí backend (`backend/src/lib/commission-inquiry.ts`) —
+ * Stropy níž zrcadlí backend (`medusa_backend/src/lib/commission-inquiry.ts`) —
  * formulář podle nich hlídá vstup dřív, než ho odešle. Rozhodující je backend.
  */
 
