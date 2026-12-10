@@ -17,6 +17,7 @@ import '@c3studium/valecms/server/registerSchemas.js'
 import { handleCmsRequest } from '@c3studium/valecms/server/handlers/index.js'
 import { asAppRoute } from '@c3studium/valecms/runtime/appRoute.js'
 
+import { invalidateCmsCache } from '@lib/data/cms-cache'
 import { guardLegalCmsRequest } from '@lib/data/legal-cms-guard'
 import { ohlasit } from '@lib/server/live-bus'
 
@@ -44,6 +45,12 @@ const handler = async (request: Request, context: RouteContext): Promise<Respons
     const refused = await guardLegalCmsRequest(request, params)
     if (refused) return refused
     const response = await cmsHandler(request, context)
+    /*
+     * Mezipaměť čtení webu (`@lib/data/cms-cache`) se zahodí po každém
+     * zápisu, ne jen po publikaci — i výměna fotky v knihovně nebo nastavení
+     * mění, co web ukazuje. Zahození je levné, příští čtení jde do databáze.
+     */
+    if (response.ok && request.method !== 'GET' && request.method !== 'HEAD') invalidateCmsCache()
     if (response.ok && menilVerejnyWeb(request, params)) ohlasit('changed', { cms: true })
     return response
 }

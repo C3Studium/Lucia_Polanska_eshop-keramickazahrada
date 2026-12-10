@@ -2,7 +2,7 @@ import "server-only"
 
 import { draftMode } from "next/headers"
 import { cache } from "react"
-import { readerFor } from "@c3studium/valecms/server/site"
+import { cmsReader } from "./cms-cache"
 
 import { fromCmsBody, LEGAL_CMS_TYPE, legalKey } from "@lib/legal/cms"
 import { createLegalRegistry, type LegalRegistry } from "@lib/legal/registry"
@@ -41,7 +41,7 @@ const readCmsVersions = async (
 ): Promise<{ docs: LegalDocumentVersion[]; skipped: number }> => {
   try {
     /* `readerFor` je v deklaracích knihovny `(): unknown` — tvar viz `getButtons`. */
-    const read = readerFor({ draft }) as Reader
+    const read = cmsReader(draft) as Reader
     // 100 = strop jednoho dotazu v ValeCMS (query.js MAX_PER_PAGE). Na sedm
     // dokumentů s pár zněními ročně je to rezerva na desítky let.
     const rows = await read({ type: LEGAL_CMS_TYPE, perPage: 100 })
