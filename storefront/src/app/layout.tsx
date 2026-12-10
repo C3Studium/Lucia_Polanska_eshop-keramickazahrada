@@ -21,6 +21,7 @@ import { LegalFactsProvider } from "@lib/legal/facts-context"
 import "styles/globals.scss"
 import StudioClient from "@c3studium/valecms/manage/appClient.jsx";
 import { getSiteSeo, seoMetadata } from "@c3studium/valecms/server/site"
+import { cachedPublishedRead } from "@lib/data/cms-cache"
 
 /* Obrázek pro sdílení (WhatsApp, Messenger, X). Dřív app/opengraph-image.jpg —
    soubor v app/ má ale v Next přednost před vším, takže by obrázek nastavený
@@ -66,7 +67,8 @@ const baseMetadata: Metadata = {
    Studiu vyplněné — prázdný dokument nechá web přesně jako dřív. */
 export async function generateMetadata(): Promise<Metadata> {
   try {
-    return seoMetadata(await getSiteSeo(), null, baseMetadata)
+    // Z mezipaměti Studia (`@lib/data/cms-cache`) — metadata má každá stránka.
+    return seoMetadata(await getSiteSeo({ read: cachedPublishedRead }), null, baseMetadata)
   } catch {
     return baseMetadata
   }

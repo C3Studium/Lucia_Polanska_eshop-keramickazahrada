@@ -1,7 +1,8 @@
 import "server-only"
 
 import { draftMode } from "next/headers"
-import { readerFor, stringValue } from "@c3studium/valecms/server/site"
+import { stringValue } from "@c3studium/valecms/server/site"
+import { cmsReader } from "./cms-cache"
 
 import {
   CONFORMITY_DECLARATIONS,
@@ -36,7 +37,7 @@ export const getCertificates = async (): Promise<Certificates> => {
   let declarations: (ConformityDeclaration & { order: number })[] = []
 
   try {
-    const read = readerFor({ draft: preview }) as (options: {
+    const read = cmsReader(preview) as (options: {
       type: string
       perPage?: number
     }) => Promise<Record<string, unknown>[]>

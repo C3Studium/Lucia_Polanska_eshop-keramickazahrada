@@ -5,9 +5,9 @@ import {
   documentId,
   getSiteCopy,
   readEditable,
-  readerFor,
   stringValue,
 } from "@c3studium/valecms/server/site"
+import { cachedPublishedRead, cmsReader } from "./cms-cache"
 import { BUTTON_PREFIX, itemFieldPath, itemValue, paragraphs } from "@lib/util/site-copy"
 import type { CopyBlocks, CopyButton, CopyFile, CopyPage, FaqCategory, FaqQuestion } from "@lib/util/site-copy"
 import {
@@ -80,7 +80,8 @@ export const getPageCopy = async (page: CopyPage): Promise<CopyBlocks> => {
 
   try {
     const blocks = await getSiteCopy(
-      preview ? { page, read: readEditable } : { page }
+      // Publikované z mezipaměti (`./cms-cache`), náhled Studia živě.
+      preview ? { page, read: readEditable } : { page, read: cachedPublishedRead }
     )
     return (blocks ?? EMPTY) as CopyBlocks
   } catch (error) {
@@ -143,7 +144,7 @@ export const getButtons = async (): Promise<Record<string, CopyButton>> => {
      * doplnit tady. Není to obcházení kontroly — čtečka opravdu vrací pole
      * těl dokumentů, jen to typy zatím neříkají. (Nahlášeno autorovi.)
      */
-    const read = readerFor({ draft: preview }) as (options: {
+    const read = cmsReader(preview) as (options: {
       type: string
       sort?: { field: string; direction: "asc" | "desc" }
       perPage?: number
@@ -214,7 +215,7 @@ type FaqData = { questions: FaqQuestion[]; categories: FaqCategory[] }
 export const getFaq = async (): Promise<FaqData> => {
   // `draftMode()` MIMO try/catch — viz `getPageCopy` výš.
   const preview = (await draftMode()).isEnabled
-  const read = readerFor({ draft: preview }) as DocReader
+  const read = cmsReader(preview) as DocReader
   const poradiOf = (data: Record<string, unknown>) =>
     typeof data.poradi === "number" ? data.poradi : 0
 
@@ -330,7 +331,7 @@ export const getFiles = async (page: string): Promise<CopyFile[]> => {
   const preview = (await draftMode()).isEnabled
 
   try {
-    const read = readerFor({ draft: preview }) as (options: {
+    const read = cmsReader(preview) as (options: {
       type: string
       perPage?: number
     }) => Promise<Record<string, unknown>[]>

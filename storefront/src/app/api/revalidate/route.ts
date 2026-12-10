@@ -1,6 +1,7 @@
 import { revalidatePath, revalidateTag } from "next/cache"
 import { NextResponse } from "next/server"
 import { ohlasit } from "@lib/server/live-bus"
+import { invalidateCmsCache } from "@lib/data/cms-cache"
 
 /**
  * „Něco se v obchodě změnilo, zahoď uloženou podobu stránek."
@@ -87,6 +88,8 @@ export async function POST(request: Request) {
   for (const stitek of stitky) revalidateTag(stitek)
   if (telo.everything === true) {
     revalidatePath("/", "layout")
+    /* „Všechno" platí i pro texty Studia v paměti (`@lib/data/cms-cache`). */
+    invalidateCmsCache()
     /* Otevřené záložky si obsah obnoví hned (18. 11. 2026, lib/server/live-bus). */
     const zalozky = ohlasit("changed", { everything: true })
     return NextResponse.json({ revalidated: true, tags: stitky, everything: true, zalozky })
