@@ -975,13 +975,37 @@ create index if not exists cms_media_archive_first_published_idx
 -- that a note column collects prose and stops being answerable. "Which of the
 -- fixed reasons" lives in the body as `rejectedReason` (schemas/review.js holds
 -- the list) and is a closed set for the same argument.
+--
+-- Re-runnable against the WIDER constraint too (0.1.53). `valecms migrate`
+-- keeps no record of what already ran: every run executes every numbered file
+-- again, in order. 0014 widens this check to the names of a type's actions, and
+-- a bare drop-and-add here would put the narrow check back over rows that
+-- already say `issue` — Postgres refuses ("is violated by some row"), the file
+-- fails, and every migration after 0008 stops running on that database for
+-- good. So when the check already carries 0014's pattern (the `~` in its
+-- definition), it is left exactly as it is; on a database that has not met
+-- 0014 yet, this does what it always did.
 
-alter table public.cms_document_revision
-  drop constraint if exists cms_document_revision_reason_check;
+do $$
+begin
+  if exists (
+    select 1
+      from pg_constraint
+     where conname = 'cms_document_revision_reason_check'
+       and conrelid = 'public.cms_document_revision'::regclass
+       and pg_get_constraintdef(oid) like '%~%'
+  ) then
+    return;
+  end if;
 
-alter table public.cms_document_revision
-  add constraint cms_document_revision_reason_check
-  check (reason in ('publish', 'unpublish', 'archive', 'restore', 'reject', 'requeue'));
+  alter table public.cms_document_revision
+    drop constraint if exists cms_document_revision_reason_check;
+
+  alter table public.cms_document_revision
+    add constraint cms_document_revision_reason_check
+    check (reason in ('publish', 'unpublish', 'archive', 'restore', 'reject', 'requeue'));
+end
+$$;
 
 -- ---------------------------------------------------------------------------
 -- The rejected queue's index
@@ -1142,11 +1166,24 @@ comment on column public.cms_media.crop is
 -- řádky zrovna nemají.
 drop trigger if exists cms_user_last_owner_guard on public.cms_user;
 
-alter table public.cms_user drop constraint if exists cms_user_role_check;
-
-update public.cms_user set role = 'admin'  where role = 'owner';
-
-update public.cms_user set role = 'member' where role = 'editor';
+-- Převod rolí JEN z původního schématu (owner/editor). Migrace se pouštějí znovu celé: bez téhle
+-- podmínky by každý další běh udělal z majitele „admina", a toho server bere jako člena.
+do $$
+declare
+  legacy boolean;
+begin
+  select exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.cms_user'::regclass and conname = 'cms_user_role_check'
+      and pg_get_constraintdef(oid) like '%editor%'
+  ) into legacy;
+  alter table public.cms_user drop constraint if exists cms_user_role_check;
+  if legacy then
+    update public.cms_user set role = 'admin'  where role = 'owner';
+    update public.cms_user set role = 'member' where role = 'editor';
+  end if;
+end;
+$$;
 
 alter table public.cms_user
   add constraint cms_user_role_check check (role in ('admin', 'owner', 'member'));
@@ -1411,3 +1448,342 @@ create index if not exists cms_document_revision_lang_idx
 -- překlad staženého dokumentu nemá se čím spojit.
 
 drop policy if exists cms_document_translation_public_read on public.cms_document_translation;
+
+-- ===== 0014_cms_revision_action.sql =====
+-- Akce typu v archivu — cms_document_revision.reason přijme i jméno akce.
+--
+-- Run after 0013_cms_translation.sql (Supabase SQL editor, `valecms migrate`,
+-- nebo psql s připojovacím řetězcem z Project Settings -> Database).
+-- Re-runnable: omezení se před vytvořením zahazuje.
+--
+-- ---------------------------------------------------------------------------
+-- Proč
+-- ---------------------------------------------------------------------------
+-- Od 0.1.53 si typ dokumentu může deklarovat vlastní akce (`actions`
+-- v core/defineType.js) — tlačítko ve Studiu vedle Publikovat, které na
+-- serveru záplatuje PUBLIKOVANÉ tělo a stránky přegeneruje stejně jako
+-- publikace. Právní dokumenty tím dělají „Vydat znění": razítko `issuedAt`
+-- a otisk těla, od kterého se znění už nesmí změnit.
+--
+-- Je to změna toho, co veřejnost vidí, takže patří do archivu — a pod svým
+-- jménem. Kdyby se zapsala jako `publish`, odpověď na otázku „kdy bylo tohle
+-- znění vydané" by v archivu nešla najít, a právě kvůli takovým otázkám archiv
+-- je. Jenže `reason` má od 0007 CHECK na šest jmen přechodů (0008 přidala
+-- `reject` a `requeue`), a databáze bez téhle migrace revizi akce odmítne
+-- s 23514. Akce samotná přitom proběhne — handler revizi zapisuje v catch
+-- (handlers/documents.js `recordRevision`) a odpoví `revision: { ok: false }`,
+-- stejně jako u každé jiné revize, která se nezapsala. Nic se tedy nerozbije;
+-- jen v archivu bude díra, dokud se tahle migrace nepustí.
+--
+-- ---------------------------------------------------------------------------
+-- Pořád ne volný text
+-- ---------------------------------------------------------------------------
+-- 0007 má pravdu, že sloupec na poznámky by se zaplnil prózou a přestal by
+-- odpovídat. Proto se nepovoluje „cokoli", ale TVAR jména akce: identifikátor
+-- nejvýš o 64 znacích — stejný vzor jako `ACTION_NAME` v core/defineType.js,
+-- odkud ho opisuje i kontrola v JavaScriptu (server/revisions.js
+-- `isRevisionReason`) a souborové úložiště (fileStore/client.js). Které akce
+-- doopravdy existují, ví schéma typu; databáze ví jen, jak smí vypadat.
+--
+-- Šest přechodů zůstává vyjmenovaných, i když by jimi vzor prošel taky: je to
+-- čitelný seznam toho, co knihovna zapisuje sama, a mazat ho z omezení by byla
+-- změna, kterou nikdo nepotřeboval.
+
+alter table public.cms_document_revision
+  drop constraint if exists cms_document_revision_reason_check;
+
+alter table public.cms_document_revision
+  add constraint cms_document_revision_reason_check
+  check (
+    reason in ('publish', 'unpublish', 'archive', 'restore', 'reject', 'requeue')
+    or reason ~ '^[A-Za-z_][A-Za-z0-9_]{0,63}$'
+  );
+
+-- ===== 0015_cms_systems.sql =====
+-- Systémy z 2.0.0-beta.26: plán publikace, statistiky, chybějící adresy, formuláře, newsletter.
+--
+-- Run after 0014_cms_revision_action.sql (Supabase SQL editor, `valecms migrate`, psql).
+-- Re-runnable. Žádná stávající tabulka se nemění: web bez téhle migrace funguje dál,
+-- jen tyhle systémy ve Studiu řeknou, že jim chybí.
+
+-- Plán publikace ------------------------------------------------------------
+-- Jeden řádek = jedna naplánovaná změna. `state`: waiting -> running -> done | held.
+-- Na dokument (a jazyk) smí čekat jedna publikace a jedno stažení.
+create table if not exists public.cms_schedule (
+  id          uuid primary key default gen_random_uuid(),
+  document_id uuid not null references public.cms_document (id) on delete cascade,
+  lang        text not null default '',
+  action      text not null check (action in ('publish', 'unpublish', 'send')),
+  run_at      timestamptz not null,
+  state       text not null default 'waiting' check (state in ('waiting', 'running', 'done', 'held')),
+  error       text,
+  created_by  uuid references public.cms_user (id) on delete set null,
+  created_at  timestamptz not null default now(),
+  claimed_at  timestamptz,
+  finished_at timestamptz
+);
+create unique index if not exists cms_schedule_one_waiting on public.cms_schedule (document_id, lang, action) where state = 'waiting';
+create index if not exists cms_schedule_due on public.cms_schedule (run_at) where state = 'waiting';
+
+-- Statistiky ----------------------------------------------------------------
+-- Jen denní součty, nikdy jednotlivý návštěvník: den, stránka, co se počítá, upřesnění.
+create table if not exists public.cms_stat_day (
+  day    date not null,
+  path   text not null,
+  metric text not null,
+  dim    text not null default '',
+  n      bigint not null default 0,
+  primary key (day, path, metric, dim)
+);
+create index if not exists cms_stat_day_metric on public.cms_stat_day (metric, day);
+
+-- Chybějící adresy ----------------------------------------------------------
+create table if not exists public.cms_miss (
+  path      text primary key,
+  hits      integer not null default 1,
+  referrer  text,
+  first_at  timestamptz not null default now(),
+  last_at   timestamptz not null default now(),
+  ignored_at timestamptz
+);
+
+-- Zprávy z formulářů --------------------------------------------------------
+create table if not exists public.cms_message (
+  id          uuid primary key default gen_random_uuid(),
+  form        text not null,
+  data        jsonb not null default '{}'::jsonb,
+  page        text,
+  created_at  timestamptz not null default now(),
+  read_at     timestamptz,
+  archived_at timestamptz,
+  mailed      boolean not null default false
+);
+create index if not exists cms_message_form on public.cms_message (form, created_at desc);
+
+-- Newsletter ----------------------------------------------------------------
+create table if not exists public.cms_subscriber (
+  id              uuid primary key default gen_random_uuid(),
+  email           text not null unique check (email = lower(email)),
+  status          text not null default 'pending' check (status in ('pending', 'active', 'unsubscribed', 'bounced')),
+  lang            text not null default '',
+  -- Znění souhlasu a čas, kdy ho člověk dal.
+  consent         text,
+  source          text,
+  created_at      timestamptz not null default now(),
+  confirmed_at    timestamptz,
+  unsubscribed_at timestamptz
+);
+create index if not exists cms_subscriber_status on public.cms_subscriber (status);
+
+create table if not exists public.cms_delivery (
+  issue_id      uuid not null references public.cms_document (id) on delete cascade,
+  subscriber_id uuid not null references public.cms_subscriber (id) on delete cascade,
+  state         text not null default 'queued' check (state in ('queued', 'sending', 'sent', 'failed')),
+  error         text,
+  sent_at       timestamptz,
+  primary key (issue_id, subscriber_id)
+);
+create index if not exists cms_delivery_queue on public.cms_delivery (issue_id) where state = 'queued';
+
+-- Statistiky a dosah: návštěvníci se souhlasem, čísla z cizích služeb, odkazy z jiných webů.
+
+-- Události návštěvníka, který souhlasil. Po 90 dnech zbudou jen denní součty (cms_stat_day).
+create table if not exists public.cms_event (
+  id       bigint generated always as identity primary key,
+  at       timestamptz not null default now(),
+  visitor  text not null,
+  session  text not null,
+  kind     text not null check (kind in ('view', 'event')),
+  path     text not null,
+  name     text not null default '',
+  goal     text not null default '',
+  source   text not null default '',
+  campaign text not null default '',
+  device   text not null default ''
+);
+create index if not exists cms_event_at on public.cms_event (at);
+create index if not exists cms_event_visitor on public.cms_event (visitor, at);
+create index if not exists cms_event_session on public.cms_event (session, at);
+
+-- Zobrazení po minutách, jen poslední hodinu: „právě teď na webu".
+create table if not exists public.cms_stat_now (
+  minute timestamptz not null,
+  path   text not null,
+  n      integer not null default 0,
+  primary key (minute, path)
+);
+
+-- Čísla z cizích služeb (Search Console, Bing, Clarity…): jednou denně, zůstávají i poté,
+-- co je služba zapomene.
+create table if not exists public.cms_source_day (
+  source text not null,
+  day    date not null,
+  path   text not null default '',
+  dim    text not null default '',
+  metric text not null,
+  n      double precision not null default 0,
+  primary key (source, day, path, dim, metric)
+);
+create index if not exists cms_source_day_path on public.cms_source_day (source, path, day);
+
+-- Odkazy z jiných webů.
+create table if not exists public.cms_link (
+  from_url text not null,
+  to_path  text not null,
+  anchor   text not null default '',
+  source   text not null,
+  first_at timestamptz not null default now(),
+  last_at  timestamptz not null default now(),
+  lost_at  timestamptz,
+  primary key (from_url, to_path)
+);
+
+-- Doklad o volbě v liště cookies: bez adresy a bez čísla návštěvníka.
+create table if not exists public.cms_consent (
+  id      uuid primary key default gen_random_uuid(),
+  at      timestamptz not null default now(),
+  choice  text not null,
+  wording text not null default ''
+);
+create index if not exists cms_consent_at on public.cms_consent (at);
+
+-- Mapa stránky: kam lidé klikají, kam došli, co je zdrželo. Součty bez návštěvníka.
+
+-- Prvek stránky: kde v ní je (`key`), co na něm stojí a kam vede. `key` '' = stránka sama.
+create table if not exists public.cms_map_mark (
+  id      bigint generated always as identity primary key,
+  path    text not null,
+  key     text not null,
+  label   text not null default '',
+  href    text not null default '',
+  kind    text not null default '',
+  seen_on date not null default current_date,
+  unique (path, key)
+);
+
+-- `cell` je místo v prvku (mřížka 20 × 20), u stránky dvacetina její výšky.
+create table if not exists public.cms_map_day (
+  mark   bigint not null references public.cms_map_mark (id) on delete cascade,
+  day    date not null,
+  device text not null,
+  metric text not null,
+  cell   smallint not null default 0,
+  n      bigint not null default 0,
+  primary key (mark, day, device, metric, cell)
+);
+create index if not exists cms_map_day_day on public.cms_map_day (day);
+
+-- Průběh jedné návštěvy stránky; jen kde ho web zapnul (`<Insight visits />`). Po 30 dnech pryč.
+create table if not exists public.cms_visit_trace (
+  id      uuid primary key default gen_random_uuid(),
+  at      timestamptz not null default now(),
+  visitor text not null,
+  session text not null,
+  path    text not null,
+  device  text not null,
+  width   integer not null default 0,
+  height  integer not null default 0,
+  seconds integer not null default 0,
+  clicks  integer not null default 0,
+  marks   jsonb not null default '[]'::jsonb,
+  steps   jsonb not null default '[]'::jsonb
+);
+create index if not exists cms_visit_trace_path on public.cms_visit_trace (path, at desc);
+create index if not exists cms_visit_trace_visitor on public.cms_visit_trace (visitor);
+
+-- Kamera potíží: krátký záznam stránky (ne video) kolem vzteklého klikání nebo chyby. Jen se souhlasem
+-- a kde to web zapnul (`<Insight camera />`). `data` = gzip v base64. Po 30 dnech pryč.
+create table if not exists public.cms_clip (
+  id      uuid primary key default gen_random_uuid(),
+  at      timestamptz not null default now(),
+  visitor text not null default '',
+  session text not null,
+  path    text not null,
+  device  text not null,
+  width   integer not null default 0,
+  height  integer not null default 0,
+  reason  text not null,
+  label   text not null default '',
+  seconds integer not null default 0,
+  data    text not null
+);
+create index if not exists cms_clip_at on public.cms_clip (at desc);
+create index if not exists cms_clip_session on public.cms_clip (session);
+
+-- Odpovědi ze Zpráv: kdo, odkud, komu, co (bloky e-mailu) a jestli odešla. Zmizí se zprávou.
+create table if not exists public.cms_message_reply (
+  id         uuid primary key default gen_random_uuid(),
+  message    uuid not null references public.cms_message (id) on delete cascade,
+  at         timestamptz not null default now(),
+  author_id  uuid,
+  author     text not null default '',
+  sender     text not null,
+  reply_to   text not null default '',
+  recipient  text not null,
+  subject    text not null,
+  blocks     jsonb not null default '[]'::jsonb,
+  sent       boolean not null default false,
+  error      text
+);
+create index if not exists cms_message_reply_message on public.cms_message_reply (message, at desc);
+
+-- Vlákno a zkušební schránka: Message-ID odeslané odpovědi (další na ni navazuje), odpověď jen do zkušební
+-- schránky (vývoj bez Resendu) a e-mail přesně, jak odešel. `alter` kvůli databázím s dřívější 0018.
+alter table public.cms_message_reply add column if not exists message_id text not null default '';
+alter table public.cms_message_reply add column if not exists outbox boolean not null default false;
+alter table public.cms_message_reply add column if not exists html text not null default '';
+
+-- Obchod ve Statistikách: objednávky (částka a položky ze serveru obchodu, zdroj z prohlížeče) a
+-- jména produktů. Zobrazení, košík a pokladna jsou denní součty v cms_stat_day.
+create table if not exists public.cms_shop_order (
+  id         text primary key,
+  at         timestamptz not null default now(),
+  total      numeric(12, 2) not null default 0,
+  currency   text not null default 'CZK',
+  items      jsonb not null default '[]'::jsonb,
+  source     text,
+  campaign   text,
+  confirmed  boolean not null default false
+);
+create index if not exists cms_shop_order_at on public.cms_shop_order (at desc);
+
+create table if not exists public.cms_shop_product (
+  id      text primary key,
+  name    text not null default '',
+  url     text not null default '',
+  price   numeric(12, 2),
+  seen_on date not null default current_date
+);
+
+-- Nové e-maily ze Studia (Zprávy a e-maily → E-maily): komu (každý zvlášť, s výsledkem), z čeho, jak vypadal.
+create table if not exists public.cms_mail_out (
+  id         uuid primary key default gen_random_uuid(),
+  at         timestamptz not null default now(),
+  author_id  uuid,
+  author     text not null default '',
+  sender     text not null,
+  reply_to   text not null default '',
+  recipients jsonb not null default '[]'::jsonb,
+  subject    text not null,
+  blocks     jsonb not null default '[]'::jsonb,
+  html       text not null default '',
+  outbox     boolean not null default false
+);
+create index if not exists cms_mail_out_at on public.cms_mail_out (at desc);
+
+-- 0020: newsletter jako e-mailové studio — jméno a skupiny, doručení a stížnosti, kliky.
+alter table public.cms_subscriber add column if not exists name text not null default '';
+alter table public.cms_subscriber add column if not exists tags text[] not null default '{}';
+create index if not exists cms_subscriber_tags on public.cms_subscriber using gin (tags);
+alter table public.cms_delivery drop constraint if exists cms_delivery_state_check;
+alter table public.cms_delivery add constraint cms_delivery_state_check check (state in ('queued', 'sending', 'sent', 'failed', 'bounced', 'complained'));
+alter table public.cms_delivery add column if not exists delivered_at timestamptz;
+create table if not exists public.cms_mail_click (
+  issue_id      uuid not null references public.cms_document (id) on delete cascade,
+  subscriber_id uuid not null references public.cms_subscriber (id) on delete cascade,
+  url           text not null,
+  n             integer not null default 1,
+  first_at      timestamptz not null default now(),
+  primary key (issue_id, subscriber_id, url)
+);
+create index if not exists cms_mail_click_issue on public.cms_mail_click (issue_id);

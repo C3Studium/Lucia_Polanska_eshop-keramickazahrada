@@ -1,2 +1,5 @@
 target/
 .env
+
+# Logy lokálního běhu (ENGINE_NO_MEDUSA_LOG apod.)
+.logs/

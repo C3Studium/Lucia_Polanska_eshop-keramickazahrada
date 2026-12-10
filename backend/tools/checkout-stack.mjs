@@ -31,6 +31,7 @@
 // `--carriers`: Medusa dostane všech šest BALIKOVNA_API_* a PACKETA_API_KEY (vymyšlené, ČP přes
 // pojistku na mock); proměnné pro Rust vypíše start (`carrierRustEnv`). Nic skutečného se nevolá.
 import crypto from "node:crypto"
+import fs from "node:fs"
 import http from "node:http"
 import { createRequire } from "node:module"
 import path from "node:path"
@@ -43,7 +44,17 @@ const backend = path.resolve(rsRoot, "../medusa_backend")
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d
 const MOCK_PORT = Number(arg("mock-port", "9319"))
 const MEDUSA_PORT = Number(arg("medusa-port", "9318"))
-const DB = arg("db", "postgres://eshop:eshop-local@127.0.0.1:55432/eshop_checkout")
+// Keramická zahrada (10. 12. 2026): bez `--db` databáze z medusa_backend/.env
+// (testovací kz_medusa na Railway přes tunel :55450), jinak lokální V2 výchozí.
+const medusaEnvDb = (() => {
+  try {
+    const text = fs.readFileSync(path.join(backend, ".env"), "utf8")
+    return text.match(/^DATABASE_URL=(.+)$/m)?.[1]?.trim() || null
+  } catch {
+    return null
+  }
+})()
+const DB = arg("db", medusaEnvDb || "postgres://eshop:eshop-local@127.0.0.1:55432/eshop_checkout")
 const MOCK = `http://127.0.0.1:${MOCK_PORT}`
 const CARRIERS = process.argv.includes("--carriers")
 
