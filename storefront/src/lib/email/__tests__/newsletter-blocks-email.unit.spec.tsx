@@ -550,7 +550,7 @@ describe("catalog + promo rendering", () => {
             code: null,
             note: null,
             label: "Tlačítko bez cíle",
-            url: null,
+            url: null as unknown as string, // záměrně null: šablona to musí přežít
           },
         ],
         unsubscribeLink: "https://x.example/u",

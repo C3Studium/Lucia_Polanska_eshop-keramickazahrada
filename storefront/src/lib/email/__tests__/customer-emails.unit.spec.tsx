@@ -151,6 +151,8 @@ describe("customer e-mail templates after the audit", () => {
             : `https://keramickazahrada.cz/cz/${slug}`,
         pdf_url: `https://img.example.cz/legal/${slug}-2026-10-15.pdf`,
         attached,
+        pdf_draft: false,
+        in_manifest: true,
       })
       const legal = (attached: boolean, extra: Record<string, unknown> = {}) => ({
         seller,

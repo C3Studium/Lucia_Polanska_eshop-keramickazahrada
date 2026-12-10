@@ -104,7 +104,7 @@ const czechLeftovers = (text: string, traces: RegExp[] = CZECH_TRACES): string[]
   const found: string[] = []
   for (const trace of traces) {
     const global = new RegExp(trace.source, trace.flags.includes("g") ? trace.flags : trace.flags + "g")
-    for (const match of text.matchAll(global)) {
+    for (const match of Array.from(text.matchAll(global))) {
       const at = match.index ?? 0
       found.push(text.slice(Math.max(0, at - 40), at + 40).trim())
     }
