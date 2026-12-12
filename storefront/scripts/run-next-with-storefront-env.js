@@ -176,6 +176,22 @@ async function main() {
     require(nextBinary)
     return
   }
+
+  /*
+   * E-mailová služba (`.email-dist/email.cjs`) se sestavuje mimo bundl Nextu
+   * (proč: scripts/build-email.mjs). Bez ní `/api/internal/email/*` vrací 500
+   * a Rust neodešle žádný e-mail — 12. 12. 2026 tak na Railway odešla
+   * objednávka bez potvrzení. Při buildu jednou, při vývoji s hlídáním.
+   */
+  if (command === "build" || command === "dev") {
+    const { pathToFileURL } = require("url")
+    const { buildEmail } = await import(
+      pathToFileURL(path.join(__dirname, "build-email.mjs")).href
+    )
+    await buildEmail({ watch: command === "dev" })
+    console.log("E-mailová služba sestavená (.email-dist/email.cjs).")
+  }
+
   const child = spawn(process.execPath, [nextBinary, command, ...commandArgs], {
     env: childEnvironment,
     stdio: "inherit",
