@@ -26,6 +26,32 @@ export const looksLikeVoucherCode = (raw: string | null | undefined): boolean =>
   )
 }
 
+/**
+ * Skrytý kód poukazu na poštovné `<KÓD>-DOPRAVA` (Medusa,
+ * `lib/gift-voucher-shipping.ts`) — dává ho do košíku server, zákazník ho
+ * nezadával, a proto ho obchod nikde nevypisuje (`withoutVoucherShippingCodes`).
+ */
+export const VOUCHER_SHIPPING_SUFFIX = "-DOPRAVA"
+
+export const isVoucherShippingCode = (raw: string | null | undefined): boolean => {
+  const upper = String(raw ?? "").trim().toUpperCase()
+  return (
+    upper.endsWith(VOUCHER_SHIPPING_SUFFIX) &&
+    looksLikeVoucherCode(upper.slice(0, -VOUCHER_SHIPPING_SUFFIX.length))
+  )
+}
+
+/** Košík bez skrytých kódů poukazu na poštovné v `promotions`. */
+export const withoutVoucherShippingCodes = <
+  T extends { promotions?: Array<{ code?: string | null } | null> | null } | null | undefined,
+>(
+  cart: T
+): T => {
+  if (!cart || !Array.isArray(cart.promotions)) return cart
+  if (!cart.promotions.some((p) => isVoucherShippingCode(p?.code))) return cart
+  return { ...cart, promotions: cart.promotions.filter((p) => !isVoucherShippingCode(p?.code)) }
+}
+
 /** Pro čtení: „7HQ4 M2XP". Kopíruje se a do košíku posílá bez mezery. */
 export const formatVoucherCode = (code: string | null | undefined): string => {
   const c = String(code ?? "")

@@ -168,12 +168,17 @@ pub async fn reachable_attachments(ctx: &Ctx, list: Vec<Value>) -> Vec<Value> {
     let mut out = vec![];
     for a in list {
         let url = a["url"].as_str().unwrap_or("").to_string();
-        let ok = match ctx.http.head(crate::checkout::confirmation::ext_url(&url)).timeout(std::time::Duration::from_secs(5)).send().await {
+        let private = crate::store::private_files::check_private_attachment(&ctx.http, &url).await;
+        let ok = if let Some(reason) = private {
+            reason.is_none()
+        } else {
+            match ctx.http.head(crate::checkout::confirmation::ext_url(&url)).timeout(std::time::Duration::from_secs(5)).send().await {
             Ok(r) => {
                 let html = r.headers().get("content-type").and_then(|v| v.to_str().ok()).is_some_and(|t| t.to_lowercase().contains("text/html"));
-                r.status().is_success() && !html
+                    r.status().is_success() && !html
+                }
+                Err(_) => false,
             }
-            Err(_) => false,
         };
         if ok {
             out.push(a);

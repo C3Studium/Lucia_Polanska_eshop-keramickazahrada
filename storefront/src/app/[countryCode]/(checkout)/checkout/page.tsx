@@ -1,4 +1,4 @@
-import { retrieveCart } from "@lib/data/cart"
+import { retrieveCartForCheckout } from "@lib/data/cart"
 import { retrieveCustomer } from "@lib/data/customer"
 import { getProductionPaymentMode } from "@lib/data/made-to-order"
 import PaymentWrapper from "@modules/checkout/components/payment-wrapper"
@@ -17,6 +17,7 @@ import {
   GIFT_VOUCHER_SETUP_ID,
 } from "@lib/util/gift-voucher-setup"
 import styles from "./page.module.scss"
+import downStyles from "../styles/notfound.module.scss"
 import { productLines } from "@lib/util/packaging"
 
 export const metadata: Metadata = {
@@ -86,13 +87,29 @@ export default async function Checkout(props:{
   params: Promise<{countryCode:string}>
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  const cart = await retrieveCart()
+  const { cart, failure } = await retrieveCartForCheckout()
   const params = await props.params
   /* Přehled bez levého souhrnu (16. 11. 2026, Matěj): krok Přehled sám
      ukazuje položky i ceny, takže souhrn vlevo by tytéž údaje opakoval
      podruhé. Slevový kód se přestěhoval do Přehledu. */
   const isReview = (await props.searchParams)?.step === "review"
   const { countryCode } = params
+  /* Výpadek backendu nebo databáze ≠ „košík není" (12. 12. 2026): dřív 404,
+     teď co se stalo i s celou chybou. */
+  if (failure) {
+    return (
+      <div className={downStyles.root} role="alert" data-testid="checkout-backend-down">
+        <h1 className={downStyles.heading}>{failure.title}</h1>
+        <p className={downStyles.message}>
+          Košík máte uložený, nic se neztratilo. Zkuste stránku za chvíli načíst znovu.
+        </p>
+        <p className={downStyles.message} style={{ fontSize: ".85em", opacity: 0.8, overflowWrap: "anywhere" }}>
+          Chyba: {failure.detail}
+        </p>
+        <LocalizedClientLink href="/cart">Zpět do košíku</LocalizedClientLink>
+      </div>
+    )
+  }
   if (!cart) {
     return notFound()
   }

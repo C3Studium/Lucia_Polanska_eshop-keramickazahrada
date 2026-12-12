@@ -340,4 +340,6 @@ const mockPaymentPending: PaymentPendingEmailProps = {
   ],
 }
 
-export default () => <PaymentPendingEmailComponent {...mockPaymentPending} />
+const Preview = () => <PaymentPendingEmailComponent {...mockPaymentPending} />
+Preview.displayName = "Preview"
+export default Preview

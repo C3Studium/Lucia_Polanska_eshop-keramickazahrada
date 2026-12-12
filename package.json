@@ -10,10 +10,11 @@
     "backend:test": "cd backend && cargo test --release",
     "compare:smoke": "node backend/tools/smoke.mjs",
     "compare:admin": "node backend/tools/admin-check.mjs",
-    "test:tunnel": "railway connect Postgres --tunnel-only --port 55450",
-    "test:medusa": "node backend/tools/checkout-stack.mjs --mock-port=9419 --medusa-port=9418 --carriers",
+    "test:tunnel": "bash backend/tools/tunnel-watchdog.sh",
+    "test:medusa": "node backend/tools/checkout-stack.mjs --mock-port=9419 --medusa-port=9418 --carriers --admin --real=cp,comgate",
     "test:rust": "cd backend && cargo run --release",
     "test:storefront": "cd storefront && node --env-file=.env.rust-test scripts/run-next-with-storefront-env.js dev -p 8100",
+    "test:storefront-medusa": "cd storefront && node --env-file=.env.medusa-test scripts/run-next-with-storefront-env.js dev -p 8000",
     "test:compare": "node backend/tools/admin-check.mjs --a=http://localhost:9418 --b=http://localhost:9410"
   },
   "dependencies": {

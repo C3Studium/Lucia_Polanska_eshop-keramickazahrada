@@ -25,6 +25,7 @@ import type {
 import {
   type ComgatePaymentDetails,
   type ComgatePaymentStatus,
+  comgateRequestMethod,
   fromComgateMinorUnits,
   parseComgateStatus,
   requestComgateJson,
@@ -312,7 +313,7 @@ class ComgatePaymentProviderService extends AbstractPaymentProvider<ComgateOptio
       // payment-session ID so the verified callback can target exactly one session.
       refId: sessionId,
       payerId: cartId,
-      method,
+      method: comgateRequestMethod(method),
       email,
       phone,
       fullName,

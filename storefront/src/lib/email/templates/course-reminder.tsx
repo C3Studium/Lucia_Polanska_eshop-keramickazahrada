@@ -124,4 +124,6 @@ const mockCourseReminder: CourseReminderEmailProps = {
     "https://keramickazahrada.cz/cz/kurzy/rezervace/res_123?token=abc",
 }
 
-export default () => <CourseReminderEmailComponent {...mockCourseReminder} />
+const Preview = () => <CourseReminderEmailComponent {...mockCourseReminder} />
+Preview.displayName = "Preview"
+export default Preview

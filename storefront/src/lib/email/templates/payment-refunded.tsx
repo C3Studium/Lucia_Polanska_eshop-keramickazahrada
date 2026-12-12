@@ -244,4 +244,6 @@ const mockPaymentRefunded: PaymentRefundedEmailProps = {
   ],
 }
 
-export default () => <PaymentRefundedEmailComponent {...mockPaymentRefunded} />
+const Preview = () => <PaymentRefundedEmailComponent {...mockPaymentRefunded} />
+Preview.displayName = "Preview"
+export default Preview

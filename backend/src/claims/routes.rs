@@ -130,7 +130,7 @@ async fn cancel(State(state): State<Arc<AppState>>, Path(id): Path<String>, req:
         let mut p = Map::new();
         p.insert("status".into(), json!("cancelled"));
         p.insert("resolution_note".into(), json!(if note.is_empty() { text(&r, "resolution_note") } else { Some(note) }));
-        Ok(json!({ "return_request": request::update(&state.db, &id, p).await? }))
+        Ok(json!({ "return_request": request::update(&state.db, &id, p).await?, "message": "Žádost stornována." }))
     }
     .await)
 }
@@ -195,7 +195,7 @@ async fn received(State(state): State<Arc<AppState>>, Path(id): Path<String>, re
             ce::CustomerEmail { template: "return-received".into(), to: s(&r, "email").map(String::from), key: format!("return-received:{id}"), data, order_id: s(&r, "order_id").map(String::from), locale: Some(ec.locale) },
         )
         .await;
-        Ok(json!({ "return_request": updated }))
+        Ok(json!({ "return_request": updated, "message": "Zboží označeno jako přijaté — zákazníkovi odešel e-mail." }))
     }
     .await)
 }
@@ -236,7 +236,7 @@ async fn resolve(State(state): State<Arc<AppState>>, Path(id): Path<String>, req
         if let Some(u) = url {
             out["protocol_url"] = json!(u);
         }
-        Ok(json!({ "return_request": out }))
+        Ok(json!({ "return_request": out, "message": "Žádost vyřízena — zákazníkovi odešel e-mail s protokolem." }))
     }
     .await)
 }
@@ -519,7 +519,7 @@ async fn decide(State(state): State<Arc<AppState>>, Path(id): Path<String>, auth
             let can_chain = approve && withdrawal;
             let mut refund_v = Value::Null;
             let mut cancel_v = Value::Null;
-            let mut messages = vec!["Žádost schválena — zákazníkovi odešel e-mail.".to_string()];
+            let mut messages = vec![if approve { "Žádost schválena — zákazníkovi odešel e-mail." } else { "Žádost zamítnuta — zákazníkovi odešel e-mail s důvodem." }.to_string()];
             if can_chain && refund_now && !resolved_now {
                 let body = Body {
                     scope: Some(Some("all".into())),

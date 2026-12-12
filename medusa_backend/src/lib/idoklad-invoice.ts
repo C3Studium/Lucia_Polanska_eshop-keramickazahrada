@@ -18,6 +18,7 @@ import {
   invoiceFlavourFor,
   pragueDate,
   singleInvoiceLine,
+  buildMixedDepositItems,
   vatRateTypeFor,
 } from "../modules/idoklad/utils"
 import {
@@ -696,7 +697,9 @@ export const ensureMadeToOrderInvoices = async (
       /** Příplatek, který je součástí TÉTO částky — na faktuře vlastní řádek. */
       surcharge?: number,
       /** Doplatek: rozpis plateb (záloha · doplatek · příplatek) do e-mailu. */
-      commissionPayments?: CommissionPaymentsText | null
+      commissionPayments?: CommissionPaymentsText | null,
+      /** Míchaný košík: řádky celé objednávky + jeden řádek zálohy. */
+      mixed?: { items: any[]; deposit: number } | null
     ): Promise<boolean> => {
       const already = Number(
         (order.metadata as Record<string, unknown> | undefined)?.[keys.invoiceId]
@@ -710,8 +713,9 @@ export const ensureMadeToOrderInvoices = async (
       // částku (ořízneme příplatek stropem částky, ať se nikdy nerozejdou).
       const surchargeLine = round2(Math.min(Math.max(0, surcharge ?? 0), rounded))
       const baseLine = round2(rounded - surchargeLine)
-      const items =
-        surchargeLine > 0.005
+      const items = mixed
+        ? mixed.items
+        : surchargeLine > 0.005
           ? [
               ...(baseLine > 0.005
                 ? [singleInvoiceLine(label, baseLine, idoklad.vatPayer)]
@@ -803,7 +807,10 @@ export const ensureMadeToOrderInvoices = async (
             totalAmount: formatMoney(rounded, order.currency_code, emailLocale),
             // Celý rozpis zakázky + (u zálohy) kolik ještě zbývá doplatit.
             order,
-            invoiceKind: kind,
+            invoiceKind: mixed ? "mixed" : kind,
+            depositAmount: mixed
+              ? formatMoney(mixed.deposit, order.currency_code, emailLocale)
+              : undefined,
             balanceRemaining:
               kind === "deposit" &&
               typeof balanceRemaining === "number" &&
@@ -834,13 +841,26 @@ export const ensureMadeToOrderInvoices = async (
       const remaining = round2(
         toAmount(order.total) - toAmount(paidDeposit.amount)
       )
+      const depositLabel = `Záloha k zakázce č. ${order.display_id ?? order.id}`
+      const mixed = buildMixedDepositItems(
+        order,
+        productionOrders
+          .map((productionOrder) => String(productionOrder.line_item_id ?? ""))
+          .filter(Boolean),
+        toAmount(paidDeposit.amount),
+        depositLabel,
+        idoklad.vatPayer
+      )
       created =
         (await issuePhase(
           IDOKLAD_METADATA_KEYS,
           toAmount(paidDeposit.amount),
-          `Záloha k zakázce č. ${order.display_id ?? order.id}`,
+          depositLabel,
           "deposit",
-          remaining
+          remaining,
+          undefined,
+          undefined,
+          mixed
         )) || created
     }
     if (paidBalance) {

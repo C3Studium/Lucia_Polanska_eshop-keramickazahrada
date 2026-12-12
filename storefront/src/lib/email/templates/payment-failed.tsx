@@ -252,4 +252,6 @@ const mockPaymentFailed: PaymentFailedEmailProps = {
   ],
 }
 
-export default () => <PaymentFailedEmailComponent {...mockPaymentFailed} />
+const Preview = () => <PaymentFailedEmailComponent {...mockPaymentFailed} />
+Preview.displayName = "Preview"
+export default Preview

@@ -33,6 +33,7 @@ import Thumbnail from "@modules/products/components/thumbnail"
 import type { OrderDocument } from "@lib/data/order-documents"
 import s from "./styles/oder-complete.module.scss"
 import { commissionsOf } from "@lib/util/made-to-order"
+import { isCommissionFullyPaid } from "@lib/util/commission-paid"
 import { pickupPointLabel } from "@lib/util/pickup-point"
 import { isPackagingLine, productLines, withPackagingUnderProducts } from "@lib/util/packaging"
 import PackagingLine, { PackagingNote, packagingFor } from "@modules/common/components/packaging-line"
@@ -172,15 +173,32 @@ export default async function OrderCompletedTemplate({
    * vypadá zaplaceně). Bereme to proto PŘEDNOSTNĚ z `/balance`; dopočet z plateb
    * je jen záloha, kdyby endpoint selhal.
    */
+  /* Souhrn se čte jako výpočet (mezisoučet − sleva + doprava = celkem), takže
+     mezisoučet musí být PŘED slevou: `item_total` je po akcích a poukaz se
+     odečítal dvakrát — #117: Mezisoučet 800 · Sleva −52 · Celkem 800 (11. 12.
+     2026). Stejně jako košík (`cart-totals`) a přehled pokladny (`recap`). */
+  const itemsBeforeDiscount = Number(
+    (order as any).item_subtotal ?? order.item_total ?? 0
+  )
+  const itemDiscount = Number(
+    (order as any).item_discount_total ?? order.discount_total ?? 0
+  )
   const paidNow = (order.payment_collections ?? [])
     .flatMap((collection: any) => collection?.payments ?? [])
     .reduce((sum: number, p: any) => sum + (Number(p?.amount) || 0), 0)
   const fallbackRemaining = Math.max(0, (order.total ?? 0) - paidNow)
 
+  /* Hned po návratu z brány zakázka v backendu ještě nemusí být zapsaná
+     (`/balance` → `is_commission:false`) — pak rozhodne položka „na zakázku“
+     v objednávce a dopočet z plateb. Jinak souhrn pár sekund tvrdil
+     „Zaplaceno“ u objednávky, kde je zaplacená jen záloha (11. 12. 2026). */
+  const balanceKnown = Boolean(commissionBalance?.is_commission)
   const isCommission =
-    commissionBalance?.is_commission ?? commissionNotes != null
+    balanceKnown ||
+    commissionNotes != null ||
+    ((order.items ?? []) as any[]).some((item) => isMadeToOrderLine(item))
   const outstanding =
-    typeof commissionBalance?.outstanding === "number"
+    balanceKnown && typeof commissionBalance?.outstanding === "number"
       ? commissionBalance.outstanding
       : fallbackRemaining
   const depositPaid =
@@ -188,7 +206,10 @@ export default async function OrderCompletedTemplate({
     commissionBalance.deposit_paid > 0
       ? commissionBalance.deposit_paid
       : paidNow
-  const showDeposit = isCommission && outstanding > 0.005
+  // „Záloha zaplacena“ jen když se opravdu něco zaplatilo.
+  const showDeposit = isCommission && outstanding > 0.005 && depositPaid > 0.005
+  // Po doplatku jiný úvod: zaplaceno, už se jen vyrábí (12. 12. 2026).
+  const fullyPaid = isCommissionFullyPaid(commissionBalance)
 
   /*
    * Co je u které položky zaplacené (16. 11. 2026, Matěj): malá značka pod
@@ -265,7 +286,7 @@ export default async function OrderCompletedTemplate({
   const withdrawBlockedText = claims ? withdrawBlockText(claims) : null
 
   return (
-    <main className={s.root}>
+    <div className={s.root}>
       <div className={s.ambient} aria-hidden="true">
         <span />
         <i />
@@ -285,6 +306,15 @@ export default async function OrderCompletedTemplate({
         <section className={s.hero}>
           {/* `kosik.objednavka-hotova`: obočí (`accent.0`), nadpis (`title`)
               a jeho zvýrazněný konec (`headline`). */}
+          {fullyPaid ? (
+          <div className={s.heroCopy}>
+            <p className={s.eyebrow}>Zakázka je plně zaplacená</p>
+            <h1 className={s.title}>
+              <span>Děkujeme!</span>
+              <em>Teď už se jen vyrábí.</em>
+            </h1>
+          </div>
+          ) : (
           <div className={s.heroCopy}>
             <CmsText as="p" className={s.eyebrow} doc={thanks?.id} field="accent.0">
               {thanks?.accent?.[0]?.trim() || "Objednávka je uložená"}
@@ -298,6 +328,7 @@ export default async function OrderCompletedTemplate({
               </CmsText>
             </h1>
           </div>
+          )}
 
           <div className={s.heroAside}>
             {/* Znění z administrace (Právní věci a texty → Texty obchodu);
@@ -699,7 +730,7 @@ export default async function OrderCompletedTemplate({
                 <div className={s.totalRows}>
                   <div>
                     <span>Mezisoučet</span>
-                    <strong>{money(order.item_total - (dobirkaFee ?? 0))}</strong>
+                    <strong>{money(itemsBeforeDiscount - (dobirkaFee ?? 0))}</strong>
                   </div>
                   {/* Rozpad mezisoučtu: výrobky a balné, odsazeně. Doběrečné je
                       platba, ne zboží (13. 11. 2026) — z mezisoučtu se vyjme
@@ -708,7 +739,7 @@ export default async function OrderCompletedTemplate({
                     <>
                     <div style={{ paddingLeft: ".9rem", opacity: .78, fontSize: ".9em" }}>
                       <span>Výrobky</span>
-                      <strong style={{ fontWeight: 300 }}>{money(order.item_total - (packaging ?? 0) - (dobirkaFee ?? 0))}</strong>
+                      <strong style={{ fontWeight: 300 }}>{money(itemsBeforeDiscount - (packaging ?? 0) - (dobirkaFee ?? 0))}</strong>
                     </div>
                     {packaging !== null && (
                       <div style={{ paddingLeft: ".9rem", opacity: .78, fontSize: ".9em" }}>
@@ -718,10 +749,10 @@ export default async function OrderCompletedTemplate({
                     )}
                     </>
                   )}
-                  {order.discount_total > 0 && (
+                  {itemDiscount > 0 && (
                     <div>
                       <span>Sleva</span>
-                      <strong>− {money(order.discount_total)}</strong>
+                      <strong>− {money(itemDiscount)}</strong>
                     </div>
                   )}
                   {order.gift_card_total > 0 && (
@@ -838,6 +869,6 @@ export default async function OrderCompletedTemplate({
           <span>Ateliér · Putim</span>
         </footer>
       </div>
-    </main>
+    </div>
   )
 }

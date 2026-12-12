@@ -126,8 +126,10 @@ const mockCourseReservationCancelled: CourseReservationCancelledEmailProps = {
   variant: "refunded",
 }
 
-export default () => (
+const Preview = () => (
   <CourseReservationCancelledEmailComponent
     {...mockCourseReservationCancelled}
   />
 )
+Preview.displayName = "Preview"
+export default Preview

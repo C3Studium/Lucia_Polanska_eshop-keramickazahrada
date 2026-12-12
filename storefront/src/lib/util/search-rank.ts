@@ -77,6 +77,12 @@ export const wordScore = (q: string, w: string): number => {
   // jinak by „kvetinac" našel „kvetiny" a „kvetinace" krátké „kvet".
   const zacatek = spolecnyZacatek(q, w)
   if (q.length >= 4 && zacatek >= q.length - 1 && w.length - zacatek <= 3) return 7
+  // Pohyblivé e (11. 12. 2026): „zvonek“ → zvonku, zvonky, zvonkové; „hrnek“ → hrnky;
+  // „věnec“ → věnce. Bez toho „zvonek“ našel 1 výrobek a „zvonky“ 62.
+  if (q.length >= 5 && /e[kc]$/.test(q)) {
+    const kmen = q.slice(0, -2) + q.slice(-1)
+    if (w.startsWith(kmen) && w.length - kmen.length <= 4) return 7
+  }
   // Překlep — proti stejně dlouhému začátku slova (koncovka ať nevadí).
   // Dvě chyby až od 9 znaků; u kratších by „květináč" ~ „květiny".
   if (q.length >= 4) {

@@ -439,14 +439,18 @@ async fn decide_request(State(state): State<Arc<AppState>>, Path(id): Path<Strin
         request_email(&ctx, &entry, &term, variant, reservation.as_ref(), note.as_deref()).await;
         entry.insert("term".into(), Value::Object(term.clone()));
         entry.insert("status".into(), json!(variant));
+        // Odpověď = žádost po rozhodnutí (dřív zůstalo decided_at/decision_note ze starého řádku).
+        entry.insert("decided_at".into(), json!(now));
+        entry.insert("decision_note".into(), json!(note));
         Ok(match reservation {
             Some(r) => {
                 let rid = r.get("id").and_then(Value::as_str).unwrap_or("").to_string();
                 crate::jobs::courses::sync_course_money(&ctx, &rid).await;
                 entry.insert("reservation_id".into(), json!(rid));
-                Json(json!({ "request": entry, "reservation_id": rid })).into_response()
+                let message = format!("Žádost schválena — rezervace {rid} založena, zákazníkovi odešel e-mail s odkazem k potvrzení.");
+                Json(json!({ "request": entry, "reservation_id": rid, "message": message })).into_response()
             }
-            None => Json(json!({ "request": entry })).into_response(),
+            None => Json(json!({ "request": entry, "message": "Žádost zamítnuta — zákazníkovi odešel e-mail." })).into_response(),
         })
     }
     .await;

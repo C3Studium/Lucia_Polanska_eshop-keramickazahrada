@@ -163,11 +163,39 @@ pub async fn refund_course_amount(ctx: &Ctx, rid: &str, reservation_pc: Option<&
             }
             let take = round2(refundable.min(left));
             refund_payment(ctx, &pid, take, note).await?;
+            course_credit_note(ctx, rid, &pc, take, note).await;
             refunded = round2(refunded + take);
             left = round2(left - take);
         }
     }
     Ok(refunded)
+}
+
+/// Dobropis k vrácené částce (12. 12. 2026, jako u e-shopu): k faktuře doplatku, ze kterého
+/// peníze odešly, jinak k faktuře rezervace. Bez faktury nic.
+async fn course_credit_note(ctx: &Ctx, rid: &str, pc: &str, amount: f64, note: &str) {
+    let supplement: Option<i64> = sqlx::query_scalar("select idoklad_invoice_id::int8 from course_payment_request where reservation_id = $1 and payment_collection_id = $2 and idoklad_invoice_id is not null and deleted_at is null limit 1")
+        .bind(rid)
+        .bind(pc)
+        .fetch_optional(&ctx.db)
+        .await
+        .ok()
+        .flatten();
+    let row = sqlx::query("select r.idoklad_invoice_id::int8 as inv, r.payment_collection_id as pc, t.title, t.starts_at from course_reservation r left join course_term t on t.id = r.term_id where r.id = $1")
+        .bind(rid)
+        .fetch_optional(&ctx.db)
+        .await
+        .ok()
+        .flatten();
+    let reservation_inv = row.as_ref().filter(|r| r.try_get::<Option<String>, _>("pc").ok().flatten().as_deref() == Some(pc)).and_then(|r| r.try_get::<Option<i64>, _>("inv").ok().flatten());
+    let Some(invoice_id) = supplement.or(reservation_inv) else {
+        tracing::info!("[kurzy] Rezervace {rid}: k vrácené platbě není faktura — dobropis se nevystaví.");
+        return;
+    };
+    let title = row.as_ref().and_then(|r| r.try_get::<Option<String>, _>("title").ok().flatten()).unwrap_or_else(|| "kurz".into());
+    let date = row.as_ref().and_then(|r| r.try_get::<Option<chrono::DateTime<chrono::Utc>>, _>("starts_at").ok().flatten()).map(|d| format!(" {}", crate::checkout::vouchers::voucher_date(Some(&json!(crate::db::iso(d))), "cs"))).unwrap_or_default();
+    let label = format!("Kurz {title}{date}");
+    let _ = crate::checkout::invoice::issue_course_credit_note(ctx, invoice_id, amount, &label, note).await;
 }
 
 pub enum RefundOutcome {
@@ -238,9 +266,19 @@ fn places(left: i64) -> &'static str {
     }
 }
 
-/// `quoteFor(partySize, term)` (objemové ceny vypnuté → `single`).
-pub fn quote_total(party: i64, term: &Obj) -> f64 {
-    round2(num(term.get("price_single")) * party as f64)
+/// `quoteFor({people, children}, term)` (objemové ceny vypnuté → `single`). Děti z rezervace
+/// zůstávají i po změně počtu osob (nejvýš tolik, kolik je osob) — jinak by změna počtu
+/// zdražila dětská místa na cenu dospělého.
+pub fn quote_total(party: i64, children: i64, term: &Obj) -> f64 {
+    let children = children.clamp(0, party.max(0));
+    let per_person = num(term.get("price_single"));
+    let per_child = if num(term.get("price_child")) > 0.0 { num(term.get("price_child")) } else { per_person };
+    round2(per_person * (party - children) as f64 + per_child * children as f64)
+}
+
+/// Kolik dětí rezervace má (sloupec `children`, chybí = 0).
+fn children_of(r: &Obj) -> i64 {
+    num(r.get("children")).trunc() as i64
 }
 
 /// `previewCoursePartyChange` — nic neukládá.
@@ -258,7 +296,7 @@ pub async fn preview(db: &sqlx::PgPool, r: &Obj, term: &Obj, party: i64) -> ApiR
     let capacity = num(term.get("capacity")).trunc() as i64;
     let seats_ok = taken + party <= capacity;
     let left = (capacity - taken).max(0);
-    let total = quote_total(party, term);
+    let total = quote_total(party, children_of(r), term);
     let paid_online = s(r, "payment_method") == Some("online") && num(r.get("paid_amount")) > 0.0;
     let paid = if paid_online { round2(num(r.get("paid_amount"))) } else { 0.0 };
     let diff = round2(total - paid);
@@ -435,12 +473,12 @@ pub async fn update_party_size(db: &sqlx::PgPool, rid: &str, party: i64) -> ApiR
         let left = (capacity - taken).max(0);
         return bad(&if left > 0 { format!("Na tento termín zbývá už jen {left} {}.", places(left)) } else { "Tento termín je už plně obsazený.".into() });
     }
-    let total = quote_total(party, &term);
+    let total = quote_total(party, children_of(&r), &term);
     let reset = s(&r, "payment_method") == Some("online") && s(&r, "payment_status") == Some("pending") && r.get("paid_at").is_none_or(Value::is_null);
     let sql = if reset {
-        "update course_reservation set party_size = $2, pricing_tier = 'single', total_price = $3, raw_total_price = $4, payment_collection_id = null, payment_session_id = null, payment_url = null, updated_at = now() where id = $1"
+        "update course_reservation set party_size = $2, children = least(coalesce(children, 0), $2), pricing_tier = 'single', total_price = $3, raw_total_price = $4, payment_collection_id = null, payment_session_id = null, payment_url = null, updated_at = now() where id = $1"
     } else {
-        "update course_reservation set party_size = $2, pricing_tier = 'single', total_price = $3, raw_total_price = $4, updated_at = now() where id = $1"
+        "update course_reservation set party_size = $2, children = least(coalesce(children, 0), $2), pricing_tier = 'single', total_price = $3, raw_total_price = $4, updated_at = now() where id = $1"
     };
     sqlx::query(sql).bind(rid).bind(party as i32).bind(dec(total)).bind(money_raw(total)).execute(&mut *tx).await?;
     let updated = sqlx::query("select * from course_reservation where id = $1").bind(rid).fetch_one(&mut *tx).await.map(|r| row_json(&r))?;
@@ -613,5 +651,25 @@ pub async fn apply_paid_change(ctx: &Ctx, request: &Obj) -> &'static str {
             .await;
             "refunded"
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn term(child: f64) -> Obj {
+        serde_json::json!({ "price_single": 1200, "price_child": child }).as_object().cloned().unwrap()
+    }
+
+    #[test]
+    fn party_change_keeps_child_price() {
+        // 3 osoby, z toho 1 dítě → +1 osoba: 3 dospělí + 1 dítě, ne 4 × cena dospělého.
+        assert_eq!(quote_total(4, 1, &term(700.0)), 4300.0);
+        assert_eq!(quote_total(3, 1, &term(700.0)), 3100.0);
+        // Méně osob než dětí → dětí nejvýš tolik, kolik je osob.
+        assert_eq!(quote_total(1, 2, &term(700.0)), 700.0);
+        // Termín bez dětské ceny → všichni za cenu dospělého.
+        assert_eq!(quote_total(2, 1, &term(0.0)), 2400.0);
     }
 }

@@ -181,4 +181,6 @@ const mock: WithdrawalReceivedEmailProps = {
   submittedAt: "29. 11. 2026 v 14:32",
 }
 
-export default () => <WithdrawalReceivedEmailComponent {...mock} />
+const Preview = () => <WithdrawalReceivedEmailComponent {...mock} />
+Preview.displayName = "Preview"
+export default Preview

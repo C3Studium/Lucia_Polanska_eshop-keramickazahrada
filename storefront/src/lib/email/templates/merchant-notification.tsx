@@ -153,6 +153,8 @@ const mockNotification: MerchantNotificationEmailProps = {
   description: "Jana Nováková · 1 890 Kč · 3 položky",
 };
 
-export default () => (
+const Preview = () => (
   <MerchantNotificationEmailComponent {...mockNotification} />
 );
+Preview.displayName = "Preview"
+export default Preview

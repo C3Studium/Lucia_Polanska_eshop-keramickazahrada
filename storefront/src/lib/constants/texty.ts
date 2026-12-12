@@ -81,7 +81,7 @@ export const TEXTY_DEFAULTS = {
   "slevy.jeden_kod":
     "Slevový kód jde na objednávku jen jeden — zůstane ten, který slevuje víc. Dárkových poukazů můžete uplatnit víc, i spolu se slevovým kódem.",
   "slevy.poukaz":
-    "Poukaz se odečítá ze zboží, které není ve slevě, ne z poštovného — zbytek doplatíte.",
+    "Poukaz se odečítá ze všeho zboží, i ze zlevněného. Když necháte zaškrtnuté „i na poštovné a balné“, pokryje i je.",
   "slevy.zlevnene": "Na zlevněné kusy se slevové kódy nevztahují.",
 
   "pokladna.cena_po_domluve_nula":
@@ -402,7 +402,7 @@ export const TEXTY_DEFAULTS = {
   "checkout.shipping_address_1":
     "Podle verze obchodu, kterou máte zvolenou",
   "poukaz.poukazdetail_1":
-    "V obchodě zadejte kód v košíku nebo v pokladně do pole Slevový kód nebo dárkový poukaz — částka se odečte hned. Odečítá se ze zboží, které není ve slevě; poštovné doplatíte.",
+    "V obchodě zadejte kód v košíku nebo v pokladně do pole Slevový kód nebo dárkový poukaz — částka se odečte hned. Odečítá se ze všeho zboží, i ze zlevněného, a pokud to nevypnete, i z poštovného a balného.",
   "poukaz.poukazdetail_2":
     "V dílně stačí poukaz ukázat.",
   "poukaz.poukazdetail_3":

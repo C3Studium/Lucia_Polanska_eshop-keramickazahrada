@@ -57,6 +57,44 @@ const medusaEnvDb = (() => {
 const DB = arg("db", medusaEnvDb || "postgres://eshop:eshop-local@127.0.0.1:55432/eshop_checkout")
 const MOCK = `http://127.0.0.1:${MOCK_PORT}`
 const CARRIERS = process.argv.includes("--carriers")
+// Keramická zahrada (11. 12. 2026): `--admin` = ruční test — administrace na
+// http://localhost:<medusa-port>/app a obchod :8000 smí volat backend z prohlížeče.
+const ADMIN = process.argv.includes("--admin")
+const adminEnv = () => {
+  const self = `http://localhost:${MEDUSA_PORT}`
+  const shop = arg("storefront", "http://localhost:8000")
+  return {
+    MEDUSA_DISABLE_ADMIN: "false",
+    BACKEND_PUBLIC_URL: self,
+    ADMIN_CORS: self,
+    AUTH_CORS: `${self},${shop}`,
+    STORE_CORS: shop,
+    STOREFRONT_PUBLIC_URL: shop,
+  }
+}
+// `--real=cp,comgate,idoklad` — tyhle služby jdou na skutečné TESTOVACÍ účty
+// z medusa_backend/.env (ČP b2b-test, ComGate s COMGATE_TEST=1 vždy, iDoklad);
+// jejich klíče se pak z mocku nepřepisují a guard pustí ven jen jejich hosty.
+const REAL = new Set(arg("real", "").split(",").map((s) => s.trim()).filter(Boolean))
+const realHosts = {
+  cp: ["b2b-test.postaonline.cz"],
+  comgate: ["payments.comgate.cz"],
+  idoklad: ["api.idoklad.cz", "identity.idoklad.cz"],
+}
+for (const r of REAL) if (!realHosts[r]) throw new Error(`--real: neznámá služba ${r} (jen ${Object.keys(realHosts)})`)
+const dropKeys = (obj, re) => Object.fromEntries(Object.entries(obj).filter(([k]) => !re.test(k)))
+const medusaEnv = () => {
+  let env = { ...sharedEnv, ...(CARRIERS ? carrierMedusaEnv : {}) }
+  if (REAL.has("cp")) {
+    env = dropKeys(env, /^BALIKOVNA_API_/)
+    const url = fs.readFileSync(path.join(backend, ".env"), "utf8").match(/^BALIKOVNA_API_URL=(.+)$/m)?.[1]?.trim()
+    if (!url?.includes("b2b-test.postaonline.cz")) throw new Error("--real=cp: BALIKOVNA_API_URL v medusa_backend/.env není b2b-test — ostrou ČP nepouštím")
+  }
+  if (REAL.has("comgate")) env = { ...dropKeys(env, /^COMGATE_/), COMGATE_TEST: "1" }
+  if (REAL.has("idoklad")) env = dropKeys(env, /^IDOKLAD_/)
+  const hosts = [...REAL].flatMap((r) => realHosts[r])
+  return hosts.length ? { ...env, JOBS_CHECK_PASSTHROUGH: hosts.join(",") } : env
+}
 
 export const sharedEnv = {
   DATABASE_URL: DB,
@@ -355,8 +393,7 @@ const startMedusa = () => {
     cwd: backend,
     env: {
       ...process.env,
-      ...sharedEnv,
-      ...(CARRIERS ? carrierMedusaEnv : {}),
+      ...medusaEnv(),
       PORT: String(MEDUSA_PORT),
       MEDUSA_WORKER_MODE: "server",
       MEDUSA_DISABLE_ADMIN: "true",
@@ -365,6 +402,7 @@ const startMedusa = () => {
       JOBS_CHECK_MOCK: MOCK,
       REDIS_URL: "",
       TZ: "UTC",
+      ...(ADMIN ? adminEnv() : {}),
     },
     stdio: ["ignore", "pipe", "pipe"],
   })

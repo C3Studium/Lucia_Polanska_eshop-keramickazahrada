@@ -152,4 +152,6 @@ const mockWeeklySummary: MerchantWeeklySummaryProps = {
   admin_url: "https://example.com",
 }
 
-export default () => <MerchantWeeklySummaryComponent {...mockWeeklySummary} />
+const Preview = () => <MerchantWeeklySummaryComponent {...mockWeeklySummary} />
+Preview.displayName = "Preview"
+export default Preview

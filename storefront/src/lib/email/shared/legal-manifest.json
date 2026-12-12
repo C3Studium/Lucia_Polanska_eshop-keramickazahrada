@@ -5,7 +5,7 @@
     "name": "Lucie Polanská",
     "address": "Putim 229, 397 01 Putim",
     "ico": "03441482",
-    "email": "lucie.polanska@gmail.com",
+    "email": "info@keramickazahrada.cz",
     "phone": "+420 775 211 578",
     "web": "keramickazahrada.cz",
     "webUrl": "https://keramickazahrada.cz"
@@ -38,7 +38,7 @@
             "url": "/legal/obchodni-podminky-2026-10-15.pdf",
             "sha256": "fe0ded1534fd55f701cbb4f4f401063fbd27b87968dd336b94756e6a71099aac",
             "bytes": 253378,
-            "draft": false
+            "draft": true
           }
         },
         {
@@ -51,6 +51,32 @@
             "url": "/legal/obchodni-podminky-2026-11-03.pdf",
             "sha256": "1fdac5139c6975a4e845184d4d99eacaa1000a0876087021b5d60356a695be32",
             "bytes": 254062,
+            "draft": false
+          }
+        },
+        {
+          "version": "2026-12-01",
+          "effectiveFrom": "2026-12-01",
+          "title": "Obchodní podmínky",
+          "archived": false,
+          "pdf": {
+            "file": "obchodni-podminky-2026-12-01.pdf",
+            "url": "https://img.matejforejt.com/legal/obchodni-podminky-2026-12-01.pdf",
+            "sha256": "84645aeb8565ede344156bbf4ccf93667c42cdb1320d34283354a8e6a523b12a",
+            "bytes": 257122,
+            "draft": false
+          }
+        },
+        {
+          "version": "2026-12-15",
+          "effectiveFrom": "2026-12-15",
+          "title": "Obchodní podmínky",
+          "archived": false,
+          "pdf": {
+            "file": "obchodni-podminky-2026-12-15.pdf",
+            "url": "/legal/obchodni-podminky-2026-12-15.pdf",
+            "sha256": "2f21088fa4e54387ff2ba079bdf348e2494273fe509fd5dc2ef36f12ac7de45f",
+            "bytes": 257331,
             "draft": false
           }
         }
@@ -85,6 +111,19 @@
             "bytes": 118790,
             "draft": false
           }
+        },
+        {
+          "version": "2026-12-01",
+          "effectiveFrom": "2026-12-01",
+          "title": "Reklamační řád",
+          "archived": false,
+          "pdf": {
+            "file": "reklamacni-rad-2026-12-01.pdf",
+            "url": "https://img.matejforejt.com/legal/reklamacni-rad-2026-12-01.pdf",
+            "sha256": "496eeee7892aa6cec7b74ae935d2a425c59679f8f5a1140a03a5be8896a53619",
+            "bytes": 118667,
+            "draft": false
+          }
         }
       ]
     },
@@ -115,6 +154,19 @@
             "url": "/legal/reklamacni-protokol-2026-11-03.pdf",
             "sha256": "199f9af263ac2100e6a77ece9aedc7061da4526077dfeb6ac0222fc64f160f7d",
             "bytes": 99858,
+            "draft": false
+          }
+        },
+        {
+          "version": "2026-12-01",
+          "effectiveFrom": "2026-12-01",
+          "title": "Reklamační protokol",
+          "archived": false,
+          "pdf": {
+            "file": "reklamacni-protokol-2026-12-01.pdf",
+            "url": "https://img.matejforejt.com/legal/reklamacni-protokol-2026-12-01.pdf",
+            "sha256": "55baed607d26cb530570c811ab020c6f975c5c4f1a075ea6c6aa3c225519078b",
+            "bytes": 99767,
             "draft": false
           }
         }
@@ -149,6 +201,19 @@
             "bytes": 121566,
             "draft": false
           }
+        },
+        {
+          "version": "2026-12-01",
+          "effectiveFrom": "2026-12-01",
+          "title": "Odstoupení od smlouvy",
+          "archived": false,
+          "pdf": {
+            "file": "odstoupeni-od-smlouvy-2026-12-01.pdf",
+            "url": "https://img.matejforejt.com/legal/odstoupeni-od-smlouvy-2026-12-01.pdf",
+            "sha256": "e2df00a616894948514e3eabfc0d4de0e8a58542e1fe74b639432bb7bde38e24",
+            "bytes": 122911,
+            "draft": false
+          }
         }
       ]
     },
@@ -181,6 +246,19 @@
             "bytes": 172170,
             "draft": false
           }
+        },
+        {
+          "version": "2026-12-01",
+          "effectiveFrom": "2026-12-01",
+          "title": "Ochrana osobních údajů",
+          "archived": false,
+          "pdf": {
+            "file": "ochrana-osobnich-udaju-2026-12-01.pdf",
+            "url": "https://img.matejforejt.com/legal/ochrana-osobnich-udaju-2026-12-01.pdf",
+            "sha256": "e9efa1b08348d6764f3a370154d34a15de3df2e08528bcec370597c41b627636",
+            "bytes": 190786,
+            "draft": false
+          }
         }
       ]
     },
@@ -201,6 +279,13 @@
           "title": "Používání cookies",
           "archived": false,
           "pdf": null
+        },
+        {
+          "version": "2026-12-01",
+          "effectiveFrom": "2026-12-01",
+          "title": "Používání cookies",
+          "archived": false,
+          "pdf": null
         }
       ]
     },
@@ -218,6 +303,13 @@
         {
           "version": "2026-11-03",
           "effectiveFrom": "2026-11-03",
+          "title": "Doprava a platba",
+          "archived": false,
+          "pdf": null
+        },
+        {
+          "version": "2026-12-01",
+          "effectiveFrom": "2026-12-01",
           "title": "Doprava a platba",
           "archived": false,
           "pdf": null

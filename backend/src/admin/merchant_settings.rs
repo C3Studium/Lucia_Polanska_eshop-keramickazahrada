@@ -277,7 +277,7 @@ pub fn defaults() -> Map<String, Value> {
         "announcement_link": "",
         "owner_notification_email": "",
         "dev_notification_email": "",
-        "return_address": "Alex Novak\nUlice 1\n100 00 Praha",
+        "return_address": "Lucie Polanská\nPutim 229\n397 01 Putim",
         "return_instructions": "",
         "company_purchase_enabled": true,
         "courses_enabled": true,

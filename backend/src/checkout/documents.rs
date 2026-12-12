@@ -216,7 +216,7 @@ pub fn confirmation_fields(ctx: &Ctx, order: &Obj, po: Option<&Value>, profile: 
         warnings.push("Právní údaj „seller.register\" (úřad vedoucí živnostenský rejstřík) chybí — dokument uvede zápis bez úřadu (§ 435 OZ).".into());
     }
     let seller = json!({
-        "brand": "Demo Shop",
+        "brand": "Keramická zahrada",
         "name": or_default(facts.get("seller.name")),
         "address": or_default(facts.get("seller.address")),
         "ico": or_default(facts.get("seller.ico")),

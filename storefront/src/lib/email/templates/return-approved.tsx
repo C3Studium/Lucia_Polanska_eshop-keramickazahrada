@@ -539,4 +539,6 @@ const ReturnApprovedPreview = () => (
   <ReturnApprovedEmailComponent {...mockReturnApproved[useEmailLocale()]} />
 )
 
-export default () => <ReturnApprovedPreview />
+const Preview = () => <ReturnApprovedPreview />
+Preview.displayName = "Preview"
+export default Preview

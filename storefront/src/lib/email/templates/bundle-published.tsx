@@ -300,4 +300,6 @@ const mockBundlePublished = {
   }
 }
 
-export default () => <BundlePublishedEmailComponent {...mockBundlePublished} />
+const Preview = () => <BundlePublishedEmailComponent {...mockBundlePublished} />
+Preview.displayName = "Preview"
+export default Preview

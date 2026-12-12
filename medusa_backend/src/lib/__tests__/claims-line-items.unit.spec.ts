@@ -63,7 +63,8 @@ const order = {
       metadata: {},
     },
   ],
-  fulfillments: [],
+  // Odesláno dnes — reklamace jde až po odeslání (12. 12. 2026), lhůta odstoupení běží.
+  fulfillments: [{ shipped_at: new Date().toISOString(), canceled_at: null }],
 }
 
 // Normalizace Intl výstupu: cs-CZ používá nezlomitelné mezery (U+00A0).

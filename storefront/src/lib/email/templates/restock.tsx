@@ -200,4 +200,6 @@ const mockRestock: RestockEmailProps = {
   product_url: "https://keramickazahrada.cz/products/keramicky-hrnek",
 }
 
-export default () => <RestockEmailComponent {...mockRestock} />
+const Preview = () => <RestockEmailComponent {...mockRestock} />
+Preview.displayName = "Preview"
+export default Preview

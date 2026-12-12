@@ -254,4 +254,6 @@ const mockCommissionConfirmed: CommissionConfirmedEmailProps = {
   estimatedCompletion: "5. 11. 2026",
 }
 
-export default () => <CommissionConfirmedEmailComponent {...mockCommissionConfirmed} />
+const Preview = () => <CommissionConfirmedEmailComponent {...mockCommissionConfirmed} />
+Preview.displayName = "Preview"
+export default Preview

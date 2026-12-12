@@ -981,4 +981,6 @@ const RefundRequestPreview = () => {
   return <RefundRequestEmailComponent {...mockRefundRequest[locale]} />
 }
 
-export default () => <RefundRequestPreview />
+const Preview = () => <RefundRequestPreview />
+Preview.displayName = "Preview"
+export default Preview

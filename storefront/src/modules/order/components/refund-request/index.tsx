@@ -210,7 +210,11 @@ export default function RefundRequest({
   const openClaim = findOpenClaim(claims)
   const withdrawBlocked = !claims.can_withdraw
   const blockText = withdrawBlockText(claims)
-  const isLocked = (kind: ClaimKind) => kind !== "reklamace" && withdrawBlocked
+  /* Reklamace až po odeslání (12. 12. 2026): do té doby jde jen vrácení peněz.
+     Starší backend `can_claim` neposílá → reklamace zůstává dostupná. */
+  const claimBlocked = claims.can_claim === false
+  const isLocked = (kind: ClaimKind) =>
+    kind === "reklamace" ? claimBlocked : withdrawBlocked
   const kinds = withdrawalElsewhere
     ? KINDS.filter((entry) => entry.value !== "odstoupeni")
     : KINDS
@@ -220,7 +224,7 @@ export default function RefundRequest({
     !isLocked(initialKind) &&
     kinds.some((entry) => entry.value === initialKind)
       ? initialKind
-      : "reklamace"
+      : kinds.find((entry) => !isLocked(entry.value))?.value ?? "reklamace"
   const [kind, setKind] = useState<ClaimKind>(preselected)
   const [resolution, setResolution] = useState<ClaimRequestedResolution | null>(
     null
@@ -503,7 +507,9 @@ export default function RefundRequest({
         {kinds.map((k) => {
           const disabled = isLocked(k.value)
           const help = disabled
-            ? blockText
+            ? k.value === "reklamace"
+              ? claims.claim_block_reason ?? "Reklamovat půjde, až zboží odešleme."
+              : blockText
             : k.value === "odstoupeni"
               ? `${k.help}${deadlineHelp}`
               : k.help

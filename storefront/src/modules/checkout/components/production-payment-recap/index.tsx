@@ -25,6 +25,12 @@ export default async function ProductionPaymentRecap({
   if (!mode?.has_made_to_order) {
     return null
   }
+  /* Jen cena po domluvě (zakázka za 0): teď se nic neplatí a cenu pošle
+     Lucie e-mailem — to říká souhrn nad tím. Rámeček „Zaplatíte teď 0 ·
+     Platíte celou částku — pak už nic neřešíte“ by tvrdil opak (11. 12. 2026). */
+  if (!(mode.full_amount > 0.005)) {
+    return null
+  }
 
   const currency_code = mode.currency_code ?? "czk"
   const money = (amount: number) => convertToLocale({ amount, currency_code })

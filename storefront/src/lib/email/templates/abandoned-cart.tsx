@@ -275,10 +275,12 @@ const mockItems = [
   }
 ];
 
-export default () => (
+const Preview = () => (
   <AbandonedCartEmailComponent
     customer={mockCustomer}
     cart_id="sample-cart-123"
     items={mockItems}
   />
 );
+Preview.displayName = "Preview"
+export default Preview

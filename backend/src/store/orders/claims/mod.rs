@@ -42,6 +42,16 @@ fn iso_of(v: Option<&Value>) -> Value {
     iso(to_date(v))
 }
 
+/// Poznámka majitelky k vyřízení — jde zákazníkovi v e-mailu i v protokolu, tak ji ukáže i stránka
+/// objednávky (12. 12. 2026). Jen u vyřízené žádosti; vnitřní poznámky serveru ne.
+fn customer_resolution_note(r: &Value) -> Value {
+    const INTERNAL: [&str; 2] = ["Objednávka neodešla", "Automatický refund selhal"];
+    match (s(r, "status"), s(r, "resolution_note").map(str::trim)) {
+        (Some("resolved"), Some(n)) if !n.is_empty() && !INTERNAL.iter().any(|p| n.starts_with(p)) => json!(n),
+        _ => Value::Null,
+    }
+}
+
 /// `serializeClaim`.
 pub fn serialize_claim(r: &Value) -> Value {
     let refunded = request_refunded_total(r);
@@ -67,6 +77,7 @@ pub fn serialize_claim(r: &Value) -> Value {
         "goods_tracking": r.get("goods_tracking").cloned().unwrap_or(Value::Null),
         "resolved_at": iso_of(r.get("resolved_at")),
         "decision_note": if s(r, "status") == Some("rejected") { r.get("decision_note").cloned().unwrap_or(Value::Null) } else { Value::Null },
+        "resolution_note": customer_resolution_note(r),
         "reason": r.get("reason").cloned().unwrap_or(Value::Null),
         "line_items": line_items,
         "damage_cause": if is_damage_cause(s(r, "damage_cause")) { r["damage_cause"].clone() } else { Value::Null },
@@ -95,7 +106,7 @@ pub fn order_customer_name(order: &Value) -> Option<String> {
 pub async fn return_settings(db: &sqlx::PgPool) -> (Option<String>, Option<String>) {
     match crate::provoz::settings::load(db).await {
         Ok(s) => {
-            let addr = s.raw.get("return_address").and_then(Value::as_str).map(String::from).unwrap_or_else(|| "Alex Novak\nUlice 1\n100 00 Praha".into());
+            let addr = s.raw.get("return_address").and_then(Value::as_str).map(String::from).unwrap_or_else(|| "Lucie Polanská\nPutim 229\n397 01 Putim".into());
             let instr = s.raw.get("return_instructions").and_then(Value::as_str).map(String::from).unwrap_or_default();
             (Some(addr), Some(instr))
         }
@@ -190,3 +201,19 @@ pub fn coerce_number(v: &Value) -> Option<f64> {
     .filter(|f| f.is_finite())
 }
 
+
+#[cfg(test)]
+mod resolution_note_tests {
+    use super::serialize_claim;
+    use serde_json::json;
+
+    #[test]
+    fn owner_note_shows_once_resolved_internal_notes_do_not() {
+        let v = serialize_claim(&json!({ "id": "rr_1", "status": "resolved", "resolution_note": "Posíláme nový hrnek." }));
+        assert_eq!(v["resolution_note"], "Posíláme nový hrnek.");
+        let v = serialize_claim(&json!({ "id": "rr_1", "status": "approved", "resolution_note": "Posíláme nový hrnek." }));
+        assert_eq!(v["resolution_note"], json!(null));
+        let v = serialize_claim(&json!({ "id": "rr_1", "status": "resolved", "resolution_note": "Objednávka neodešla a nebylo nic zaplaceno — není co vracet; zbývá zrušit objednávku." }));
+        assert_eq!(v["resolution_note"], json!(null));
+    }
+}

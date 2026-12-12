@@ -51,6 +51,6 @@ mod tests {
         assert_eq!(v["voucher.validity"], "12 měsíců");
         assert!(v.get("x").is_none());
         assert_eq!(v.as_object().unwrap().len(), 26);
-        assert_eq!(resolve(None)["seller.email"], "info@eshop.example");
+        assert_eq!(resolve(None)["seller.email"], "info@keramickazahrada.cz");
     }
 }

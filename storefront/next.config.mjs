@@ -169,10 +169,14 @@ const nextConfig = {
    */
   async headers() {
     const value = "public, max-age=86400, stale-while-revalidate=2592000"
-    return ["/assets/:path*", "/fonts/:path*"].map((source) => ({
+    const cache = ["/assets/:path*", "/fonts/:path*"].map((source) => ({
       source,
       headers: [{ key: "Cache-Control", value }],
     }))
+    /* Testovací kopie obchodu (SITE_NOINDEX=1) se nesmí dostat do vyhledávačů vedle ostrého webu. */
+    return process.env.SITE_NOINDEX === "1"
+      ? [...cache, { source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }]
+      : cache
   },
   async rewrites() {
     const supabase = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/+$/, "")

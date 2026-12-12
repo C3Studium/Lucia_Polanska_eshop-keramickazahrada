@@ -74,6 +74,18 @@ const prostredi = ({
 beforeEach(() => jest.clearAllMocks())
 
 describe("uplatnění poukazu objednávkou", () => {
+  it("skrytý kód dopravy <KÓD>-DOPRAVA se počítá k poukazu (zboží 800 + poštovné 140)", async () => {
+    const { container, redeem } = prostredi({
+      order: objednavka({
+        polozky: [[{ code: KOD, amount: 800 }]],
+        doprava: [[{ code: `${KOD}-DOPRAVA`, amount: 140 }]],
+      }),
+    })
+    await redeemVouchersFromOrder(container, "order_test")
+    expect(redeem).toHaveBeenCalledTimes(1)
+    expect(redeem).toHaveBeenCalledWith("gv_1", expect.objectContaining({ amount: 940 }))
+  })
+
   it("celá cena: strhne přesně to, co sleva ubrala (#64 → 40 Kč)", async () => {
     const { container, redeem } = prostredi({
       order: objednavka({ polozky: [[{ code: KOD, amount: 40 }]] }),

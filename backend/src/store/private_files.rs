@@ -187,6 +187,20 @@ pub async fn private_exists(http: &reqwest::Client, key: &str) -> Result<bool, S
     }
 }
 
+/// Ověření přílohy e-mailu, když jde o soukromý doklad: `None` = adresa není soukromá
+/// (ověř obyčejným HEAD), `Some(None)` = soubor v soukromém bucketu je, `Some(Some(důvod))`
+/// = není ke stažení. Trvalá adresa na backend bez přihlášení vrací 401 a podepsaná
+/// adresa platí jen pro GET — proto se ptáme přímo bucketu (HEAD podepsaný pro HEAD).
+/// Do e-mailu jde dál trvalá adresa; podepíše ji až odeslání (`sign_value`, 7 dní).
+pub async fn check_private_attachment(http: &reqwest::Client, url: &str) -> Option<Option<String>> {
+    let key = private_key(url)?;
+    Some(match private_exists(http, &key).await {
+        Ok(true) => None,
+        Ok(false) => Some(format!("v soukromém úložišti chybí ({key})")),
+        Err(e) => Some(e),
+    })
+}
+
 /// `putObjectAtKey(key, bytes, mime, { access: "private" })` → trvalá adresa.
 pub async fn private_put(http: &reqwest::Client, key: &str, bytes: Vec<u8>, mime: &str) -> Result<String, String> {
     if key.is_empty() || key.starts_with('/') || key.contains("..") {

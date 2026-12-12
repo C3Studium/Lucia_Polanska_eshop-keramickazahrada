@@ -189,4 +189,6 @@ const mockOrderProcessing: OrderProcessingEmailProps = {
   orderLink: "https://keramickazahrada.cz/orders/12345",
 };
 
-export default () => <OrderProcessingEmailComponent {...mockOrderProcessing} />;
+export default function Preview() {
+  return <OrderProcessingEmailComponent {...mockOrderProcessing} />
+}

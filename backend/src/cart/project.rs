@@ -497,7 +497,7 @@ pub async fn plan_packaging(pool: &PgPool, http: &reqwest::Client, g: &CartGraph
     let currency = g.str("currency_code").unwrap_or("czk").to_lowercase();
     let pids: Vec<String> = g.items.iter().filter_map(|l| l.str("product_id").map(str::to_string)).collect();
     let vids: Vec<String> = g.items.iter().filter_map(|l| l.str("variant_id").map(str::to_string)).collect();
-    let products: HashMap<String, Obj> = sqlx::query("select id, title, metadata, weight from product where id = any($1) and deleted_at is null")
+    let products: HashMap<String, Obj> = sqlx::query("select id, title, metadata, weight, discountable from product where id = any($1) and deleted_at is null")
         .bind(&pids)
         .fetch_all(pool)
         .await?
@@ -515,6 +515,8 @@ pub async fn plan_packaging(pool: &PgPool, http: &reqwest::Client, g: &CartGraph
         .collect();
     let codes: Vec<String> = model::promotion_codes(pool, g.id()).await?.into_iter().filter_map(|(_, c)| c).collect();
     let voucher = voucher_in_cart(pool, &codes).await?;
+    // Balné s poukazem jen se zaškrtnutým „i na poštovné a balné" (výchozí ano, 12. 12. 2026).
+    let packaging_discountable = voucher && voucher_covers_extras(g.cart.get("metadata"));
 
     let product_of = |l: &model::Line| l.str("product_id").and_then(|p| products.get(p));
     let mut plan = PackagingPlan { has_promotions: !codes.is_empty(), ..Default::default() };
@@ -562,13 +564,13 @@ pub async fn plan_packaging(pool: &PgPool, http: &reqwest::Client, g: &CartGraph
         let qty_ok = l.row.get("quantity").and_then(Value::as_f64).unwrap_or(0.0).round() as i64 == prod.quantity;
         let price_ok = (l.row.get("unit_price").and_then(Value::as_f64).unwrap_or(0.0) - unit).abs() < 0.005;
         let title_ok = l.str("title").unwrap_or("") == prod.title;
-        let disc_ok = l.row.get("is_discountable").and_then(Value::as_bool).unwrap_or(false) == voucher;
+        let disc_ok = l.row.get("is_discountable").and_then(Value::as_bool).unwrap_or(false) == packaging_discountable;
         if !qty_ok || !price_ok || !title_ok || !disc_ok {
             let mut ch = Map::new();
             ch.insert("quantity".into(), json!(prod.quantity));
             ch.extend(super::pricing::money_cols("unit_price", Some(unit)));
             ch.insert("title".into(), json!(prod.title));
-            ch.insert("is_discountable".into(), json!(voucher));
+            ch.insert("is_discountable".into(), json!(packaging_discountable));
             plan.update.push((l.id().to_string(), ch));
         }
     }
@@ -588,7 +590,7 @@ pub async fn plan_packaging(pool: &PgPool, http: &reqwest::Client, g: &CartGraph
         row.insert("quantity".into(), json!(p.quantity));
         row.extend(super::pricing::money_cols("unit_price", Some(unit)));
         row.insert("is_custom_price".into(), json!(true));
-        row.insert("is_discountable".into(), json!(voucher));
+        row.insert("is_discountable".into(), json!(packaging_discountable));
         row.insert("requires_shipping".into(), json!(false));
         let mut meta = Map::new();
         meta.insert("packaging_fee".into(), json!(true));
@@ -599,11 +601,13 @@ pub async fn plan_packaging(pool: &PgPool, http: &reqwest::Client, g: &CartGraph
         row.insert("metadata".into(), Value::Object(meta));
         plan.add.push(row);
     }
-    // `no_promo` výrobky a poukaz.
+    // Poukaz kryje každý výrobek (12. 12. 2026, Matěj): i zlevněný, výprodej
+    // a „Bez slev. kódů" — slevové kódy na ně dál nesmí. Řádek takového výrobku
+    // má `is_discountable` jen s poukazem v košíku. Poukazem se nekupuje poukaz.
     for l in &g.items {
         let Some(p) = product_of(l) else { continue };
         let meta = p.get("metadata");
-        if !meta_true(meta, "no_promo") || is_clearance(meta) || is_gift_voucher_product(meta) {
+        if !product_needs_voucher_flip(p) || is_gift_voucher_product(meta) || is_service_line(&l.row) {
             continue;
         }
         if l.row.get("is_discountable").and_then(Value::as_bool).unwrap_or(false) != voucher {
@@ -674,6 +678,56 @@ pub async fn plan_packaging(pool: &PgPool, http: &reqwest::Client, g: &CartGraph
 }
 
 /// Je v košíku uplatněný dárkový poukaz? (Tvar kódu + tabulka poukazů.)
+/// Výrobek, na který slevové kódy nesmí (`product.discountable = false`: sleva,
+/// výprodej, „Bez slev. kódů") — poukaz ho přesto kryje.
+pub fn product_needs_voucher_flip(product: &Obj) -> bool {
+    product.get("discountable").and_then(Value::as_bool) == Some(false) || meta_true(product.get("metadata"), "no_promo")
+}
+
+/// Zaškrtávátko „Použít poukaz i na poštovné a balné" — `cart.metadata.voucher_extras`,
+/// výchozí (chybí) = ano.
+pub fn voucher_covers_extras(metadata: Option<&Value>) -> bool {
+    metadata.and_then(|m| m.get("voucher_extras")).and_then(Value::as_bool) != Some(false)
+}
+
+/// `is_discountable` řádků, jak má platit při výpočtu slev: výrobky, na které
+/// slevové kódy nesmí, s poukazem ano; balné s poukazem jen se zaškrtnutým
+/// „i na poštovné a balné". Synchronizace košíku (`plan_packaging`) totéž
+/// zapíše do řádků až při dalším čtení — bez tohohle by se poukaz v košíku
+/// jen ze zlevněného zboží vůbec nepřipojil (11. 12. 2026).
+pub async fn voucher_line_overrides(pool: &PgPool, g: &CartGraph, voucher: bool, extras: bool) -> ApiResult<Vec<(String, bool)>> {
+    let pids: Vec<String> = g.items.iter().filter_map(|l| l.str("product_id").map(str::to_string)).collect();
+    let products: HashMap<String, Obj> = sqlx::query("select id, metadata, discountable from product where id = any($1) and deleted_at is null")
+        .bind(&pids)
+        .fetch_all(pool)
+        .await?
+        .iter()
+        .map(crate::db::row_json)
+        .filter_map(|p| s(&p, "id").map(|id| (id.to_string(), p.clone())))
+        .collect();
+    let mut out = Vec::new();
+    for l in &g.items {
+        if is_packaging_line(&l.row) {
+            out.push((l.id().to_string(), voucher && extras));
+            continue;
+        }
+        let Some(p) = l.str("product_id").and_then(|id| products.get(id)) else { continue };
+        if product_needs_voucher_flip(p) && !is_gift_voucher_product(p.get("metadata")) && !is_service_line(&l.row) {
+            out.push((l.id().to_string(), voucher));
+        }
+    }
+    Ok(out)
+}
+
+/// Kódy v košíku, které jsou skutečné dárkové poukazy.
+pub async fn voucher_codes(pool: &PgPool, codes: &[String]) -> ApiResult<Vec<String>> {
+    let candidates: Vec<String> = codes.iter().filter(|c| looks_like_voucher_code(c)).cloned().collect();
+    if candidates.is_empty() {
+        return Ok(Vec::new());
+    }
+    Ok(sqlx::query_scalar("select code from gift_voucher where code = any($1) and deleted_at is null").bind(&candidates).fetch_all(pool).await.unwrap_or_default())
+}
+
 async fn voucher_in_cart(pool: &PgPool, codes: &[String]) -> ApiResult<bool> {
     let candidates: Vec<String> = codes.iter().filter(|c| looks_like_voucher_code(c)).cloned().collect();
     if candidates.is_empty() {

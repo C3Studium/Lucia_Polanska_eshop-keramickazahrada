@@ -93,4 +93,6 @@ const mockCourseMessage: CourseMessageEmailProps = {
   canReply: true,
 }
 
-export default () => <CourseMessageEmailComponent {...mockCourseMessage} />
+const Preview = () => <CourseMessageEmailComponent {...mockCourseMessage} />
+Preview.displayName = "Preview"
+export default Preview

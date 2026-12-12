@@ -669,7 +669,7 @@ pub async fn post(State(state): State<Arc<AppState>>, req: Request) -> Response 
     // Potvrzení zákazníkovi (výpadek se jen zaloguje).
     let facts = crate::checkout::legal::live_facts(&ctx).await.unwrap_or_else(|| crate::provoz::legal_facts::resolve(None));
     let live = facts.get("seller.email").and_then(Value::as_str).map(trim).filter(|s| !s.is_empty());
-    let reply_to = live.or_else(|| std::env::var("SELLER_EMAIL").ok().filter(|s| !s.trim().is_empty())).unwrap_or_else(|| "info@eshop.example".into());
+    let reply_to = live.or_else(|| std::env::var("SELLER_EMAIL").ok().filter(|s| !s.trim().is_empty())).unwrap_or_else(|| "info@keramickazahrada.cz".into());
     let data = customer_data(&ctx, &input, now, urls.len(), trim(&reply_to).as_str());
     let sent = ce::send_customer_email(
         &ctx,

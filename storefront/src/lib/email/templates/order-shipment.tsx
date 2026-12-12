@@ -269,4 +269,6 @@ const mockOrderShipment: OrderShipmentEmailProps = {
   withdrawalUrl: "https://keramickazahrada.cz/cz/order/order_12345/odstoupeni?token=abc",
 }
 
-export default () => <OrderShipmentEmailComponent {...mockOrderShipment} />
+const Preview = () => <OrderShipmentEmailComponent {...mockOrderShipment} />
+Preview.displayName = "Preview"
+export default Preview

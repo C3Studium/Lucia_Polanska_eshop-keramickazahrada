@@ -2,7 +2,12 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { GIFT_VOUCHER_MODULE } from "../modules/gift-voucher"
 import type GiftVoucherModuleService from "../modules/gift-voucher/service"
-import { defaultValidUntil, monthsFromValidityText, normalizeVoucherCode } from "../modules/gift-voucher/code"
+import {
+  defaultValidUntil,
+  monthsFromValidityText,
+  normalizeVoucherCode,
+  voucherCodeOfShippingCode,
+} from "../modules/gift-voucher/code"
 import { getLegalFacts } from "./merchant-settings"
 import { notifyMerchant } from "./notify"
 import { toNumber } from "./order-quantity"
@@ -255,7 +260,8 @@ export const redeemVouchersFromOrder = async (container: MedusaContainer, orderI
   const byCode = new Map<string, number>()
   const add = (adj: any) => {
     if (typeof adj?.code !== "string" || !adj.code) return
-    const code = normalizeVoucherCode(adj.code)
+    // Skrytý kód dopravy `<KÓD>-DOPRAVA` se počítá k poukazu (lib/gift-voucher-shipping.ts).
+    const code = voucherCodeOfShippingCode(adj.code) ?? normalizeVoucherCode(adj.code)
     byCode.set(code, (byCode.get(code) ?? 0) + toNumber(adj.amount))
   }
   for (const item of order.items ?? []) for (const adj of item.adjustments ?? []) add(adj)

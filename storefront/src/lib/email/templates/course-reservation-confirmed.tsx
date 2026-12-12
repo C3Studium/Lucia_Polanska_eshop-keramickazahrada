@@ -395,8 +395,10 @@ const mockCourseReservationConfirmed: CourseReservationConfirmedEmailProps = {
   termsLink: "https://keramickazahrada.cz/cz/smluvni-podminky#kurzy",
 }
 
-export default () => (
+const Preview = () => (
   <CourseReservationConfirmedEmailComponent
     {...mockCourseReservationConfirmed}
   />
 )
+Preview.displayName = "Preview"
+export default Preview

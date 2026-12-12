@@ -66,3 +66,8 @@ dump.rdb
 /playwright/.cache/
 /playwright/.auth
 .next-check/
+src/lib/valecms.modules.js
+
+# Místní test: e-maily bez Resend (outbox) a sestavené šablony pro Rust
+.data/
+.email-dist/

@@ -151,4 +151,6 @@ const mockVerification: EmailVerificationProps = {
   email: "jana.novakova@example.cz",
 }
 
-export default () => <EmailVerificationComponent {...mockVerification} />
+const Preview = () => <EmailVerificationComponent {...mockVerification} />
+Preview.displayName = "Preview"
+export default Preview

@@ -263,4 +263,6 @@ const ReturnReceivedPreview = () => (
   <ReturnReceivedEmailComponent {...mockReturnReceived[useEmailLocale()]} />
 )
 
-export default () => <ReturnReceivedPreview />
+const Preview = () => <ReturnReceivedPreview />
+Preview.displayName = "Preview"
+export default Preview

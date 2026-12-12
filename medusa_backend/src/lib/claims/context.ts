@@ -270,7 +270,21 @@ export type WithdrawalGate = {
   withdraw_block_code: WithdrawBlockCode | null
   takeover_at: string | null
   takeover_basis: TakeoverBasis
+  /** Reklamace až po odeslání (12. 12. 2026) — dřív jde jen vrácení peněz. */
+  can_claim: boolean
+  claim_block_reason: string | null
 }
+
+/**
+ * Reklamace až po odeslání (12. 12. 2026, Matěj): dokud zboží neodešlo, nemá
+ * co mít vadu — jde jen vrácení peněz (odstoupení / zrušení).
+ */
+export const CLAIM_BLOCK_NOT_SHIPPED =
+  "Reklamaci můžete uplatnit, až vám zboží odešleme. Dokud objednávka neodešla, můžete od ní odstoupit — peníze vám vrátíme."
+
+/** Zboží odešlo (nebo bylo předáno při odběru), u elektronického poukazu doručení e-mailem. */
+export const canClaim = (order: ClaimOrder): boolean =>
+  goodsShipped(order) || withdrawalTimingFor(order).basis === "electronic"
 
 /**
  * `can_withdraw` = není čistá zakázka ∧ objednávka není zrušená ∧ (lhůta
@@ -287,10 +301,13 @@ export const withdrawalGate = (
 ): WithdrawalGate => {
   const timing = withdrawalTimingFor(order)
   const deadline = timing.deadline
+  const claim = canClaim(order)
   const base = {
     withdrawal_deadline: deadline ? deadline.toISOString() : null,
     takeover_at: timing.takeover_at ? timing.takeover_at.toISOString() : null,
     takeover_basis: timing.basis,
+    can_claim: claim,
+    claim_block_reason: claim ? null : CLAIM_BLOCK_NOT_SHIPPED,
   }
   const blocked = (code: WithdrawBlockCode, reason: string): WithdrawalGate => ({
     ...base,
@@ -331,6 +348,18 @@ const iso = (value: unknown): string | null => {
 }
 
 /**
+ * Poznámka majitelky k vyřízení — jde zákazníkovi v e-mailu i v protokolu, tak
+ * ji ukáže i stránka objednávky (12. 12. 2026). Jen u vyřízené žádosti;
+ * vnitřní poznámky serveru ne.
+ */
+const INTERNAL_RESOLUTION_NOTES = ["Objednávka neodešla", "Automatický refund selhal"]
+const customerResolutionNote = (request: any): string | null => {
+  const note = typeof request?.resolution_note === "string" ? request.resolution_note.trim() : ""
+  if (request?.status !== "resolved" || !note) return null
+  return INTERNAL_RESOLUTION_NOTES.some((prefix) => note.startsWith(prefix)) ? null : note
+}
+
+/**
  * Veřejný tvar žádosti pro zákazníka (§4, §11.1). `decision_note` jen u
  * zamítnutí — u schválení je to interní poznámka majitelky. `line_items` =
  * vybrané položky (null = celá objednávka), `damage_cause` = „carrier" u
@@ -356,6 +385,7 @@ export const serializeClaim = (request: any) => ({
   resolved_at: iso(request.resolved_at),
   decision_note:
     request.status === "rejected" ? (request.decision_note ?? null) : null,
+  resolution_note: customerResolutionNote(request),
   reason: request.reason,
   line_items: Array.isArray(request.line_items) && request.line_items.length
     ? claimLineItemsOf(request.line_items)

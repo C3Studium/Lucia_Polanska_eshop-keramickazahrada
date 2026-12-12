@@ -91,6 +91,8 @@ const mockDailySummary: MerchantDailySummaryEmailProps = {
   admin_url: "https://example.com",
 };
 
-export default () => (
+const Preview = () => (
   <MerchantDailySummaryEmailComponent {...mockDailySummary} />
 );
+Preview.displayName = "Preview"
+export default Preview

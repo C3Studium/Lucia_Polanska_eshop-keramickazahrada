@@ -328,4 +328,6 @@ const OrderRefundedPreview = () => (
   <OrderRefundedEmailComponent {...mockOrderRefunded[useEmailLocale()]} />
 )
 
-export default () => <OrderRefundedPreview />
+const Preview = () => <OrderRefundedPreview />
+Preview.displayName = "Preview"
+export default Preview

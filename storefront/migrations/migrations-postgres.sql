@@ -1787,3 +1787,24 @@ create table if not exists public.cms_mail_click (
   primary key (issue_id, subscriber_id, url)
 );
 create index if not exists cms_mail_click_issue on public.cms_mail_click (issue_id);
+
+-- 0021: nastavení Studia pro účet (pořadí stran).
+alter table public.cms_user add column if not exists prefs jsonb not null default '{}'::jsonb;
+
+-- 0022: historie zveřejněných e-mailů a stopa stažených záloh.
+create table if not exists public.cms_setting_revision (
+  id         uuid primary key default gen_random_uuid(),
+  key        text not null,
+  value      jsonb not null,
+  changed_at timestamptz not null default now(),
+  changed_by uuid references public.cms_user (id) on delete set null
+);
+create index if not exists cms_setting_revision_key on public.cms_setting_revision (key, changed_at desc);
+create table if not exists public.cms_export (
+  id      uuid primary key default gen_random_uuid(),
+  at      timestamptz not null default now(),
+  user_id uuid references public.cms_user (id) on delete set null,
+  area    text not null,
+  bytes   integer not null default 0
+);
+create index if not exists cms_export_at on public.cms_export (at desc);

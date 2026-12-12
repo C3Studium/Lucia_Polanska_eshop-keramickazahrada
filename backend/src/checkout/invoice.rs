@@ -261,6 +261,51 @@ fn invoice_items(order: &Obj, vat_payer: bool) -> Vec<Value> {
     lines
 }
 
+/// Míchaný košík (12. 12. 2026, Matěj): běžné zboží + balné + poštovné se platí
+/// celou cenou hned spolu se zálohou zakázky. Faktura za tu platbu má být jako
+/// za celou objednávku — zboží po řádcích — a záloha jen jako jeden řádek
+/// „Záloha k zakázce". `None` = čistá zakázka (žádné běžné zboží) nebo částky
+/// nesedí → zůstane jednořádková zálohová faktura.
+pub fn mixed_deposit_items(order: &Obj, commission_lines: &[String], amount: f64, label: &str, vat_payer: bool) -> Option<(Vec<Value>, f64)> {
+    if commission_lines.is_empty() {
+        return None;
+    }
+    let items: Vec<Value> = order.get("items").and_then(Value::as_array).cloned().unwrap_or_default();
+    let is_commission = |it: &Value| it.get("id").and_then(Value::as_str).is_some_and(|id| commission_lines.iter().any(|c| c == id));
+    if !items.iter().any(|it| !is_packaging_line(it) && !is_commission(it)) {
+        return None;
+    }
+    let mut lines: Vec<Value> = Vec::new();
+    let mut balne = 0.0;
+    for it in with_packaging_under_products(&items) {
+        if is_packaging_line(&it) {
+            balne += tn(it.get("total"));
+            continue;
+        }
+        if is_commission(&it) {
+            continue;
+        }
+        let q = (tn(it.get("quantity")).trunc() as i64).max(1) as f64;
+        let title = it.get("product_title").filter(|v| crate::cart::project::truthy_js(v)).or(it.get("title").filter(|v| crate::cart::project::truthy_js(v))).map(crate::body::js_string).unwrap_or_else(|| "Položka".into());
+        lines.push(line(&title, q, round2(tn(it.get("total")) / q), vat_payer, Some("ks")));
+    }
+    if round2(balne) > 0.0 {
+        lines.push(line("Balné", 1.0, round2(balne), vat_payer, None));
+    }
+    let shipping = round2(tn(order.get("shipping_total")));
+    if shipping > 0.0 {
+        let name = order.get("shipping_methods").and_then(Value::as_array).and_then(|a| a.first()).and_then(|m| m.get("name")).filter(|v| crate::cart::project::truthy_js(v)).map(crate::body::js_string);
+        lines.push(line(&name.map(|n| format!("Poštovné — {n}")).unwrap_or_else(|| "Poštovné".into()), 1.0, shipping, vat_payer, None));
+    }
+    let plain = round2(lines.iter().map(|l| tn(l.get("UnitPrice")) * tn(l.get("Amount"))).sum());
+    let deposit = round2(amount - plain);
+    if deposit <= 0.005 {
+        return None;
+    }
+    lines.push(line(label, 1.0, deposit, vat_payer, None));
+    Some((lines, deposit))
+}
+
 /// `orderLanguageOf` → `invoiceFlavourFor` (evropská faktura, jazyk dokladu).
 fn flavour(order: &Obj) -> (bool, i64) {
     let country = |k: &str| order.get(k).and_then(|a| a.get("country_code")).and_then(Value::as_str).map(str::to_string);
@@ -417,7 +462,7 @@ fn payload(order: &Obj, p: &Prepared, _vat_payer: bool, numeric_sequence: Option
     if !vs.is_empty() {
         m.insert("VariableSymbol".into(), json!(vs));
     }
-    m.insert("Note".into(), json!("Vystaveno automaticky e-shopem Demo Shop."));
+    m.insert("Note".into(), json!("Vystaveno automaticky e-shopem Keramická zahrada."));
     if let Some(r) = &p.mena.exchange_rate {
         m.insert("ExchangeRate".into(), r.get("ExchangeRateValue").cloned().unwrap_or(Value::Null));
         m.insert("ExchangeRateAmount".into(), r.get("Amount").cloned().unwrap_or(Value::Null));
@@ -695,7 +740,7 @@ pub async fn ensure_made_to_order_outcome(ctx: &Ctx, order_id: &str) -> anyhow::
     let mut prepared: Option<Prepared> = None;
 
     #[allow(clippy::too_many_arguments)]
-    async fn phase(ctx: &Ctx, c: &Client<'_>, order: &mut Obj, prepared: &mut Option<Prepared>, keys: &Keys, amount: f64, label: &str, kind: &str, remaining: Option<f64>, surcharge: f64, note: &Option<String>, disp: &str, locale: &'static str, commission_payments: Value) -> bool {
+    async fn phase(ctx: &Ctx, c: &Client<'_>, order: &mut Obj, prepared: &mut Option<Prepared>, keys: &Keys, amount: f64, label: &str, kind: &str, remaining: Option<f64>, surcharge: f64, note: &Option<String>, disp: &str, locale: &'static str, commission_payments: Value, mixed: Option<(Vec<Value>, f64)>) -> bool {
         if invoice_id_of(order, keys).is_some() {
             return false;
         }
@@ -706,7 +751,10 @@ pub async fn ensure_made_to_order_outcome(ctx: &Ctx, order_id: &str) -> anyhow::
         let vat = c.cfg.vat_payer;
         let s_line = round2(surcharge.max(0.0).min(rounded));
         let base = round2(rounded - s_line);
-        let items = if s_line > 0.005 {
+        let mixed_deposit = mixed.as_ref().map(|(_, d)| *d);
+        let items = if let Some((m, _)) = mixed {
+            m
+        } else if s_line > 0.005 {
             let mut v = Vec::new();
             if base > 0.005 {
                 v.push(line(label, 1.0, base, vat, None));
@@ -747,7 +795,11 @@ pub async fn ensure_made_to_order_outcome(ctx: &Ctx, order_id: &str) -> anyhow::
             Err(e) => tracing::warn!("[idoklad] Úhradu faktury {number} se nepodařilo zapsat: {}", e.message),
         }
         let mut extra = Map::new();
-        if kind == "deposit" {
+        let kind = if mixed_deposit.is_some() { "mixed" } else { kind };
+        if let Some(d) = mixed_deposit {
+            extra.insert("depositAmount".into(), json!(format_money(d, order.get("currency_code").and_then(Value::as_str), locale)));
+        }
+        if kind == "deposit" || kind == "mixed" {
             if let Some(r) = remaining.filter(|r| *r > 0.0) {
                 extra.insert("balanceRemaining".into(), json!(format_money(r, order.get("currency_code").and_then(Value::as_str), locale)));
             }
@@ -761,13 +813,16 @@ pub async fn ensure_made_to_order_outcome(ctx: &Ctx, order_id: &str) -> anyhow::
     if !paid_dep.is_empty() {
         let amount = sum(&paid_dep);
         let remaining = round2(tn(order.get("total")) - amount);
-        created |= phase(ctx, &c, &mut order, &mut prepared, &KEYS, amount, &format!("Záloha k zakázce č. {disp}"), "deposit", Some(remaining), 0.0, &note, &disp, locale, Value::Null).await;
+        let label = format!("Záloha k zakázce č. {disp}");
+        let commission_lines: Vec<String> = pos.iter().filter_map(|p| p.get("line_item_id").and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_string)).collect();
+        let mixed = mixed_deposit_items(&order, &commission_lines, amount, &label, c.cfg.vat_payer);
+        created |= phase(ctx, &c, &mut order, &mut prepared, &KEYS, amount, &label, "deposit", Some(remaining), 0.0, &note, &disp, locale, Value::Null, mixed).await;
     }
     if !paid_bal.is_empty() && settled {
         let deposit_number = meta_text(&order, KEYS.invoice_number);
         let money = |x: f64| format_money(x, order.get("currency_code").and_then(Value::as_str), locale);
         let cp = commission_payments_text(&reqv, surcharge_total, &money, deposit_number.as_deref());
-        created |= phase(ctx, &c, &mut order, &mut prepared, &BALANCE_KEYS, sum(&paid_bal), &format!("Doplatek zakázky č. {disp}"), "balance", None, surcharge_total, &note, &disp, locale, cp).await;
+        created |= phase(ctx, &c, &mut order, &mut prepared, &BALANCE_KEYS, sum(&paid_bal), &format!("Doplatek zakázky č. {disp}"), "balance", None, surcharge_total, &note, &disp, locale, cp, None).await;
     }
     Ok(Outcome { status: if created { "created" } else { "exists" }, reason: None, state: None })
 }
@@ -1047,5 +1102,131 @@ pub async fn issue_credit_note_for_refund_at(ctx: &Ctx, order_id: &str, refund_i
             .await;
             json!({ "status": "error", "reason": message })
         }
+    }
+}
+
+
+// ── dobropis za vrácení u kurzu (12. 12. 2026) ─────────────────────────────────
+
+/// Položky dobropisu kurzu: celé vrácení = položky faktury, částečné = jedna řádka „Vrácení — <kurz>“.
+pub fn course_credit_items(draft: &Value, amount: f64, label: &str, vat: i64) -> Vec<Value> {
+    let (mut items, strategy) = build_credit_note_items(draft, amount, &[], label, vat);
+    if strategy == "single" {
+        if let Some(first) = items.first_mut() {
+            first["Name"] = json!(format!("Vrácení — {label}").chars().take(200).collect::<String>());
+        }
+    }
+    items
+}
+
+/// Dobropis k faktuře kurzu (rezervace nebo doplatku) na vrácenou částku. Nikdy nevyhodí —
+/// chyba = upozornění vývojáři, peníze už se vrátily. Bez iDokladu / ve zkušebním režimu nic.
+pub async fn issue_course_credit_note(ctx: &Ctx, invoice_id: i64, amount: f64, label: &str, reason: &str) -> Value {
+    if test_mode(ctx).await {
+        return json!({ "status": "skipped", "reason": TEST_MODE_CREDIT_NOTE_REASON });
+    }
+    let Some(c) = client(ctx) else {
+        return json!({ "status": "skipped", "reason": "iDoklad není nakonfigurován." });
+    };
+    let amount = round2(amount);
+    if amount <= 0.0 {
+        return json!({ "status": "skipped", "reason": "Nulová částka — není co dobropisovat." });
+    }
+    let vat = if c.cfg.vat_payer { 1 } else { 2 };
+    let reason_text: String = format!("{} — {label}", if reason.trim().is_empty() { "Vrácení peněz" } else { reason.trim() }).chars().take(200).collect();
+    let created = match c.request(reqwest::Method::GET, &format!("/CreditNotes/Default/{invoice_id}"), &[], None).await {
+        Ok(draft) => {
+            let mut d = draft.as_object().cloned().unwrap_or_default();
+            d.insert("Items".into(), Value::Array(course_credit_items(&draft, amount, label, vat)));
+            d.insert("CreditNoteReason".into(), json!(reason_text));
+            c.request(reqwest::Method::POST, "/CreditNotes", &[], Some(&Value::Object(d))).await
+        }
+        Err(e) => Err(e),
+    };
+    match created {
+        Ok(cn) => {
+            let number = cn.get("DocumentNumber").and_then(Value::as_str).unwrap_or("").to_string();
+            tracing::info!("[idoklad] Dobropis {number} na {amount} k faktuře kurzu {invoice_id} ({label}) vystaven.");
+            json!({ "status": "issued", "number": number })
+        }
+        Err(e) => {
+            let message = e.message.clone();
+            tracing::error!("[idoklad] Dobropis k faktuře kurzu {invoice_id} ({label}) se nepodařilo vystavit: {message}");
+            let _ = notify::notify_merchant(
+                ctx,
+                &MerchantNotification {
+                    key: format!("idoklad-course-credit:{invoice_id}:{}", (amount * 100.0).round() as i64),
+                    title: format!("iDoklad: dobropis ke kurzu se nepodařilo vystavit ({label})"),
+                    description: Some(format!("{message} Vrácená částka: {}. Opravný doklad prosím vystavte ručně.", crate::body::js_string(&crate::db::num_json(amount)))),
+                    audience: Some(Audience::Dev),
+                    email: true,
+                    ..Default::default()
+                },
+            )
+            .await;
+            json!({ "status": "error", "reason": message })
+        }
+    }
+}
+
+#[cfg(test)]
+mod course_credit_tests {
+    use super::course_credit_items;
+    use serde_json::json;
+
+    fn draft() -> serde_json::Value {
+        json!({ "Items": [{ "Name": "Kurz Točení na kruhu 13. 12. 2026", "Amount": 2, "UnitPrice": 1200, "PriceType": 0, "VatRateType": 2 }] })
+    }
+
+    #[test]
+    fn whole_refund_copies_the_invoice_items() {
+        let items = course_credit_items(&draft(), 2400.0, "Kurz Točení na kruhu", 2);
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0]["Name"], "Kurz Točení na kruhu 13. 12. 2026");
+        assert_eq!(items[0]["Amount"], json!(2));
+    }
+
+    #[test]
+    fn partial_refund_is_one_line_named_after_the_course() {
+        let items = course_credit_items(&draft(), 1200.0, "Kurz Točení na kruhu", 2);
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0]["Name"], "Vrácení — Kurz Točení na kruhu");
+        assert_eq!(items[0]["UnitPrice"], json!(1200));
+        assert_eq!(items[0]["Amount"], json!(1));
+    }
+}
+
+#[cfg(test)]
+mod mixed_deposit_tests {
+    use super::*;
+
+    fn order() -> Obj {
+        json!({
+            "total": 4672,
+            "shipping_total": 122,
+            "shipping_methods": [{ "name": "Česká pošta" }],
+            "items": [
+                { "id": "a", "product_title": "Miska", "quantity": 2, "total": 500 },
+                { "id": "z", "product_title": "Pán lesa", "quantity": 1, "total": 4300 },
+            ],
+        }).as_object().unwrap().clone()
+    }
+
+    #[test]
+    fn mixed_cart_lists_goods_and_one_deposit_line() {
+        let (items, deposit) = mixed_deposit_items(&order(), &["z".into()], 1697.0, "Záloha k zakázce č. 114", true).expect("míchaný");
+        assert_eq!(deposit, 1075.0);
+        let names: Vec<&str> = items.iter().map(|i| i["Name"].as_str().unwrap()).collect();
+        assert_eq!(names, vec!["Miska", "Poštovné — Česká pošta", "Záloha k zakázce č. 114"]);
+        assert_eq!(items[0]["Amount"], json!(2));
+        assert_eq!(items[0]["UnitPrice"], json!(250));
+    }
+
+    #[test]
+    fn pure_commission_keeps_single_line() {
+        let mut o = order();
+        o["items"] = json!([{ "id": "z", "product_title": "Pán lesa", "quantity": 1, "total": 4300 }]);
+        assert!(mixed_deposit_items(&o, &["z".into()], 1075.0, "Záloha", true).is_none());
+        assert!(mixed_deposit_items(&order(), &[], 1697.0, "Záloha", true).is_none());
     }
 }

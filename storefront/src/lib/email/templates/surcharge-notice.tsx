@@ -172,4 +172,6 @@ const mockSurchargeNotice: SurchargeNoticeEmailProps = {
   orderLink: "https://keramickazahrada.cz/cz/order/order_12345/confirmed",
 }
 
-export default () => <SurchargeNoticeEmailComponent {...mockSurchargeNotice} />
+const Preview = () => <SurchargeNoticeEmailComponent {...mockSurchargeNotice} />
+Preview.displayName = "Preview"
+export default Preview

@@ -1,5 +1,6 @@
 import { isMadeToOrderItem, type MadeToOrderSource } from "../claims/made-to-order"
 import { isServiceLine } from "../packaging-lines"
+import { checkPrivateAttachment } from "../private-files"
 import {
   findVersion,
   formatVersionDate,
@@ -283,13 +284,20 @@ type FetchLike = (
 export const checkAttachmentUrls = async (
   attachments: EmailAttachmentRef[],
   fetchImpl: FetchLike = fetch as unknown as FetchLike,
-  timeoutMs = 5000
+  timeoutMs = 5000,
+  checkPrivate: (url: string) => Promise<string | null> = checkPrivateAttachment
 ): Promise<{
   reachable: EmailAttachmentRef[]
   failed: Array<EmailAttachmentRef & { reason: string }>
 }> => {
   const results = await Promise.all(
     attachments.map(async (attachment) => {
+      // Soukromý doklad (faktura, poukaz, pozvánka…): trvalá adresa bez
+      // přihlášení vrací 401 — ověřit přímo v soukromém bucketu.
+      const privateReason = await checkPrivate(attachment.url)
+      if (privateReason !== null) {
+        return { attachment, reason: privateReason === "" ? null : privateReason }
+      }
       try {
         const response = await fetchImpl(attachment.url, {
           method: "HEAD",

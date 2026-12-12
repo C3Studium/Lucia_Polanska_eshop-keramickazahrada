@@ -88,4 +88,6 @@ const mockAccountChange: AccountChangeEmailProps = {
   securityNote: true,
 };
 
-export default () => <AccountChangeEmailComponent {...mockAccountChange} />;
+export default function Preview() {
+  return <AccountChangeEmailComponent {...mockAccountChange} />
+}

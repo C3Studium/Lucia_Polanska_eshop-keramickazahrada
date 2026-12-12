@@ -275,4 +275,6 @@ export const CommissionPriceAgreedEmail = (props: CommissionPriceAgreedEmailProp
   <CommissionPriceAgreedEmailComponent {...props} />
 )
 
-export default () => <CommissionPriceAgreedEmailComponent />
+const Preview = () => <CommissionPriceAgreedEmailComponent />
+Preview.displayName = "Preview"
+export default Preview

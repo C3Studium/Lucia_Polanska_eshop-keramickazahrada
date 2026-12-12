@@ -241,6 +241,16 @@ const voiceFor = (
   return say("nezaplaceno", { tone: "warn", canRetry: true })
 }
 
+
+/**
+ * „3 osoby × 1 200 Kč = 3 600 Kč“ jen když to tak opravdu je. S dětskou cenou se celek
+ * nerovná počtu × ceně za osobu — pak jen „3 osoby = 3 100 Kč“ (ne průměr 1 033,33 Kč).
+ */
+const partyLine = (people: number, perPerson: number, total: number) =>
+  Math.abs(people * perPerson - total) < 0.01
+    ? `${people} ${peopleWord(people)} × ${czk(perPerson)} = ${czk(total)}`
+    : `${people} ${peopleWord(people)} = ${czk(total)}`
+
 export default function RezervaceDetail({
   reservation,
   token,
@@ -565,6 +575,8 @@ export default function RezervaceDetail({
               <dt>
                 {reservation.payment_status === "paid"
                   ? "Zaplaceno"
+                  : reservation.status === "cancelled" || reservation.term.status === "cancelled"
+                    ? "Cena rezervace"
                   : reservation.payment_method === "on_site"
                     ? "Na místě zaplatíte"
                     : "K platbě"}
@@ -734,15 +746,13 @@ export default function RezervaceDetail({
                           <div>
                             <dt>Dosud</dt>
                             <dd>
-                              {preview.before_party_size} {peopleWord(preview.before_party_size)} ×{" "}
-                              {czk(preview.before_per_person)} = {czk(preview.before_total_price)}
+                              {partyLine(preview.before_party_size, preview.before_per_person, preview.before_total_price)}
                             </dd>
                           </div>
                           <div>
                             <dt>Nově</dt>
                             <dd>
-                              {preview.party_size} {peopleWord(preview.party_size)} × {czk(preview.per_person)} ={" "}
-                              {czk(preview.total_price)}
+                              {partyLine(preview.party_size, preview.per_person, preview.total_price)}
                             </dd>
                           </div>
                           <div>

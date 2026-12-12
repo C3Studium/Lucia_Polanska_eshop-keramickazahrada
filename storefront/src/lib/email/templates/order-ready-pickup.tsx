@@ -289,4 +289,6 @@ const mockOrderReadyPickup: OrderReadyPickupEmailProps = {
   bankAccount: "1234567890/2010",
 }
 
-export default () => <OrderReadyPickupEmailComponent {...mockOrderReadyPickup} />
+const Preview = () => <OrderReadyPickupEmailComponent {...mockOrderReadyPickup} />
+Preview.displayName = "Preview"
+export default Preview

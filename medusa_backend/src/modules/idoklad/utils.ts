@@ -480,6 +480,62 @@ export const buildInvoiceItems = (
   return lines
 }
 
+/**
+ * Míchaný košík (12. 12. 2026, Matěj): běžné zboží + balné + poštovné se platí
+ * celou cenou hned spolu se zálohou zakázky. Faktura za tu platbu je jako za
+ * celou objednávku — zboží po řádcích — a záloha jen jako jeden řádek
+ * „Záloha k zakázce". `null` = čistá zakázka (žádné běžné zboží) nebo částky
+ * nesedí → zůstane jednořádková zálohová faktura.
+ */
+export const buildMixedDepositItems = (
+  order: InvoiceOrderInput,
+  commissionLineIds: string[],
+  amount: number,
+  label: string,
+  vatPayer: boolean
+): { items: IdokladInvoiceItemPayload[]; deposit: number } | null => {
+  if (!commissionLineIds.length) return null
+  const isCommission = (item: any) => commissionLineIds.includes(String(item?.id ?? ""))
+  const items = order.items ?? []
+  if (!items.some((item) => !isPackagingLine(item as never) && !isCommission(item))) {
+    return null
+  }
+  const lines: IdokladInvoiceItemPayload[] = []
+  let balne = 0
+  for (const item of withPackagingUnderProducts(items)) {
+    if (isPackagingLine(item as never)) {
+      balne += toAmount(item.total)
+      continue
+    }
+    if (isCommission(item)) continue
+    const quantity = Math.max(1, Math.trunc(toAmount(item.quantity)) || 1)
+    lines.push(
+      invoiceLine(
+        item.product_title || item.title || "Položka",
+        quantity,
+        round2(toAmount(item.total) / quantity),
+        vatPayer,
+        "ks"
+      )
+    )
+  }
+  if (round2(balne) > 0) {
+    lines.push(invoiceLine(PACKAGING_TITLE, 1, round2(balne), vatPayer))
+  }
+  const shippingTotal = round2(toAmount(order.shipping_total))
+  if (shippingTotal > 0) {
+    const methodName = (order.shipping_methods ?? [])[0]?.name
+    lines.push(
+      invoiceLine(methodName ? `Poštovné — ${methodName}` : "Poštovné", 1, shippingTotal, vatPayer)
+    )
+  }
+  const plain = round2(lines.reduce((sum, line) => sum + line.UnitPrice * line.Amount, 0))
+  const deposit = round2(amount - plain)
+  if (deposit <= 0.005) return null
+  lines.push(invoiceLine(label, 1, deposit, vatPayer))
+  return { items: lines, deposit }
+}
+
 type InvoicePayloadInput = {
   order: InvoiceOrderInput
   defaults: IdokladInvoiceDefault

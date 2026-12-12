@@ -145,4 +145,6 @@ const mockPromotional: PromotionalEmailProps = {
   unsubscribeLink: "https://keramickazahrada.cz/unsubscribe"
 }
 
-export default () => <PromotionalEmailComponent {...mockPromotional} />
+const Preview = () => <PromotionalEmailComponent {...mockPromotional} />
+Preview.displayName = "Preview"
+export default Preview

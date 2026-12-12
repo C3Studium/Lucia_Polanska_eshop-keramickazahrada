@@ -9,6 +9,7 @@ import { courseReservationPath } from "./course-reservation-link"
 import { syncCourseMoney } from "./course-money"
 import { paymentStatusFromProvider } from "./payment-provider-status"
 import { notifyMerchant } from "./notify"
+import { issueCourseCreditNote } from "./course-invoice"
 
 /**
  * Změna počtu osob u ZAPLACENÉ online rezervace kurzu (vzor zakázky).
@@ -33,6 +34,41 @@ const listRequests = async (container: MedusaContainer, reservationId: string) =
   (await container
     .resolve<CourseModuleService>(COURSE_MODULE)
     .listCoursePaymentRequests({ reservation_id: reservationId } as never, { order: { created_at: "DESC" } } as never)) as any[]
+
+/**
+ * Dobropis k vrácené části (12. 12. 2026, jako u e-shopu): k faktuře doplatku,
+ * ze kterého peníze odešly, jinak k faktuře rezervace. Bez faktury nic; nikdy
+ * nevyhodí — peníze už se vrátily.
+ */
+const creditCourseRefund = async (
+  container: MedusaContainer,
+  reservation: any,
+  requests: any[],
+  collectionId: string,
+  amount: number,
+  note: string
+) => {
+  try {
+    const courseService = container.resolve<CourseModuleService>(COURSE_MODULE)
+    const fresh: any = await courseService
+      .retrieveCourseReservation(reservation.id, { relations: ["term"] } as never)
+      .catch(() => reservation)
+    const request = requests.find((r) => r.payment_collection_id === collectionId && r.idoklad_invoice_id)
+    const invoiceId =
+      Number(
+        request?.idoklad_invoice_id ??
+          (collectionId === fresh?.payment_collection_id ? fresh?.idoklad_invoice_id : 0)
+      ) || 0
+    if (!invoiceId) return
+    const term = fresh?.term
+    const date = term?.starts_at
+      ? ` ${new Date(term.starts_at).toLocaleDateString("cs-CZ", { timeZone: "Europe/Prague" })}`
+      : ""
+    await issueCourseCreditNote(container, invoiceId, amount, `Kurz ${term?.title ?? "kurz"}${date}`, note)
+  } catch {
+    /* dobropis je doplněk vrácení — chybu hlásí issueCourseCreditNote */
+  }
+}
 
 /** Zruší rozpracované doplatky (nová úprava je nahrazuje). */
 export const cancelPendingSupplements = async (container: MedusaContainer, reservationId: string) => {
@@ -85,7 +121,9 @@ export const previewCoursePartyChange = async (
   { reservation, term, partySize }: { reservation: any; term: any; partySize: number }
 ): Promise<PartyChangePreview> => {
   const courseService = container.resolve<CourseModuleService>(COURSE_MODULE)
-  const quote = quoteFor(partySize, term)
+  // Děti z rezervace zůstávají za dětskou cenu (12. 12. 2026).
+  const children = Math.min(Math.max(0, Math.trunc(toAmount(reservation.children))), partySize)
+  const quote = quoteFor({ people: partySize, children }, term)
   const others = (await courseService.listCourseReservations({ term_id: term.id, status: "active" } as never)) as any[]
   const taken = others
     .filter((r) => r.id !== reservation.id)
@@ -320,6 +358,7 @@ export const refundCourseAmount = async (
       if (!(refundable > 0)) continue
       const take = round2(Math.min(refundable, left))
       await paymentModule.refundPayment({ payment_id: payment.id, amount: take, note })
+      await creditCourseRefund(container, reservation, requests, collectionId, take, note)
       refunded = round2(refunded + take)
       left = round2(left - take)
     }

@@ -273,4 +273,6 @@ const mockPriceDrop: PriceDropEmailProps = {
   expiryDate: "31. 10. 2025"
 }
 
-export default () => <PriceDropEmailComponent {...mockPriceDrop} />
+const Preview = () => <PriceDropEmailComponent {...mockPriceDrop} />
+Preview.displayName = "Preview"
+export default Preview

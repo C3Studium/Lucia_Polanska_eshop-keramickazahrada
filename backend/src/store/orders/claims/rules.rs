@@ -720,13 +720,13 @@ pub fn refund_method_text(kind: &str, account: Option<&str>, locale: &str) -> St
     }
 }
 
-pub const WITHDRAWAL_RETURN_ADDRESS: &str = "Alex Novak, Ulice 1, 100 00 Praha";
+pub const WITHDRAWAL_RETURN_ADDRESS: &str = "Lucie Polanská, Putim 229, 397 01 Putim";
 
 /// `withdrawalReturnAddress`.
 pub fn withdrawal_return_address(settings: Option<&str>) -> String {
     let lines: Vec<&str> = settings.unwrap_or("").split('\n').map(|l| l.trim_end_matches('\r').trim()).filter(|l| !l.is_empty()).collect();
     let joined = lines.join(" ");
-    let legacy = ["Demo Shop Ulice 1 100 00 Praha", "Alex Novak Ulice 1 100 00 Praha"];
+    let legacy = ["Keramická zahrada Putim 229 397 01 Písek", "Keramická zahrada Putim 229 397 01 Putim", "Lucie Polanská Putim 229 397 01 Písek"];
     if lines.is_empty() || legacy.contains(&joined.as_str()) {
         return WITHDRAWAL_RETURN_ADDRESS.into();
     }
@@ -941,7 +941,7 @@ pub fn request_refunded_total(r: &Value) -> f64 {
 
 pub const WITHDRAW_BLOCK_MADE_TO_ORDER: &str = "Zboží vyrobené na míru podle vašeho zadání nelze vrátit ani od smlouvy odstoupit (§ 1837 písm. d) občanského zákoníku). Má-li vadu, uplatněte prosím reklamaci, nebo se nám ozvěte.";
 pub const WITHDRAW_BLOCK_OPEN_REQUEST: &str = "K této objednávce už jedna žádost běží — jakmile ji vyřídíme, bude možné podat další.";
-pub const WITHDRAW_BLOCK_OPEN_WITHDRAWAL: &str = "Odstoupení (vrácení zboží) k této objednávce už evidujeme a vyřizujeme ho. Chcete-li odstoupit i od dalšího zboží, napište nám na info@eshop.example — e-mail platí stejně.";
+pub const WITHDRAW_BLOCK_OPEN_WITHDRAWAL: &str = "Odstoupení (vrácení zboží) k této objednávce už evidujeme a vyřizujeme ho. Chcete-li odstoupit i od dalšího zboží, napište nám na info@keramickazahrada.cz — e-mail platí stejně.";
 pub const WITHDRAW_BLOCK_CANCELLED: &str = "Objednávka je zrušená — od smlouvy už není potřeba odstupovat.";
 
 pub fn withdraw_block_deadline(deadline: DateTime<Utc>) -> String {
@@ -967,6 +967,15 @@ pub fn iso(t: Option<DateTime<Utc>>) -> Value {
     }
 }
 
+/// Reklamace až po odeslání (12. 12. 2026, Matěj): dokud zboží neodešlo, nemá co mít vadu —
+/// jde jen vrácení peněz (odstoupení / zrušení).
+pub const CLAIM_BLOCK_NOT_SHIPPED: &str = "Reklamaci můžete uplatnit, až vám zboží odešleme. Dokud objednávka neodešla, můžete od ní odstoupit — peníze vám vrátíme.";
+
+/// Zboží odešlo (nebo bylo předáno při odběru), u elektronického poukazu doručení e-mailem.
+pub fn can_claim(order: &Value) -> bool {
+    goods_shipped(order) || withdrawal_timing(order).basis == "electronic"
+}
+
 /// `withdrawalGate`.
 pub fn withdrawal_gate(order: &Value, requests: &[Value], now: DateTime<Utc>) -> serde_json::Map<String, Value> {
     let t = withdrawal_timing(order);
@@ -990,6 +999,9 @@ pub fn withdrawal_gate(order: &Value, requests: &[Value], now: DateTime<Utc>) ->
     m.insert("can_withdraw".into(), json!(can));
     m.insert("withdraw_block_reason".into(), reason);
     m.insert("withdraw_block_code".into(), code);
+    let claim = can_claim(order);
+    m.insert("can_claim".into(), json!(claim));
+    m.insert("claim_block_reason".into(), if claim { Value::Null } else { json!(CLAIM_BLOCK_NOT_SHIPPED) });
     m
 }
 
@@ -1038,4 +1050,25 @@ pub fn bez_diakritiky_keep_case(s: &str) -> String {
             }
         })
         .collect()
+}
+
+#[cfg(test)]
+mod claim_after_shipping_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn complaint_only_after_goods_left() {
+        let not_shipped = json!({ "items": [{ "id": "i1" }], "fulfillments": [] });
+        assert!(!can_claim(&not_shipped));
+        let shipped = json!({ "items": [{ "id": "i1" }], "fulfillments": [{ "shipped_at": "2026-12-01T10:00:00Z" }] });
+        assert!(can_claim(&shipped));
+        let cancelled_shipment = json!({ "items": [{ "id": "i1" }], "fulfillments": [{ "shipped_at": "2026-12-01T10:00:00Z", "canceled_at": "2026-12-01T11:00:00Z" }] });
+        assert!(!can_claim(&cancelled_shipment));
+        let voucher = json!({ "items": [{ "id": "i1", "requires_shipping": false }], "electronic_delivery_at": "2026-12-01T10:00:00Z" });
+        assert!(can_claim(&voucher));
+        let gate = withdrawal_gate(&not_shipped, &[], chrono::Utc::now());
+        assert_eq!(gate["can_claim"], json!(false));
+        assert_eq!(gate["claim_block_reason"], json!(CLAIM_BLOCK_NOT_SHIPPED));
+    }
 }

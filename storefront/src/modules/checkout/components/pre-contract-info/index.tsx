@@ -27,6 +27,7 @@ import {
 } from "@lib/util/made-to-order"
 import { convertToLocale } from "@lib/util/money"
 import { productLines } from "@lib/util/packaging"
+import { voucherLineKind } from "@lib/util/gift-voucher-setup"
 import { hasPriceOnRequestLine } from "@lib/util/price-on-request"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
@@ -178,7 +179,12 @@ export default function PreContractInfo({
 
   const goods = productLines((cart?.items ?? []) as any[])
   const madeToOrder = goods.filter(isMadeToOrderLine)
-  const regular = goods.filter((item) => !isMadeToOrderLine(item))
+  /* Elektronický poukaz se neposílá dopravcem — „předáváme dopravci do 3 dnů“
+     u něj neplatí (11. 12. 2026). Vytištěný jde poštou jako zboží. */
+  const eVouchers = goods.filter((item) => voucherLineKind(item) === "electronic")
+  const regular = goods.filter(
+    (item) => !isMadeToOrderLine(item) && voucherLineKind(item) !== "electronic"
+  )
   // Nepočítaný sklad = kus se dělá na objednávku (viz `variantAvailability`).
   const untracked = regular.filter(
     (item) => item?.variant && item.variant.manage_inventory === false
@@ -191,6 +197,9 @@ export default function PreContractInfo({
   const deliveryLines: ReactNode[] = []
   if (regular.length > untracked.length) {
     deliveryLines.push(inline("Zboží skladem: {{delivery.dispatchTime}}."))
+  }
+  if (eVouchers.length > 0) {
+    deliveryLines.push("Elektronický dárkový poukaz pošleme e-mailem hned po zaplacení.")
   }
   untracked.forEach((item) =>
     deliveryLines.push(

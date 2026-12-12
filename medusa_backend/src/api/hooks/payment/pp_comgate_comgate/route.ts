@@ -155,6 +155,32 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       return res.status(400).json({ received: false })
     }
 
+    /*
+     * Platba je ověřená u brány, ale relace u nás není — typicky testovací
+     * platba jiného prostředí (zkouška Rustu 11. 12.) na stejném obchodě
+     * ComGate, který má v portálu jedinou adresu oznámení. Dřív to spadlo
+     * na „PaymentSession … was not found" → 500 → ComGate opakoval každých
+     * 5 minut a deník hlásil „Nefunguje: Platba". Opakování to nespraví:
+     * potvrdit 200 a ignorovat.
+     */
+    const sessionKnown =
+      (
+        await paymentModule.listPaymentSessions(
+          { id: String(result.data.session_id) },
+          { select: ["id"], take: 1 }
+        )
+      ).length > 0
+    if (!sessionKnown) {
+      logger.warn(
+        `[comgate] relace ${result.data.session_id} u nás není (transId=${telo.transId ?? "-"}) — oznámení potvrzeno a ignorováno`
+      )
+      return res.status(200).json({
+        received: true,
+        ignored: "unknown_session",
+        message: "Payment session not found here — acknowledged and ignored",
+      })
+    }
+
     // Only Comgate's server-verified PAID state maps to `captured`. Intermediate
     // and cancelled states are acknowledged without completing the cart.
     if (result.action === "captured") {

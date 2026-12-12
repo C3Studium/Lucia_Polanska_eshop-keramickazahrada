@@ -201,4 +201,6 @@ const mockOrderCancelled: OrderCancelledEmailProps = {
   refundAmount: "1 250 Kč",
 }
 
-export default () => <OrderCancelledEmailComponent {...mockOrderCancelled} />
+const Preview = () => <OrderCancelledEmailComponent {...mockOrderCancelled} />
+Preview.displayName = "Preview"
+export default Preview

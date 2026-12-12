@@ -146,8 +146,8 @@ export const COPY: Localized<{
       "The surcharge is part of the balance payment, which I'll send you separately — on the invoice you'll see it as a separate item.",
     disagree: (email, phone) => (
       <>
-        If you don't agree with the surcharge or are unsure about anything, please write to me at{" "}
-        {email} or call me on {phone}. I'll be happy to talk it through with you.
+        If you don&apos;t agree with the surcharge or are unsure about anything, please write to me at{" "}
+        {email} or call me on {phone}. I&apos;ll be happy to talk it through with you.
       </>
     ),
     viewOrder: "View order",
@@ -224,6 +224,8 @@ const mockSurchargeConfirmed: SurchargeConfirmedEmailProps = {
   orderLink: "https://keramickazahrada.cz/cz/order/order_12345/confirmed",
 }
 
-export default () => (
+const Preview = () => (
   <SurchargeConfirmedEmailComponent {...mockSurchargeConfirmed} />
 )
+Preview.displayName = "Preview"
+export default Preview

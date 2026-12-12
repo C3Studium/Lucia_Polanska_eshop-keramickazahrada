@@ -157,4 +157,6 @@ const mockAccountDeleted: AccountDeletedEmailProps = {
   email: "jana.novakova@example.cz",
 };
 
-export default () => <AccountDeletedEmailComponent {...mockAccountDeleted} />;
+export default function Preview() {
+  return <AccountDeletedEmailComponent {...mockAccountDeleted} />
+}

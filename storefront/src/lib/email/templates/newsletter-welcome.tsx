@@ -217,4 +217,6 @@ const mockNewsletterWelcome: NewsletterWelcomeEmailProps = {
   confirmedOn: "20. 10. 2026",
 }
 
-export default () => <NewsletterWelcomeEmailComponent {...mockNewsletterWelcome} />
+const Preview = () => <NewsletterWelcomeEmailComponent {...mockNewsletterWelcome} />
+Preview.displayName = "Preview"
+export default Preview

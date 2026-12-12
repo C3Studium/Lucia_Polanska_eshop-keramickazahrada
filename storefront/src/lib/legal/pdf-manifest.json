@@ -75,6 +75,60 @@
       }
     },
     {
+      "slug": "obchodni-podminky",
+      "version": "2026-12-01",
+      "file": "obchodni-podminky-2026-12-01.pdf",
+      "url": "https://img.matejforejt.com/legal/obchodni-podminky-2026-12-01.pdf",
+      "sha256": "84645aeb8565ede344156bbf4ccf93667c42cdb1320d34283354a8e6a523b12a",
+      "bytes": 257122,
+      "sourceHash": "ec568c971ecbe7165655420828d7ae5690a2872c51bd0437e6fe407770b6644e",
+      "archived": false,
+      "facts": {
+        "bank.account": "2500675505/2010 (IBAN CZ92 2010 0000 0025 0067 5505, BIC FIOBCZPP); platby v eurech na účet 2701281289/2010 (IBAN CZ55 2010 0000 0027 0128 1289, BIC FIOBCZPP)",
+        "course.cancellation": "Rezervaci můžete zrušit v účtu nebo z e-mailu nejpozději 24 hodin před začátkem kurzu — vrátíme vám celou zaplacenou částku do 14 dnů stejným způsobem, jakým jste platili. Méně než 24 hodin před začátkem už online zrušit nejde; zavolejte nám a domluvíme se individuálně (přesun na jiný termín, náhradník).",
+        "course.minAge": "doporučujeme od 6 let, mladší děti mohou přijít s doprovodem rodiče",
+        "course.pickupDeadline": "1 měsíce od kurzu, termín si domluvíme; mimo Písek je můžu poslat poštou",
+        "seller.address": "Putim 229, 397 01 Putim",
+        "seller.email": "info@keramickazahrada.cz",
+        "seller.ico": "03441482",
+        "seller.name": "Lucie Polanská",
+        "seller.phone": "+420 775 211 578",
+        "seller.web": "keramickazahrada.cz",
+        "seller.webUrl": "https://keramickazahrada.cz",
+        "vat.status": "nejsme plátci DPH",
+        "voucher.remainder": "zbytek hodnoty zůstává na poukazu a můžete ho využít při dalším nákupu do konce jeho platnosti",
+        "voucher.validity": "1 rok",
+        "withdrawal.returnCostEstimate": "150 až 250 Kč za křehký balík Českou poštou"
+      }
+    },
+    {
+      "slug": "obchodni-podminky",
+      "version": "2026-12-15",
+      "file": "obchodni-podminky-2026-12-15.pdf",
+      "url": "/legal/obchodni-podminky-2026-12-15.pdf",
+      "sha256": "2f21088fa4e54387ff2ba079bdf348e2494273fe509fd5dc2ef36f12ac7de45f",
+      "bytes": 257331,
+      "sourceHash": "ebbcc5fac10835b5bec454931877a9a72ee468cbf04131a45210f0f999021151",
+      "archived": false,
+      "facts": {
+        "bank.account": "2500675505/2010 (IBAN CZ92 2010 0000 0025 0067 5505, BIC FIOBCZPP); platby v eurech na účet 2701281289/2010 (IBAN CZ55 2010 0000 0027 0128 1289, BIC FIOBCZPP)",
+        "course.cancellation": "Rezervaci můžete zrušit v účtu nebo z e-mailu nejpozději 24 hodin před začátkem kurzu — vrátíme vám celou zaplacenou částku do 14 dnů stejným způsobem, jakým jste platili. Méně než 24 hodin před začátkem už online zrušit nejde; zavolejte nám a domluvíme se individuálně (přesun na jiný termín, náhradník).",
+        "course.minAge": "doporučujeme od 6 let, mladší děti mohou přijít s doprovodem rodiče",
+        "course.pickupDeadline": "1 měsíce od kurzu, termín si domluvíme; mimo Písek je můžu poslat poštou",
+        "seller.address": "Putim 229, 397 01 Putim",
+        "seller.email": "info@keramickazahrada.cz",
+        "seller.ico": "03441482",
+        "seller.name": "Lucie Polanská",
+        "seller.phone": "+420 775 211 578",
+        "seller.web": "keramickazahrada.cz",
+        "seller.webUrl": "https://keramickazahrada.cz",
+        "vat.status": "nejsme plátci DPH",
+        "voucher.remainder": "zbytek hodnoty zůstává na poukazu a můžete ho využít při dalším nákupu do konce jeho platnosti",
+        "voucher.validity": "1 rok",
+        "withdrawal.returnCostEstimate": "150 až 250 Kč za křehký balík Českou poštou"
+      }
+    },
+    {
       "slug": "odstoupeni-od-smlouvy",
       "version": "2026-10-15",
       "file": "odstoupeni-od-smlouvy-2026-10-15.pdf",
@@ -106,6 +160,26 @@
       "facts": {
         "seller.address": "Putim 229, 397 01 Písek",
         "seller.email": "lucie.polanska@gmail.com",
+        "seller.ico": "03441482",
+        "seller.name": "Lucie Polanská",
+        "seller.phone": "+420 775 211 578",
+        "seller.web": "keramickazahrada.cz",
+        "seller.webUrl": "https://keramickazahrada.cz",
+        "withdrawal.returnCostEstimate": "150 až 250 Kč za křehký balík Českou poštou"
+      }
+    },
+    {
+      "slug": "odstoupeni-od-smlouvy",
+      "version": "2026-12-01",
+      "file": "odstoupeni-od-smlouvy-2026-12-01.pdf",
+      "url": "https://img.matejforejt.com/legal/odstoupeni-od-smlouvy-2026-12-01.pdf",
+      "sha256": "e2df00a616894948514e3eabfc0d4de0e8a58542e1fe74b639432bb7bde38e24",
+      "bytes": 122911,
+      "sourceHash": "ad63280eec5ab56969bbf42c7e88bd1da0856c0c51b272fe0682e8683dae7420",
+      "archived": false,
+      "facts": {
+        "seller.address": "Putim 229, 397 01 Putim",
+        "seller.email": "info@keramickazahrada.cz",
         "seller.ico": "03441482",
         "seller.name": "Lucie Polanská",
         "seller.phone": "+420 775 211 578",
@@ -157,6 +231,28 @@
       }
     },
     {
+      "slug": "ochrana-osobnich-udaju",
+      "version": "2026-12-01",
+      "file": "ochrana-osobnich-udaju-2026-12-01.pdf",
+      "url": "https://img.matejforejt.com/legal/ochrana-osobnich-udaju-2026-12-01.pdf",
+      "sha256": "e9efa1b08348d6764f3a370154d34a15de3df2e08528bcec370597c41b627636",
+      "bytes": 190786,
+      "sourceHash": "5a62dad725430294640d3822401f94254c7acdb616aee7df524d630c7838f491",
+      "archived": false,
+      "facts": {
+        "privacy.analyticsTransfer": "data ukládá u Amazon Web Services v USA a v Singapuru; předání se opírá o standardní smluvní doložky Evropské komise, které jsou přílohou smlouvy o zpracování osobních údajů s Ahrefs",
+        "privacy.hosting": "Railway Corporation, San Francisco, USA — aplikace obchodu a databáze běží v jejím datovém centru v Amsterdamu (Nizozemsko); Cloudflare, Inc., San Francisco, USA — soubory ukládá v úložišti R2 omezeném na Evropskou unii; Supabase Pte. Ltd., Singapur — obsah webu ukládá v datovém centru ve Frankfurtu nad Mohanem (Německo)",
+        "privacy.newsletterTool": "Resend (Plus Five Five, Inc., USA), přes který posíláme i ostatní e-maily; newsletter zatím nevychází — přihlášení jen uloží adresu a dáme vám vědět, až začne",
+        "seller.address": "Putim 229, 397 01 Putim",
+        "seller.email": "info@keramickazahrada.cz",
+        "seller.ico": "03441482",
+        "seller.name": "Lucie Polanská",
+        "seller.phone": "+420 775 211 578",
+        "seller.web": "keramickazahrada.cz",
+        "seller.webUrl": "https://keramickazahrada.cz"
+      }
+    },
+    {
       "slug": "reklamacni-protokol",
       "version": "2026-10-15",
       "file": "reklamacni-protokol-2026-10-15.pdf",
@@ -195,6 +291,25 @@
       }
     },
     {
+      "slug": "reklamacni-protokol",
+      "version": "2026-12-01",
+      "file": "reklamacni-protokol-2026-12-01.pdf",
+      "url": "https://img.matejforejt.com/legal/reklamacni-protokol-2026-12-01.pdf",
+      "sha256": "55baed607d26cb530570c811ab020c6f975c5c4f1a075ea6c6aa3c225519078b",
+      "bytes": 99767,
+      "sourceHash": "7e5f49a80a959dacd1e929eab517a0552c0d12b90d5814016190d5538220d058",
+      "archived": false,
+      "facts": {
+        "seller.address": "Putim 229, 397 01 Putim",
+        "seller.email": "info@keramickazahrada.cz",
+        "seller.ico": "03441482",
+        "seller.name": "Lucie Polanská",
+        "seller.phone": "+420 775 211 578",
+        "seller.web": "keramickazahrada.cz",
+        "seller.webUrl": "https://keramickazahrada.cz"
+      }
+    },
+    {
       "slug": "reklamacni-rad",
       "version": "2026-10-15",
       "file": "reklamacni-rad-2026-10-15.pdf",
@@ -225,6 +340,25 @@
       "facts": {
         "seller.address": "Putim 229, 397 01 Písek",
         "seller.email": "lucie.polanska@gmail.com",
+        "seller.ico": "03441482",
+        "seller.name": "Lucie Polanská",
+        "seller.phone": "+420 775 211 578",
+        "seller.web": "keramickazahrada.cz",
+        "seller.webUrl": "https://keramickazahrada.cz"
+      }
+    },
+    {
+      "slug": "reklamacni-rad",
+      "version": "2026-12-01",
+      "file": "reklamacni-rad-2026-12-01.pdf",
+      "url": "https://img.matejforejt.com/legal/reklamacni-rad-2026-12-01.pdf",
+      "sha256": "496eeee7892aa6cec7b74ae935d2a425c59679f8f5a1140a03a5be8896a53619",
+      "bytes": 118667,
+      "sourceHash": "e3e0cfb21f3d18c22d8b363972fc4c6e286830bfd03a583316be3dac04b4aaf4",
+      "archived": false,
+      "facts": {
+        "seller.address": "Putim 229, 397 01 Putim",
+        "seller.email": "info@keramickazahrada.cz",
         "seller.ico": "03441482",
         "seller.name": "Lucie Polanská",
         "seller.phone": "+420 775 211 578",

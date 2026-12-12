@@ -302,6 +302,9 @@ export type ClaimConfirmation = {
 
 export type OrderClaims = {
   can_withdraw: boolean
+  /** Reklamace až po odeslání (12. 12. 2026); starší backend pole neposílá. */
+  can_claim?: boolean
+  claim_block_reason?: string | null
   withdrawal_deadline: string | null
   withdraw_block_reason: string | null
   withdraw_block_code?: WithdrawBlockCode | null
@@ -400,7 +403,7 @@ export const isDamageCause = (value: unknown): value is ClaimDamageCause =>
 
 /** Jak peníze dorazí (§13.3) — věta k refundaci na stavové stránce. */
 export const REFUND_METHOD_TEXT: Record<ClaimRefundMethod, string> = {
-  comgate: "Kartou zpět přes ComGate — na účtu do 3–5 pracovních dnů.",
+  comgate: "Stejnou cestou, jakou jste platili (přes ComGate) — na účtu do 3–5 pracovních dnů.",
   manual: "Převodem na účet.",
 }
 

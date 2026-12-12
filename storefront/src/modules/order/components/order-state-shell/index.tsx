@@ -50,7 +50,7 @@ export default function OrderStateShell({
   editFields = {},
 }: OrderStateShellProps) {
   return (
-    <main className={s.root} data-status={status}>
+    <div className={s.root} data-status={status}>
       <div className={s.header}>
         <CmsText doc={editDoc} field={editFields.eyebrow}>{eyebrow}</CmsText>
         <span>Keramická zahrada</span>
@@ -133,6 +133,6 @@ export default function OrderStateShell({
         <span>Ozveme se osobně</span>
         <span>Ateliér · Putim</span>
       </div>
-    </main>
+    </div>
   )
 }

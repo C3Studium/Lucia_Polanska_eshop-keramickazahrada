@@ -390,4 +390,6 @@ const mockInquiry: CommissionInquiryReceivedEmailProps = {
   privacyUrl: "https://keramickazahrada.cz/cz/ochrana-osobnich-udaju",
 }
 
-export default () => <CommissionInquiryReceivedEmailComponent {...mockInquiry} />
+const Preview = () => <CommissionInquiryReceivedEmailComponent {...mockInquiry} />
+Preview.displayName = "Preview"
+export default Preview

@@ -78,7 +78,19 @@ export const resolveComgateMethod = (
   return methodPattern.test(normalized) ? normalized : fallback
 }
 
-export const resolveComgateTestMode = (value: unknown): boolean => {
+/**
+ * Co ComGate dostane místo „ALL“ (výběr nechaný na zákazníkovi — kurzy, odkazy
+ * k zaplacení v e-mailech, poukazy, doplatky): jen karta, převod a Apple/Google Pay.
+ * Odložené platby a splátky (Twisto, Skip Pay, PART/LATER/LOAN) KZ nenabízí (12. 12. 2026).
+ * Výčet „CARD_ALL+BANK_ALL+…“ ComGate ignoruje (Twisto/Skip Pay zůstaly), vylučování
+ * mínusem funguje — ověřeno na testovací bráně.
+ */
+export const COMGATE_CUSTOMER_CHOICE = "ALL-LATER_ALL-PART_ALL-LOAN_ALL"
+
+export const comgateRequestMethod = (method: string): string =>
+  method === "ALL" ? COMGATE_CUSTOMER_CHOICE : method
+
+export const resolveComgateTestMode =(value: unknown): boolean => {
   if (typeof value === "boolean") {
     return value
   }

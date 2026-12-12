@@ -283,4 +283,6 @@ const mockPaymentReceived: PaymentReceivedEmailProps = {
   ],
 }
 
-export default () => <PaymentReceivedEmailComponent {...mockPaymentReceived} />
+const Preview = () => <PaymentReceivedEmailComponent {...mockPaymentReceived} />
+Preview.displayName = "Preview"
+export default Preview

@@ -11,11 +11,16 @@ const mock = new URL(MOCK)
 // full-test); `http.request` s objektem ji musí dostat taky, jinak by se ztratila.
 const mockPrefix = mock.pathname.replace(/\/+$/, "")
 const local = (host) => ["localhost", "127.0.0.1", "::1", "[::1]"].includes(String(host || "").replace(/:\d+$/, ""))
+// Keramická zahrada (11. 12. 2026): ruční test se skutečnými testovacími účty —
+// jen vyjmenované hosty (`JOBS_CHECK_PASSTHROUGH=a.cz,b.cz`) jdou ven, zbytek dál na mock.
+const passthrough = new Set(
+  String(process.env.JOBS_CHECK_PASSTHROUGH || "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean)
+)
+const direct = (host) => local(host) || passthrough.has(String(host || "").replace(/:\d+$/, "").toLowerCase())
 
 const rewrite = (u) => {
   const url = new URL(u)
-  if (local(url.hostname) && !process.env.JOBS_CHECK_STRICT_LOCAL) return url.toString()
-  if (local(url.hostname)) return url.toString()
+  if (direct(url.hostname)) return url.toString()
   return `${MOCK}/ext/${url.hostname}${url.pathname}${url.search}`
 }
 
@@ -29,11 +34,12 @@ const wrap = (mod, proto) => {
   const orig = mod.request
   mod.request = function (opts, ...rest) {
     if (typeof opts === "string" || opts instanceof URL) {
+      if (direct(new URL(opts.toString()).hostname)) return orig.call(this, opts, ...rest)
       const u = new URL(rewrite(opts.toString()))
       return http.request(u, ...rest)
     }
     const host = opts.hostname || opts.host
-    if (local(host)) return orig.call(this, opts, ...rest)
+    if (direct(host)) return orig.call(this, opts, ...rest)
     const o = { ...opts, protocol: "http:", hostname: mock.hostname, host: mock.hostname, port: mock.port,
       path: `${mockPrefix}/ext/${String(host).replace(/:\d+$/, "")}${opts.path || "/"}` }
     delete o.agent

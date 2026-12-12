@@ -39,6 +39,12 @@ export const createReadCache = (
   { ttlMs, now = Date.now }: { ttlMs: number; now?: () => number }
 ): ReadCache => {
   const entries = new Map<string, Entry>()
+  /* Poslední neprázdný výsledek každého čtení — záloha pro výpadek databáze
+     (11. 12.: spadlý tunel/Supabase). Po lhůtě se čte znovu; když čtení
+     spadne nebo vrátí `[]` (čtečky ValeCMS chybu polykají a vrací prázdno),
+     web dál ukazuje poslední dobré texty místo výchozích. `invalidate()`
+     zálohu maže, takže zápis ve Studiu se projeví hned, i smazání. */
+  const lastGood = new Map<string, Rows>()
 
   const forget = (key: string, value: Promise<Rows>) => {
     if (entries.get(key)?.value === value) entries.delete(key)
@@ -56,15 +62,25 @@ export const createReadCache = (
       rows = await value
     } catch (error) {
       forget(key, value)
+      const stale = lastGood.get(key)
+      if (stale) return structuredClone(stale)
       throw error
     }
-    if (!Array.isArray(rows) || rows.length === 0) forget(key, value)
+    if (!Array.isArray(rows) || rows.length === 0) {
+      forget(key, value)
+      const stale = lastGood.get(key)
+      return structuredClone(stale ?? rows)
+    }
+    lastGood.set(key, rows)
     return structuredClone(rows)
   }
 
   return {
     read,
-    invalidate: () => entries.clear(),
+    invalidate: () => {
+      entries.clear()
+      lastGood.clear()
+    },
     size: () => entries.size,
   }
 }

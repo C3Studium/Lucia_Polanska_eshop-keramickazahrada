@@ -211,6 +211,25 @@ $touch-floor: 2.75rem;
         flex-direction: column;
         width: 100%;
 
+        .voucherExtras {
+          display: flex;
+          gap: .5em;
+          align-items: flex-start;
+          margin-top: $hair-y;
+          color: rgb(var(--ink-05-rgb) / .8);
+          font-size: max(var(--text-min, 0px), calc(calc(var(--cart-summary-zoom, 1) * 0.875rem) * var(--read, 1)));
+          line-height: 1.45;
+          cursor: pointer;
+
+          input {
+            flex: none;
+            width: 1.1em;
+            height: 1.1em;
+            margin-top: .18em;
+            accent-color: currentColor;
+          }
+        }
+
         .heading {
           margin-bottom: $hair-y;
           font-weight: 500;

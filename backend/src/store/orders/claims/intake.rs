@@ -70,6 +70,9 @@ pub fn check_rules(order: &Value, existing: &[Value], input: &Input, now: DateTi
         }
     }
     if kind == Some("reklamace") {
+        if !can_claim(order) {
+            return Err(CLAIM_BLOCK_NOT_SHIPPED.into());
+        }
         if input.reason.as_deref().unwrap_or("").trim().is_empty() {
             return Err("U reklamace prosím popište vadu — co je špatně a kdy jste si toho všimli.".into());
         }

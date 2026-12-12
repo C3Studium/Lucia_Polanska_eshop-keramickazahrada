@@ -90,4 +90,6 @@ const mockEmailChange: EmailChangeEmailProps = {
   accountLink: "https://keramickazahrada.cz/account"
 }
 
-export default () => <EmailChangeEmailComponent {...mockEmailChange} />
+const Preview = () => <EmailChangeEmailComponent {...mockEmailChange} />
+Preview.displayName = "Preview"
+export default Preview

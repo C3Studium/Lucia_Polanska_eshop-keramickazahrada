@@ -1495,8 +1495,10 @@ function RezervaceModalPanel({
                           </strong>
                           {quote && !quoteLoading ? (
                             <em>
-                              {partySize} × {czk(quote.per_person)} ={" "}
-                              {czk(quote.total)} · {TIER_LABEL[quote.tier]}
+                              {quote.children && quote.child_per_person !== undefined
+                                ? `${partySize - quote.children} × ${czk(quote.per_person)} + ${quote.children} × ${czk(quote.child_per_person)}`
+                                : `${partySize} × ${czk(quote.per_person)}`}{" "}
+                              = {czk(quote.total)} · {TIER_LABEL[quote.tier]}
                             </em>
                           ) : null}
                         </div>

@@ -141,4 +141,6 @@ const mockOrderReady: OrderReadyEmailProps = {
   orderLink: "https://keramickazahrada.cz/cz/order/order_12345/confirmed",
 }
 
-export default () => <OrderReadyEmailComponent {...mockOrderReady} />
+const Preview = () => <OrderReadyEmailComponent {...mockOrderReady} />
+Preview.displayName = "Preview"
+export default Preview

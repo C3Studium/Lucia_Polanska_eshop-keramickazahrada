@@ -37,8 +37,16 @@ pub async fn comgate(State(state): State<Arc<AppState>>, body: Bytes) -> Respons
     let show = |k: &str| callback.get(k).map(crate::body::js_string).unwrap_or_else(|| "-".into());
     tracing::info!("[comgate] oznámení přijato: transId={} stav={} refId={}", show("transId"), show("status"), show("refId"));
     match handle(&ctx, &callback).await {
-        Ok(true) => (StatusCode::OK, Json(json!({ "received": true }))).into_response(),
-        Ok(false) => {
+        Ok(Hook::Accepted) => (StatusCode::OK, Json(json!({ "received": true }))).into_response(),
+        Ok(Hook::UnknownSession(sid)) => {
+            // Platba je ověřená u brány, ale relace u nás není — typicky testovací platba
+            // jiného prostředí na stejném obchodě ComGate (adresa oznámení je v portálu
+            // jedna). Opakování to nespraví: 200, ať ComGate nezkouší znovu každých 5 minut
+            // a deník nehlásí „Nefunguje: Platba“.
+            tracing::warn!("[comgate] relace {sid} u nás není (transId={}) — oznámení potvrzeno a ignorováno", show("transId"));
+            (StatusCode::OK, Json(json!({ "received": true, "ignored": "unknown_session", "message": "Payment session not found here — acknowledged and ignored" }))).into_response()
+        }
+        Ok(Hook::Foreign) => {
             tracing::warn!("[comgate] oznámení nerozpoznáno (transId={}) — nepatří nám", show("transId"));
             (StatusCode::BAD_REQUEST, Json(json!({ "received": false }))).into_response()
         }
@@ -49,19 +57,26 @@ pub async fn comgate(State(state): State<Arc<AppState>>, body: Bytes) -> Respons
     }
 }
 
-/// `Ok(false)` = oznámení nepatří nám (400).
-async fn handle(ctx: &Ctx, callback: &Map<String, Value>) -> ApiResult<bool> {
+/// Výsledek oznámení: přijato (200), relace u nás není (200, ignorováno), nepatří nám (400).
+#[derive(Debug, PartialEq)]
+enum Hook {
+    Accepted,
+    UnknownSession(String),
+    Foreign,
+}
+
+async fn handle(ctx: &Ctx, callback: &Map<String, Value>) -> ApiResult<Hook> {
     let providers::Webhook::Action { action, session_id, amount, details } = providers::comgate_webhook(ctx, callback).await? else {
-        return Ok(false);
+        return Ok(Hook::Foreign);
     };
     tracing::info!("[comgate] ověřeno u brány: akce={action} relace={session_id}");
-    if action != "captured" {
-        return Ok(true);
-    }
     // Ověřená částka a měna musí sedět s relací, ke které se platba hlásí.
     let Some(sess) = payment::session(&ctx.db, &session_id).await? else {
-        return Err(anyhow::anyhow!("Payment session {session_id} not found").into());
+        return Ok(Hook::UnknownSession(session_id));
     };
+    if action != "captured" {
+        return Ok(Hook::Accepted);
+    }
     let expected = providers::minor_units(&payment::bn(&sess, "amount"), sess.get("currency_code").and_then(Value::as_str).unwrap_or("")).ok();
     let cur_ok = sess.get("currency_code").and_then(Value::as_str).is_some_and(|c| c.eq_ignore_ascii_case(&details.curr));
     if expected != Some(details.price) || !cur_ok {
@@ -70,11 +85,11 @@ async fn handle(ctx: &Ctx, callback: &Map<String, Value>) -> ApiResult<bool> {
             details.price,
             details.curr
         );
-        return Ok(false);
+        return Ok(Hook::Foreign);
     }
     capture_and_reconcile(ctx, &session_id, Bn::parse(&amount).unwrap_or(Bn::ZERO), &details.trans_id).await?;
     tracing::info!("[comgate] platba zaúčtována, relace {session_id}");
-    Ok(true)
+    Ok(Hook::Accepted)
 }
 
 /// `processPaymentWorkflow` + `reconcileMadeToOrderPayment`, pak (po odpovědi) odběratelé

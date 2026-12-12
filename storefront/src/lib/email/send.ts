@@ -347,10 +347,19 @@ export const sendEmail = async (
   const token = novyToken()
   const headers = { ...unsubscribeHeadersOf(data), ...hlavickyNeorezavat(token) }
 
+  /*
+   * Testovací pojistka (12. 12. 2026): s `EMAIL_REDIRECT_TO` jde každý e-mail
+   * jen na tuhle adresu a původní příjemce je v předmětu. Testovací databáze
+   * je kopie produkce se skutečnými zákazníky — nesmí jim nic odejít.
+   */
+  const redirectTo = env.EMAIL_REDIRECT_TO?.trim() || ""
   const payloadOf = (email: RenderedEmail, withAttachments: boolean) => ({
     from,
-    to: [request.to],
-    subject: email.subject,
+    to: [redirectTo || request.to],
+    subject:
+      redirectTo && redirectTo.toLowerCase() !== request.to.trim().toLowerCase()
+        ? `[TEST → ${request.to}] ${email.subject}`
+        : email.subject,
     html: neorezavatHtml(email.html, token),
     replyTo,
     headers,

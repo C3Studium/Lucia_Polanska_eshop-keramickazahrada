@@ -2,6 +2,7 @@
 
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
+import { describeBackendFailure, type BackendFailure } from "@lib/util/backend-failure"
 import { HttpTypes } from "@medusajs/types"
 import { revalidateTag } from "next/cache"
 import { RedirectType, redirect } from "next/navigation"
@@ -39,7 +40,7 @@ import {
   normalizujIco,
   zkontrolujFirmu,
 } from "@lib/util/firma"
-import { looksLikeVoucherCode } from "@lib/util/gift-voucher-code"
+import { looksLikeVoucherCode, withoutVoucherShippingCodes } from "@lib/util/gift-voucher-code"
 import { localeForCountry } from "@lib/util/email-locale"
 import { getContactEmails } from "./site-copy"
 
@@ -49,6 +50,30 @@ import { getContactEmails } from "./site-copy"
  * @returns The cart object if found, or null if not found.
  */
 export async function retrieveCart(cartId?: string) {
+  return fetchCart(cartId).catch(() => null)
+}
+
+/**
+ * Košík pro pokladnu (12. 12. 2026): na rozdíl od `retrieveCart` nespolkne
+ * výpadek backendu nebo databáze — pokladna pak místo 404 ukáže, co se stalo.
+ */
+export async function retrieveCartForCheckout(): Promise<
+  | { cart: HttpTypes.StoreCart | null; failure: null }
+  | { cart: null; failure: Extract<BackendFailure, { kind: "down" }> }
+> {
+  try {
+    /* Čerstvě, ne z mezipaměti: pokladna potřebuje aktuální košík a výpadek se
+       musí poznat tady — z mezipaměti by stránka pokračovala a spadla až dál (12. 12. 2026). */
+    return { cart: await fetchCart(undefined, { fresh: true }), failure: null }
+  } catch (error) {
+    const failure = describeBackendFailure(error)
+    if (failure.kind === "not_found") return { cart: null, failure: null }
+    console.error(`[checkout] Košík se nepodařilo načíst: ${failure.detail}`)
+    return { cart: null, failure }
+  }
+}
+
+async function fetchCart(cartId?: string, options: { fresh?: boolean } = {}) {
   const id = cartId || (await getCartId())
 
   if (!id) {
@@ -79,8 +104,7 @@ export async function retrieveCart(cartId?: string) {
           "*items, *region, *items.product, *items.variant, *items.thumbnail, *items.metadata, +items.total, +items.is_discountable, +items.compare_at_unit_price, *promotions, +shipping_methods.name, +items.product.categories.handle, +items.product.metadata",
       },
       headers,
-      next,
-      cache: "force-cache",
+      ...(options.fresh ? { cache: "no-store" as const } : { next, cache: "force-cache" as const }),
     })
     /*
      * Dokončený košík je pro obchod tentýž případ jako žádný košík.
@@ -96,8 +120,8 @@ export async function retrieveCart(cartId?: string) {
      * Next zápis do cookies zakazuje. Nový košík si založí `getOrSetCart` při
      * nejbližším přidání do košíku a cookie přepíše.
      */
-    .then(({ cart }) => (cart?.completed_at ? null : cart))
-    .catch(() => null)
+    /* Skrytý kód poukazu na poštovné (Medusa) zákazník nezadával — ven ze seznamu kódů. */
+    .then(({ cart }) => (cart?.completed_at ? null : withoutVoucherShippingCodes(cart)))
 }
 
 export async function getOrSetCart(countryCode: string) {
@@ -760,6 +784,15 @@ export async function mergeCartMetadata(
 }
 
 /**
+ * „Použít poukaz i na poštovné a balné" (12. 12. 2026, Matěj) — výchozí ano.
+ * Backend podle `metadata.voucher_extras` pustí poukaz na balné a zbytek
+ * jeho částky na poštovné; úprava košíku zároveň přepočte slevy.
+ */
+export async function setVoucherExtras(on: boolean) {
+  await mergeCartMetadata({ voucher_extras: on })
+}
+
+/**
  * Zapíše souhlas s obchodními podmínkami (a u zakázky poučení o vyloučení
  * odstoupení) na košík — těsně před odesláním objednávky / založením platby,
  * na každé platební cestě (ComGate, dobírka, odběr, testovací, express).
@@ -1092,14 +1125,13 @@ async function uplatniPoukaz(
     )
     const odecteno = Number(cart?.discount_total ?? 0) - pred
 
+    /* Poukaz kryje každý výrobek, i zlevněný (12. 12. 2026) — když se přesto
+       nic neodečetlo, nebylo v košíku co platit. */
     if (!uplatnen || !(odecteno > 0)) {
       await vratKody(stavajici)
-      /* Akce poukazu dopadá jen na položky s `is_discountable` — když se
-         neodečetlo nic, je celý košík ze zboží ve slevě (nebo bez slevových
-         kódů). Lucie ho pak odečte ručně. */
       return chyba(
         uplatnen
-          ? `Poukaz jde uplatnit jen na zboží, které není ve slevě. Napište mi na ${email}, odečtu ho ručně.`
+          ? "Poukaz teď nemá co odečíst — v košíku není nic k zaplacení."
           : poukazNeprosel(email)
       )
     }

@@ -124,7 +124,7 @@ function ReviewHiddenEmailComponent({ customerName, productTitle, reviewTitle, a
 
 export const ReviewHiddenEmail = (props: ReviewHiddenEmailProps) => <ReviewHiddenEmailComponent {...props} />
 
-export default () => (
+const Preview = () => (
   <ReviewHiddenEmailComponent
     customerName="Jana"
     productTitle="Keramické pítko pro ptáčky"
@@ -133,3 +133,5 @@ export default () => (
     reason="Recenze obsahuje osobní údaje jiné osoby."
   />
 )
+Preview.displayName = "Preview"
+export default Preview

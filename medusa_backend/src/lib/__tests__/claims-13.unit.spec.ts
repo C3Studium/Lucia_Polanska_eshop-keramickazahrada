@@ -571,7 +571,7 @@ describe("poškozený kus (§13.7)", () => {
     display_id: 42,
     currency_code: "czk",
     items: [{ id: "li_misa", title: "Mísa", quantity: 1, total: 500 }],
-    fulfillments: [],
+    fulfillments: [{ shipped_at: new Date().toISOString(), canceled_at: null }],
   }
 
   it("damaged je platná příčina, fotky povinné, věta do protokolu", () => {

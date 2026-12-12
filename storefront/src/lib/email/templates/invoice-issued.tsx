@@ -25,7 +25,7 @@ import { localizedLineTitle, piecesLabel, type Localized } from "../shared/email
 
 /** Kterou platbu faktura kryje — běžná objednávka celá, u zakázky jen záloha
  *  nebo doplatek. Rozhoduje o textu a o tom, jestli se připomíná doplatek. */
-type InvoiceKind = "full" | "deposit" | "balance"
+type InvoiceKind = "full" | "deposit" | "balance" | "mixed"
 
 interface InvoiceIssuedEmailProps {
   customerName?: string;
@@ -47,6 +47,8 @@ interface InvoiceIssuedEmailProps {
   invoiceKind?: InvoiceKind;
   /** U zálohové faktury: kolik ještě zbývá doplatit (naformátované). */
   balanceRemaining?: string;
+  /** Míchaný košík (12. 12. 2026): kolik z platby je záloha na zakázku (naformátované). */
+  depositAmount?: string;
   /**
    * U doplatkové faktury zakázky: záloha · doplatek · příplatek
    * · celkem zaplaceno (lib/commission-breakdown).
@@ -58,6 +60,8 @@ interface InvoiceIssuedEmailProps {
 export const COPY: Localized<{
   amountLabel: Record<InvoiceKind, string>
   leadDeposit: string
+  leadMixed: string
+  mixedNote: (deposit: string, remaining: string) => string
   leadBalance: string
   leadFull: string
   leadFullNoPdf: string
@@ -85,7 +89,11 @@ export const COPY: Localized<{
   viewOrder: string
 }> = {
   cs: {
-    amountLabel: { full: "Částka", deposit: "Zaplacená záloha", balance: "Zaplacený doplatek" },
+    amountLabel: { full: "Částka", deposit: "Zaplacená záloha", balance: "Zaplacený doplatek", mixed: "Zaplaceno" },
+    leadMixed:
+      "posílám fakturu k vaší objednávce. Je na ní zboží, které jste zaplatili celé, a záloha na vaši zakázku. Nic dalšího od vás teď nepotřebuji — doklad si jen uložte.",
+    mixedNote: (deposit, remaining) =>
+      `Součástí platby je záloha na zakázku ${deposit}. Zbývá doplatit ${remaining} — o doplatek vás požádám, až bude kousek hotový, a pošlu k němu druhou fakturu.`,
     leadDeposit:
       "posílám fakturu za zálohu na vaši zakázku. Nic dalšího od vás teď nepotřebuji — doklad si jen uložte.",
     leadBalance:
@@ -119,7 +127,11 @@ export const COPY: Localized<{
     viewOrder: "Zobrazit objednávku",
   },
   sk: {
-    amountLabel: { full: "Suma", deposit: "Zaplatená záloha", balance: "Zaplatený doplatok" },
+    amountLabel: { full: "Suma", deposit: "Zaplatená záloha", balance: "Zaplatený doplatok", mixed: "Zaplatené" },
+    leadMixed:
+      "posielam faktúru k vašej objednávke. Je na nej tovar, ktorý ste zaplatili celý, a záloha na vašu zákazku. Nič ďalšie od vás teraz nepotrebujem — doklad si len uložte.",
+    mixedNote: (deposit, remaining) =>
+      `Súčasťou platby je záloha na zákazku ${deposit}. Zostáva doplatiť ${remaining} — o doplatok vás požiadam, keď bude kúsok hotový, a pošlem k nemu druhú faktúru.`,
     leadDeposit:
       "posielam faktúru za zálohu na vašu zákazku. Nič ďalšie od vás teraz nepotrebujem — doklad si len uložte.",
     leadBalance:
@@ -153,7 +165,11 @@ export const COPY: Localized<{
     viewOrder: "Zobraziť objednávku",
   },
   pl: {
-    amountLabel: { full: "Kwota", deposit: "Wpłacona zaliczka", balance: "Wpłacona dopłata" },
+    amountLabel: { full: "Kwota", deposit: "Wpłacona zaliczka", balance: "Wpłacona dopłata", mixed: "Zapłacono" },
+    leadMixed:
+      "przesyłam fakturę do Państwa zamówienia. Obejmuje towar opłacony w całości oraz zaliczkę na Państwa zamówienie indywidualne. Niczego więcej teraz nie potrzebuję — proszę tylko zachować dokument.",
+    mixedNote: (deposit, remaining) =>
+      `Płatność obejmuje zaliczkę na zamówienie indywidualne ${deposit}. Do dopłaty pozostaje ${remaining} — poproszę o dopłatę, gdy egzemplarz będzie gotowy, i wyślę do niej drugą fakturę.`,
     leadDeposit:
       "Przesyłam fakturę za zaliczkę na Państwa zamówienie indywidualne. Na razie niczego więcej od Państwa nie potrzebuję — wystarczy zachować dokument.",
     leadBalance:
@@ -187,7 +203,11 @@ export const COPY: Localized<{
     viewOrder: "Zobacz zamówienie",
   },
   de: {
-    amountLabel: { full: "Betrag", deposit: "Bezahlte Anzahlung", balance: "Bezahlte Restzahlung" },
+    amountLabel: { full: "Betrag", deposit: "Bezahlte Anzahlung", balance: "Bezahlte Restzahlung", mixed: "Bezahlt" },
+    leadMixed:
+      "anbei die Rechnung zu Ihrer Bestellung. Sie enthält die vollständig bezahlte Ware und die Anzahlung für Ihre Auftragsarbeit. Mehr brauche ich im Moment nicht von Ihnen — bewahren Sie den Beleg einfach auf.",
+    mixedNote: (deposit, remaining) =>
+      `In der Zahlung ist die Anzahlung für Ihre Auftragsarbeit von ${deposit} enthalten. Offen sind noch ${remaining} — um die Restzahlung bitte ich Sie, sobald das Stück fertig ist, und schicke dazu eine zweite Rechnung.`,
     leadDeposit:
       "anbei sende ich Ihnen die Rechnung über die Anzahlung für Ihre Auftragsarbeit. Mehr brauche ich im Moment nicht von Ihnen – bewahren Sie den Beleg einfach auf.",
     leadBalance:
@@ -221,7 +241,11 @@ export const COPY: Localized<{
     viewOrder: "Bestellung ansehen",
   },
   en: {
-    amountLabel: { full: "Amount", deposit: "Deposit paid", balance: "Balance paid" },
+    amountLabel: { full: "Amount", deposit: "Deposit paid", balance: "Balance paid", mixed: "Paid" },
+    leadMixed:
+      "Here is the invoice for your order. It covers the items you paid in full and the deposit on your commission. There's nothing else I need from you right now — just keep it for your records.",
+    mixedNote: (deposit, remaining) =>
+      `This payment includes a ${deposit} deposit on your commission. ${remaining} remains to be paid — I'll ask you for the balance once your piece is finished and send a second invoice with it.`,
     leadDeposit:
       "Here is the invoice for the deposit on your commission. There's nothing else I need from you right now — just keep it for your records.",
     leadBalance:
@@ -278,6 +302,7 @@ function InvoiceIssuedEmailComponent({
   order,
   invoiceKind = "full",
   balanceRemaining,
+  depositAmount,
   commissionPayments,
 }: InvoiceIssuedEmailProps) {
   const t = useCopy(COPY)
@@ -317,6 +342,8 @@ function InvoiceIssuedEmailComponent({
   const lead =
     invoiceKind === "deposit"
       ? t.leadDeposit
+      : invoiceKind === "mixed"
+        ? t.leadMixed
       : invoiceKind === "balance"
         ? t.leadBalance
         : invoicePdfUrl
@@ -333,6 +360,9 @@ function InvoiceIssuedEmailComponent({
 
       {invoiceKind === "deposit" && balanceRemaining ? (
         <Note tone="clay">{t.depositNote(balanceRemaining)}</Note>
+      ) : null}
+      {invoiceKind === "mixed" && depositAmount && balanceRemaining ? (
+        <Note tone="clay">{t.mixedNote(depositAmount, balanceRemaining)}</Note>
       ) : null}
 
       {/* Doklad */}
@@ -613,4 +643,6 @@ const mockInvoiceIssued: InvoiceIssuedEmailProps = {
   } as unknown as OrderDTO,
 }
 
-export default () => <InvoiceIssuedEmailComponent {...mockInvoiceIssued} />
+const Preview = () => <InvoiceIssuedEmailComponent {...mockInvoiceIssued} />
+Preview.displayName = "Preview"
+export default Preview

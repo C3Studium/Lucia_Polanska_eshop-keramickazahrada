@@ -520,4 +520,6 @@ const ReturnResolvedPreview = () => (
   <ReturnResolvedEmailComponent {...mockReturnResolved[useEmailLocale()]} />
 )
 
-export default () => <ReturnResolvedPreview />
+const Preview = () => <ReturnResolvedPreview />
+Preview.displayName = "Preview"
+export default Preview

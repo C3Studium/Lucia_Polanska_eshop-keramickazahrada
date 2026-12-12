@@ -93,4 +93,6 @@ const mockAddressAdded: AddressAddedEmailProps = {
   editLink: "https://keramickazahrada.cz/account/addresses",
 };
 
-export default () => <AddressAddedEmailComponent {...mockAddressAdded} />;
+export default function Preview() {
+  return <AddressAddedEmailComponent {...mockAddressAdded} />
+}

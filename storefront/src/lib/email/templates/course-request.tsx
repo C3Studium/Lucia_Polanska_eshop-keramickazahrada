@@ -134,4 +134,6 @@ const mock: CourseRequestEmailProps = {
   reservationLink: "https://keramickazahrada.cz/cz/kurzy/rezervace/res_123?token=abc",
 }
 
-export default () => <CourseRequestEmailComponent {...mock} />
+const Preview = () => <CourseRequestEmailComponent {...mock} />
+Preview.displayName = "Preview"
+export default Preview

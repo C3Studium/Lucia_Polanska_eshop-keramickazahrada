@@ -15,6 +15,8 @@ import {
 } from "../modules/idoklad/utils"
 import { resolveIdokladService } from "./idoklad-invoice"
 import { notifyMerchant } from "./notify"
+import { jeZkusebniRezim } from "./test-mode"
+import { buildCreditNoteItems, type CreditNoteDraftItem } from "../modules/idoklad/credit-note"
 
 /**
  * Invoicing a paid online course reservation, the way orders are invoiced.
@@ -313,6 +315,72 @@ export const ensureInvoiceForCourseSupplement = async (
       key: `idoklad-course-supplement:${request.id}`,
       title: "iDoklad: fakturu k doplatku kurzu se nepodařilo vystavit",
       description: `${reservation.name} — ${term.title}, doplatek ${toAmount(request.amount)} Kč: ${message}`,
+      audience: "dev",
+      email: true,
+    }).catch(() => undefined)
+    return { status: "failed", reason: message }
+  }
+}
+
+/**
+ * Položky dobropisu kurzu (12. 12. 2026): celé vrácení = položky faktury,
+ * částečné = jedna řádka „Vrácení — <kurz>“.
+ */
+export const courseCreditItems = (
+  draft: Record<string, unknown>,
+  amount: number,
+  label: string,
+  vatRateTypeFallback: number
+): CreditNoteDraftItem[] => {
+  const { items, strategy } = buildCreditNoteItems(draft, {
+    amount,
+    lines: [],
+    orderDisplayId: label,
+    vatRateTypeFallback,
+  })
+  if (strategy === "single" && items[0]) {
+    items[0] = { ...items[0], Name: `Vrácení — ${label}`.slice(0, 200) }
+  }
+  return items
+}
+
+/**
+ * Dobropis k faktuře kurzu (rezervace nebo doplatku) na vrácenou částku — jako
+ * u e-shopu. Nikdy nevyhodí: peníze už odešly, chyba = upozornění vývojáři.
+ * Bez iDokladu / ve zkušebním režimu nic.
+ */
+export const issueCourseCreditNote = async (
+  container: MedusaContainer,
+  invoiceId: number,
+  amount: number,
+  label: string,
+  reason: string
+): Promise<{ status: "issued"; number: string } | { status: "skipped" | "failed"; reason: string }> => {
+  if (await jeZkusebniRezim(container)) {
+    return { status: "skipped", reason: "Zkušební režim — dobropis se nevystavuje." }
+  }
+  const idoklad = resolveIdokladService(container)
+  if (!idoklad) return { status: "skipped", reason: "iDoklad není nakonfigurován." }
+  const rounded = Math.round(amount * 100) / 100
+  if (!(rounded > 0)) return { status: "skipped", reason: "Nulová částka — není co dobropisovat." }
+  const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+  const reasonText = `${reason.trim() || "Vrácení peněz"} — ${label}`.slice(0, 200)
+  try {
+    const created = await idoklad.createCreditNoteForInvoice(invoiceId, (draft) => ({
+      ...draft,
+      Items: courseCreditItems(draft, rounded, label, vatRateTypeFor(idoklad.vatPayer)),
+      CreditNoteReason: reasonText,
+    }))
+    const number = String((created as any)?.DocumentNumber ?? (created as any)?.Id ?? "")
+    logger.info(`[idoklad] Dobropis ${number} na ${rounded} k faktuře kurzu ${invoiceId} (${label}) vystaven.`)
+    return { status: "issued", number }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    logger.error(`[idoklad] Dobropis k faktuře kurzu ${invoiceId} (${label}) se nepodařilo vystavit: ${message}`)
+    await notifyMerchant(container, {
+      key: `idoklad-course-credit:${invoiceId}:${Math.round(rounded * 100)}`,
+      title: `iDoklad: dobropis ke kurzu se nepodařilo vystavit (${label})`,
+      description: `${message} Vrácená částka: ${rounded}. Opravný doklad prosím vystavte ručně.`,
       audience: "dev",
       email: true,
     }).catch(() => undefined)

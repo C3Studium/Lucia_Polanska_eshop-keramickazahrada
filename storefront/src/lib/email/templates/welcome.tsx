@@ -131,4 +131,6 @@ const mockWelcome: WelcomeEmailProps = {
   customerName: "Vážený zákazník",
 };
 
-export default () => <WelcomeEmailComponent {...mockWelcome} />;
+export default function Preview() {
+  return <WelcomeEmailComponent {...mockWelcome} />
+}

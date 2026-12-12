@@ -84,4 +84,6 @@ const mockPaymentCancelled: PaymentCancelledEmailProps = {
   retryLink: "https://keramickazahrada.cz/checkout/retry/12345",
 }
 
-export default () => <PaymentCancelledEmailComponent {...mockPaymentCancelled} />
+const Preview = () => <PaymentCancelledEmailComponent {...mockPaymentCancelled} />
+Preview.displayName = "Preview"
+export default Preview

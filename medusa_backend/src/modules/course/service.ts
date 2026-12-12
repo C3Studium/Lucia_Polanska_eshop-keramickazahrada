@@ -276,7 +276,14 @@ export default class CourseModuleService extends MedusaService({
       )
     }
 
-    const quote = quoteFor(partySize, term)
+    /* Děti z rezervace zůstávají i po změně počtu osob (nejvýš tolik, kolik
+       je osob) — jinak by změna zdražila dětská místa na cenu dospělého
+       (12. 12. 2026, stejně jako Rust). */
+    const children = Math.min(
+      Math.max(0, Math.trunc(toAmount(reservation.children))),
+      partySize
+    )
+    const quote = quoteFor({ people: partySize, children }, term)
 
     const resetPaymentLink =
       reservation.payment_method === "online" &&
@@ -287,6 +294,7 @@ export default class CourseModuleService extends MedusaService({
       {
         id: reservation.id,
         party_size: partySize,
+        children,
         pricing_tier: quote.tier,
         total_price: quote.total,
         ...(resetPaymentLink

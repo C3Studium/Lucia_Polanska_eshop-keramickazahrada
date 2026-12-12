@@ -266,4 +266,6 @@ const mockProductionStarted: ProductionStartedEmailProps = {
   estimatedCompletion: "1. 12. 2026",
 }
 
-export default () => <ProductionStartedEmailComponent {...mockProductionStarted} />
+const Preview = () => <ProductionStartedEmailComponent {...mockProductionStarted} />
+Preview.displayName = "Preview"
+export default Preview

@@ -1582,7 +1582,7 @@ const mockOrder = {
   }
 }
 // @ts-ignore
-export default () => (
+const Preview = () => (
   // @ts-ignore
   <OrderPlacedEmailComponent
     {...mockOrder}
@@ -1630,3 +1630,5 @@ export default () => (
     }}
   />
 )
+Preview.displayName = "Preview"
+export default Preview

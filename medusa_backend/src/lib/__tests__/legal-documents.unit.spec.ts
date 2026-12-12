@@ -457,4 +457,22 @@ describe("checkAttachmentUrls", () => {
     expect(reachable).toEqual([])
     expect(failed[0].reason).toContain("text/html")
   })
+
+  it("soukromý doklad ověří v bucketu, ne HEADem na backend (ten bez přihlášení vrací 401)", async () => {
+    const priv = [
+      { filename: "faktura.pdf", url: "https://admin.example.cz/admin/soubory?klic=private%2Ffaktura.pdf" },
+      { filename: "chybi.pdf", url: "https://admin.example.cz/admin/soubory?klic=private%2Fchybi.pdf" },
+    ]
+    const fetchImpl = jest.fn(async () => ({ ok: false, status: 401, headers: { get: () => "application/json" } }))
+    const { checkPrivateAttachment } = await import("../private-files")
+    const exists = jest.fn(async (key: string) => key === "private/faktura.pdf")
+    const { reachable, failed } = await checkAttachmentUrls(priv, fetchImpl, 1000, (url) =>
+      checkPrivateAttachment(url, exists)
+    )
+    expect(reachable.map((a) => a.filename)).toEqual(["faktura.pdf"])
+    expect(failed.map((f) => f.filename)).toEqual(["chybi.pdf"])
+    expect(failed[0].reason).toContain("chybí")
+    expect(fetchImpl).not.toHaveBeenCalled()
+    expect(exists).toHaveBeenCalledWith("private/faktura.pdf")
+  })
 })

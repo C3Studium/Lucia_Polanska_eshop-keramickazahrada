@@ -99,6 +99,8 @@ const mockCoursePaymentExpired: CoursePaymentExpiredEmailProps = {
   totalAmount: "2 600 Kč",
 }
 
-export default () => (
+const Preview = () => (
   <CoursePaymentExpiredEmailComponent {...mockCoursePaymentExpired} />
 )
+Preview.displayName = "Preview"
+export default Preview

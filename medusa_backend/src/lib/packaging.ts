@@ -57,9 +57,10 @@ import { isPriceOnRequest } from "./price-on-request"
 import { shippingClassOf } from "./shipping-rates"
 import { isClearanceProduct } from "./clearance"
 import { isCustomAmountVoucher } from "./voucher"
-import { looksLikeVoucherCode } from "../modules/gift-voucher/code"
+import { looksLikeVoucherCode, voucherState } from "../modules/gift-voucher/code"
 import { internationalMethodName, internationalQuoteForItems, isInternationalOptionData } from "./international-shipping-price"
 import { GIFT_VOUCHER_MODULE } from "../modules/gift-voucher"
+import { syncVoucherShippingForCart, voucherCoversExtras } from "./gift-voucher-shipping"
 import {
   isPackagingLine,
   isServiceLine,
@@ -333,6 +334,10 @@ const CART_FIELDS = [
   "items.product.title",
   "items.product.metadata",
   "items.product.id",
+  // Zlevněný kus (sleva/výprodej/akce) — poukaz ho kryje, `voucherFlipsFor`.
+  "items.product.discountable",
+  // `voucher_extras` — zaškrtávátko „Použít poukaz i na poštovné a balné".
+  "metadata",
   // Hmotnost pro dopravu do zahraničí (razítko ship_weight_g, 19. 11. 2026).
   "items.product.weight",
   "items.variant.weight",
@@ -361,30 +366,31 @@ const withCartLock = async <T>(cartId: string, fn: () => Promise<T>): Promise<T>
 }
 
 /**
- * Výrobky s „Bez slev. kódů" (`metadata.no_promo`) a dárkový poukaz
- * (2. 11. 2026, Matěj: „dárkový poukaz lze, ale všechny slevy jinak ne").
+ * Výrobky, na které slevový kód neplatí — „Bez slev. kódů" (`metadata.no_promo`),
+ * výprodej, sleva u výrobku, sezónní akce (`product.discountable: false`,
+ * lib/discountable.ts) — a dárkový poukaz.
  *
- * Stejný problém jako u balného: `no_promo` vypíná `product.discountable`,
- * řádek košíku má `is_discountable: false` a Medusa ho vynechá ze VŠECH akcí
- * — i z poukazu, který jsou peníze zaplacené předem, ne sleva. Proto se
- * vlajka na řádcích těchto výrobků překlápí podle košíku stejně jako u balného.
- * Výprodej a poukaz samotný zůstávají vyloučené (OP čl. XI: poukaz se
- * neodečítá ze zboží ve slevě; poukazem se nekupuje poukaz).
+ * 2. 11. 2026 jen `no_promo`; od 12. 12. 2026 (Matěj: „poukaz kryje produkty")
+ * VŠECHNY zlevněné kusy. Řádek košíku má `is_discountable: false` a Medusa ho
+ * vynechá ze VŠECH akcí — i z poukazu, který jsou peníze zaplacené předem, ne
+ * sleva. Proto se vlajka na řádcích těchto výrobků překlápí podle košíku
+ * stejně jako u balného. Poukazem se dál nekupuje poukaz.
  *
  * Cena je stejná jako u balného: poukaz a slevový kód naráz pustí na takový
  * výrobek i ten kód. Vzácná kombinace, vědomě.
  */
-const noPromoFlipsFor = (
+export const voucherFlipsFor = (
   items: any[],
   voucher: boolean
 ): { id: string; is_discountable: boolean }[] =>
   (items ?? [])
     .filter((item) => {
       const product = item?.product
+      if (!product || isPackagingLine(item) || isServiceLine(item)) return false
       const meta = (product?.metadata ?? {}) as Record<string, unknown>
-      if (meta.no_promo !== true) return false
-      if (isClearanceProduct(product)) return false
       if (meta.gift_voucher === true || meta.gift_voucher === "true" || isCustomAmountVoucher(meta)) return false
+      const discounted = meta.no_promo === true || product.discountable === false || isClearanceProduct(product)
+      if (!discounted) return false
       return (item?.is_discountable ?? false) !== voucher
     })
     .map((item) => ({ id: String(item.id), is_discountable: voucher }))
@@ -487,14 +493,15 @@ export const planPackagingForCart = async (
     ),
     unitPriceFor: (item) =>
       packagingUnitPrice(packagingPriceCzkOf(item.product?.metadata), currency, sheet),
-    discountable: voucher,
+    // Balné kryje poukaz jen se zaškrtnutým „i na poštovné a balné" (výchozí ano).
+    discountable: voucher && voucherCoversExtras(cart.metadata),
   })
   const shipStamps = shipStampsFor(cart.items ?? [])
   const shipRename = await internationalRenameFor(container, cart, shipStamps).catch(() => null)
   return {
     cart,
     plan,
-    noPromoFlips: noPromoFlipsFor(cart.items ?? [], voucher),
+    noPromoFlips: voucherFlipsFor(cart.items ?? [], voucher),
     shipStamps,
     shipRename,
   }
@@ -510,6 +517,22 @@ export const syncPackagingForCart = async (
   cartId: string
 ): Promise<{ changed: boolean }> =>
   withCartLock(cartId, async () => {
+    const packaging = await syncPackagingUnlocked(container, cartId)
+    /* Poukaz na poštovné až po balném a přepočtu akcí — potřebuje znát, kolik
+       poukazu už spotřebovalo zboží (lib/gift-voucher-shipping.ts). */
+    const shipping = await syncVoucherShippingForCart(container, cartId).catch((error) => {
+      container
+        .resolve(ContainerRegistrationKeys.LOGGER)
+        .warn(`[poukazy] Poukaz na poštovné v košíku ${cartId} se nesrovnal: ${error?.message ?? error}`)
+      return { changed: false }
+    })
+    return { changed: packaging.changed || shipping.changed }
+  })
+
+const syncPackagingUnlocked = async (
+  container: MedusaContainer,
+  cartId: string
+): Promise<{ changed: boolean }> => {
     const planned = await planPackagingForCart(container, cartId)
     if (
       !planned ||
@@ -599,7 +622,7 @@ export const syncPackagingForCart = async (
       .catch(() => undefined)
     await prejmenovat()
     return { changed: true }
-  })
+}
 
 /**
  * Middleware pro `GET /admin/orders/:id` (Matěj 12. 10. 2026): nativní detail
@@ -656,6 +679,64 @@ export const syncPackagingOnCartRead = () => {
             error instanceof Error ? error.message : String(error)
           }`
         )
+    }
+    next()
+  }
+}
+
+/**
+ * Middleware pro uplatnění kódu (`POST /store/carts/:id/promotions` a
+ * `POST /store/carts/:id` s `promo_codes`), 12. 12. 2026.
+ *
+ * Medusa připojí kód jen tehdy, když hned něco odečte. V košíku jen se
+ * zlevněným zbožím (`is_discountable: false`) by poukaz nic neodečetl a Medusa
+ * by ho tiše zahodila — vlajka se přitom překlápí až PO připojení poukazu
+ * (`voucherFlipsFor`). Slepice a vejce: když je mezi kódy platný poukaz,
+ * řádky se překlopí napřed. Kdyby se poukaz přesto nepřipojil, další čtení
+ * košíku je vrátí (`voucherFlipsFor(…, false)`).
+ */
+export const prepareVoucherLinesOnPromotion = () => {
+  return async (req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) => {
+    try {
+      const codes = ((req.body as any)?.promo_codes ?? []) as unknown[]
+      const candidates = [
+        ...new Set(
+          (Array.isArray(codes) ? codes : [])
+            .map((c) => String(c ?? ""))
+            .filter((c) => looksLikeVoucherCode(c))
+        ),
+      ]
+      if (req.params.id && candidates.length) {
+        const service = req.scope.resolve(GIFT_VOUCHER_MODULE) as {
+          listGiftVouchers: (filters: unknown) => Promise<any[]>
+        }
+        const normalized = candidates.map((c) => c.toUpperCase().replace(/[^A-Z0-9]/g, ""))
+        const vouchers = (await service.listGiftVouchers({ code: normalized })) ?? []
+        if (vouchers.some((v) => voucherState(v) === "active")) {
+          const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
+          const { data } = await query.graph({ entity: "cart", fields: CART_FIELDS, filters: { id: req.params.id } })
+          const cart = (data as any[])[0]
+          if (cart && !cart.completed_at) {
+            const extras = voucherCoversExtras(cart.metadata)
+            const flips = [
+              ...voucherFlipsFor(cart.items ?? [], true),
+              ...(extras
+                ? (cart.items ?? [])
+                    .filter((item: any) => isPackagingLine(item) && item.is_discountable !== true)
+                    .map((item: any) => ({ id: String(item.id), is_discountable: true }))
+                : []),
+            ]
+            const cartModule = req.scope.resolve<ICartModuleService>(Modules.CART)
+            for (const flip of flips) {
+              await cartModule.updateLineItems(flip.id, { is_discountable: flip.is_discountable })
+            }
+          }
+        }
+      }
+    } catch (error) {
+      req.scope
+        .resolve(ContainerRegistrationKeys.LOGGER)
+        .warn(`[poukazy] Příprava košíku ${req.params.id} na poukaz selhala: ${error instanceof Error ? error.message : String(error)}`)
     }
     next()
   }

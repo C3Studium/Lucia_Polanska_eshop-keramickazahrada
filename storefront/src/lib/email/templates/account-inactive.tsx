@@ -122,6 +122,8 @@ function AccountInactiveEmailComponent({ customerName, deletionDate, accountLink
 
 export const AccountInactiveEmail = (props: AccountInactiveEmailProps) => <AccountInactiveEmailComponent {...props} />
 
-export default () => (
+const Preview = () => (
   <AccountInactiveEmailComponent customerName="Jana" deletionDate="29. 12. 2029" accountLink="https://keramickazahrada.cz/cz/account" />
 )
+Preview.displayName = "Preview"
+export default Preview

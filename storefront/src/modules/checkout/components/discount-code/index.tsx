@@ -3,7 +3,8 @@
 import { Badge, Heading, Text, clx } from "@medusajs/ui"
 import React, { useActionState } from "react"
 
-import { applyPromotions, submitPromotionForm } from "@lib/data/cart"
+import { applyPromotions, setVoucherExtras, submitPromotionForm } from "@lib/data/cart"
+import { useRouter } from "next/navigation"
 import { convertToLocale } from "@lib/util/money"
 import { maZlevnenePolozky } from "@lib/util/sleva"
 import { formatVoucherCode, looksLikeVoucherCode } from "@lib/util/gift-voucher-code"
@@ -44,6 +45,21 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({
 
   const { items = [], promotions = [] } = cart
   const [removeError, setRemoveError] = React.useState<string | null>(null)
+  const router = useRouter()
+  /* Poukaz i na poštovné a balné — výchozí ano (`metadata.voucher_extras`). */
+  const extrasOn =
+    (cart.metadata as Record<string, unknown> | null | undefined)?.voucher_extras !== false
+  const [extrasPending, startExtras] = React.useTransition()
+  const toggleExtras = (on: boolean) =>
+    startExtras(async () => {
+      setRemoveError(null)
+      try {
+        await setVoucherExtras(on)
+        router.refresh()
+      } catch {
+        setRemoveError("Nastavení poukazu se nepodařilo uložit. Zkuste to prosím znovu.")
+      }
+    })
 
   /*
    * Removal = re-apply everything EXCEPT the removed code. The original filter
@@ -283,6 +299,18 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({
                   </div>
                 )
               })}
+              {maPoukaz && (
+                <label className={styles.voucherExtras} data-testid="voucher-extras">
+                  <input
+                    type="checkbox"
+                    checked={extrasOn}
+                    disabled={extrasPending}
+                    onChange={(event) => toggleExtras(event.target.checked)}
+                    data-testid="voucher-extras-checkbox"
+                  />
+                  <span>Použít poukaz i na poštovné a balné</span>
+                </label>
+              )}
             </div>
           </div>
         )}

@@ -184,6 +184,12 @@ const buildSteps = (
           {claim.resolution ? RESOLUTION_LABEL[claim.resolution] : "Vyřízeno"}
           {refunded > 0 ? ` — vráceno ${money(refunded, currencyCode)}` : ""}
           .
+          {claim.resolution_note ? (
+            <>
+              {" "}
+              <strong>Poznámka:</strong> {claim.resolution_note}
+            </>
+          ) : null}
         </>
       ),
     })

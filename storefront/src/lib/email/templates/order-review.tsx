@@ -291,4 +291,6 @@ const mockOrderReview: OrderReviewEmailProps = {
   orderLink: "https://keramickazahrada.cz/orders/12345"
 }
 
-export default () => <OrderReviewEmailComponent {...mockOrderReview} />
+const Preview = () => <OrderReviewEmailComponent {...mockOrderReview} />
+Preview.displayName = "Preview"
+export default Preview

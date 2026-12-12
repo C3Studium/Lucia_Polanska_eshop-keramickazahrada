@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { GIFT_VOUCHER_MODULE } from "../modules/gift-voucher"
 import type GiftVoucherModuleService from "../modules/gift-voucher/service"
 import { VOUCHER_CAMPAIGN_PREFIX, formatVoucherCode, voucherState } from "../modules/gift-voucher/code"
+import { deactivateVoucherShipping } from "./gift-voucher-shipping"
 
 /**
  * Poukaz jako slevový kód.
@@ -19,10 +20,11 @@ import { VOUCHER_CAMPAIGN_PREFIX, formatVoucherCode, voucherState } from "../mod
  * a tahle funkce ho srovnává po KAŽDÉ změně (zaplacení, uplatnění, vrácení,
  * zrušení, prodloužení). Je idempotentní — volat ji navíc nic nerozbije.
  *
- * Co Medusa nedovolí a obchod to tak přiznává (OP čl. XI): slevová akce
- * dopadá jen na zboží, které smí dostat slevu (`is_discountable`), tedy ne na
- * kusy ve slevě / výprodeji / s „Bez slev. kódů" a ne na poštovné. Takový
- * zbytek zákazník doplatí, nebo ho Lucie z poukazu uplatní ručně v administraci.
+ * Od 12. 12. 2026 poukaz kryje všechny výrobky, i zlevněné (`is_discountable`
+ * se na řádcích košíku s poukazem překlápí, lib/packaging.ts), a se
+ * zaškrtnutým „Použít poukaz i na poštovné a balné" (výchozí) i balné
+ * a poštovné (skrytý kód dopravy, lib/gift-voucher-shipping.ts). Slevové
+ * kódy zlevněné kusy dál míjí.
  */
 export const syncVoucherPromotion = async (container: MedusaContainer, voucherId: string): Promise<void> => {
   const service = container.resolve<GiftVoucherModuleService>(GIFT_VOUCHER_MODULE)
@@ -54,6 +56,8 @@ export const syncVoucherPromotion = async (container: MedusaContainer, voucherId
     if (promotion && promotion.status === "active") {
       await promotionModule.updatePromotions([{ id: promotion.id, status: "inactive" }])
     }
+    // Skrytý kód poukazu na poštovné (lib/gift-voucher-shipping.ts) končí s ním.
+    await deactivateVoucherShipping(container, voucher.code).catch(() => undefined)
     if (promotion && voucher.promotion_id !== promotion.id) {
       await service.updateGiftVouchers({ id: voucher.id, promotion_id: promotion.id } as never)
     }

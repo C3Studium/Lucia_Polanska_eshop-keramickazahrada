@@ -1,5 +1,6 @@
 import {
   ComgateApiError,
+  comgateRequestMethod,
   fromComgateMinorUnits,
   parseComgateStatus,
   requestComgateJson,
@@ -13,6 +14,12 @@ import {
 describe("Comgate helpers", () => {
   afterEach(() => {
     jest.restoreAllMocks()
+  })
+
+  it("ALL means only card, bank and Apple/Google Pay — no deferred or instalment payments (KZ)", () => {
+    expect(comgateRequestMethod("ALL")).toBe("ALL-LATER_ALL-PART_ALL-LOAN_ALL")
+    expect(comgateRequestMethod("CARD_ALL")).toBe("CARD_ALL")
+    expect(comgateRequestMethod("BANK_ALL")).toBe("BANK_ALL")
   })
 
   it("normalizes an exact Comgate payment method and rejects malformed input", () => {

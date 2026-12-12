@@ -435,7 +435,7 @@ mod tests {
         let v = vychozi();
         assert_eq!(v.shop_texts.len(), v.shop_text_keys.len());
         assert_eq!(v.legal_facts.len(), 26);
-        assert_eq!(v.legal_facts[0], ("seller.name".to_string(), Some("Alex Novak".to_string())));
+        assert_eq!(v.legal_facts[0], ("seller.name".to_string(), Some("Lucie Polanská".to_string())));
     }
 
     #[test]

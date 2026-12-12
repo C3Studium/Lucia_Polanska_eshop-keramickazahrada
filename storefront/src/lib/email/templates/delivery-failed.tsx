@@ -121,4 +121,6 @@ const mockDeliveryFailed: DeliveryFailedEmailProps = {
   supportEmail: CONTACT_EMAIL,
 }
 
-export default () => <DeliveryFailedEmailComponent {...mockDeliveryFailed} />
+const Preview = () => <DeliveryFailedEmailComponent {...mockDeliveryFailed} />
+Preview.displayName = "Preview"
+export default Preview

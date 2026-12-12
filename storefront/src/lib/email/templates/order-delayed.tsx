@@ -293,4 +293,6 @@ const mockOrderDelayed: OrderDelayedEmailProps = {
   wholeOrder: false,
 }
 
-export default () => <OrderDelayedEmailComponent {...mockOrderDelayed} />
+const Preview = () => <OrderDelayedEmailComponent {...mockOrderDelayed} />
+Preview.displayName = "Preview"
+export default Preview

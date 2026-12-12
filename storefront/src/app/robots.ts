@@ -16,6 +16,8 @@ import { BLOCKED_BOTS, NO_PHOTO_BOTS } from "@lib/util/blocked-bots"
 
 export default function robots(): MetadataRoute.Robots {
   const base = (process.env.NEXT_PUBLIC_BASE_URL || "https://store.matejforejt.com").replace(/\/$/, "")
+  /* Testovací kopie obchodu: roboti nikam (viz X-Robots-Tag v next.config.mjs). */
+  if (process.env.SITE_NOINDEX === "1") return { rules: [{ userAgent: "*", disallow: "/" }] }
 
   const soukrome = [
           "/*/account",

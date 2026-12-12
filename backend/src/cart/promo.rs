@@ -521,6 +521,7 @@ pub async fn compute(
     methods: &[CtxMethod],
     existing: &Existing,
     currency: &str,
+    voucher_postage: &[String],
 ) -> Result<Result<Vec<Action>, String>, sqlx::Error> {
     let mut actions = Vec::new();
     let mut applied_codes: Vec<String> = Vec::new();
@@ -598,7 +599,43 @@ pub async fn compute(
             }
         }
     }
+    spill_vouchers_to_shipping(&promotions, codes, voucher_postage, methods, &mut applied, &mut actions);
     Ok(Ok(actions))
+}
+
+/// Poukaz i na poštovné (12. 12. 2026, Matěj): poukaz je v Meduse akce na
+/// objednávku, a ta dopadá jen na zboží. Co z jeho částky zboží a balné
+/// nevyčerpaly, jde na dopravu — slevou se stejným kódem, takže zůstatek poukazu
+/// i doklady ji počítají jako čerpání poukazu.
+fn spill_vouchers_to_shipping(promotions: &[Promotion], codes: &[String], voucher_postage: &[String], methods: &[CtxMethod], applied: &mut HashMap<String, Bn>, actions: &mut Vec<Action>) {
+    for code in voucher_postage {
+        if !codes.contains(code) {
+            continue;
+        }
+        let Some(p) = promotions.iter().find(|p| &p.code == code) else { continue };
+        let Some(app) = p.app.as_ref().filter(|a| a.mtype == "fixed") else { continue };
+        let used = actions.iter().fold(Bn::ZERO, |sum, a| match a {
+            Action::AddItem { code: c, amount, .. } if c == code => sum.add(*amount),
+            _ => sum,
+        });
+        let rest = app.value.sub(used);
+        if rest.lte(&eps()) {
+            continue;
+        }
+        let postage = AppMethod {
+            value: rest,
+            max_quantity: None,
+            mtype: "fixed".into(),
+            target_type: "shipping_methods".into(),
+            allocation: Some("across".into()),
+            currency_code: app.currency_code.clone(),
+            target_rules: Vec::new(),
+            buy_rules_min_quantity: None,
+            apply_to_quantity: None,
+            buy_rules: Vec::new(),
+        };
+        actions.extend(actions_for_shipping(p, &postage, methods, applied));
+    }
 }
 
 // ── buyget (`compute-actions/buy-get.js`) ───────────────────────────────────────
@@ -893,3 +930,69 @@ pub async fn ids_by_code(pool: &PgPool, codes: &[String]) -> Result<HashMap<Stri
         .collect())
 }
 
+
+#[cfg(test)]
+mod voucher_postage_tests {
+    use super::*;
+
+    fn voucher(value: i64) -> Promotion {
+        Promotion {
+            code: "ABCD2345".into(),
+            is_automatic: false,
+            is_tax_inclusive: true,
+            ptype: "standard".into(),
+            limit: None,
+            used: 0,
+            rules: Vec::new(),
+            app: Some(AppMethod {
+                value: Bn::int(value),
+                max_quantity: None,
+                mtype: "fixed".into(),
+                target_type: "order".into(),
+                allocation: Some("across".into()),
+                currency_code: Some("czk".into()),
+                target_rules: Vec::new(),
+                buy_rules_min_quantity: None,
+                apply_to_quantity: None,
+                buy_rules: Vec::new(),
+            }),
+            budget: None,
+        }
+    }
+
+    fn ship(amount: i64) -> Vec<CtxMethod> {
+        vec![CtxMethod { id: "sm".into(), subtotal: Bn::int(amount), json: serde_json::json!({}) }]
+    }
+
+    fn postage(actions: &[Action]) -> f64 {
+        actions.iter().map(|a| if let Action::AddShipping { amount, .. } = a { amount.to_f64() } else { 0.0 }).sum()
+    }
+
+    fn used(amount: i64) -> Vec<Action> {
+        vec![Action::AddItem { item_id: "i".into(), amount: Bn::int(amount), code: "ABCD2345".into(), is_tax_inclusive: true }]
+    }
+
+    #[test]
+    fn rest_of_voucher_goes_to_postage() {
+        let code = vec!["ABCD2345".to_string()];
+        let mut actions = used(900);
+        spill_vouchers_to_shipping(&[voucher(1000)], &code, &code, &ship(122), &mut HashMap::new(), &mut actions);
+        assert_eq!(postage(&actions), 100.0);
+
+        let mut actions = used(800);
+        spill_vouchers_to_shipping(&[voucher(1000)], &code, &code, &ship(122), &mut HashMap::new(), &mut actions);
+        assert_eq!(postage(&actions), 122.0);
+    }
+
+    #[test]
+    fn no_postage_when_unchecked_or_voucher_spent() {
+        let code = vec!["ABCD2345".to_string()];
+        let mut actions = used(800);
+        spill_vouchers_to_shipping(&[voucher(1000)], &code, &[], &ship(122), &mut HashMap::new(), &mut actions);
+        assert_eq!(postage(&actions), 0.0);
+
+        let mut actions = used(1000);
+        spill_vouchers_to_shipping(&[voucher(1000)], &code, &code, &ship(122), &mut HashMap::new(), &mut actions);
+        assert_eq!(postage(&actions), 0.0);
+    }
+}

@@ -136,4 +136,6 @@ const mockNewsletterUnsubscribe: NewsletterUnsubscribeEmailProps = {
   email: "petr.novotny@email.cz"
 }
 
-export default () => <NewsletterUnsubscribeEmailComponent {...mockNewsletterUnsubscribe} />
+const Preview = () => <NewsletterUnsubscribeEmailComponent {...mockNewsletterUnsubscribe} />
+Preview.displayName = "Preview"
+export default Preview

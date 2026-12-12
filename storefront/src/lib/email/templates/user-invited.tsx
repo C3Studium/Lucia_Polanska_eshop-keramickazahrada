@@ -72,4 +72,6 @@ const mockInvite: UserInvitedEmailProps = {
   email: "user@example.com",
 }
 
-export default () => <UserInvitedEmailComponent {...mockInvite} />
+const Preview = () => <UserInvitedEmailComponent {...mockInvite} />
+Preview.displayName = "Preview"
+export default Preview

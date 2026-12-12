@@ -178,6 +178,8 @@ const mockCommissionMessage: CommissionMessageEmailProps = {
     "https://medusa-public-images.s3.eu-west-1.amazonaws.com/sweatshirt-vintage-front.png",
 }
 
-export default () => (
+const Preview = () => (
   <CommissionMessageEmailComponent {...mockCommissionMessage} />
 )
+Preview.displayName = "Preview"
+export default Preview

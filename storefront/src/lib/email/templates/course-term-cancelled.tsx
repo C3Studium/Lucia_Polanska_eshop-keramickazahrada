@@ -132,6 +132,8 @@ const mockCourseTermCancelled: CourseTermCancelledEmailProps = {
   refundedAutomatically: true,
 }
 
-export default () => (
+const Preview = () => (
   <CourseTermCancelledEmailComponent {...mockCourseTermCancelled} />
 )
+Preview.displayName = "Preview"
+export default Preview

@@ -235,4 +235,6 @@ const mockGiftVoucherPayment: GiftVoucherPaymentEmailProps = {
   voucherUrl: "https://keramickazahrada.cz/cz/poukaz/gv_123?token=abc",
 }
 
-export default () => <GiftVoucherPaymentEmailComponent {...mockGiftVoucherPayment} />
+const Preview = () => <GiftVoucherPaymentEmailComponent {...mockGiftVoucherPayment} />
+Preview.displayName = "Preview"
+export default Preview

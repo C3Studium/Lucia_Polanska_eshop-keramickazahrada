@@ -212,6 +212,15 @@ fn country(v: Option<&Value>, fallback: &str) -> String {
     }
 }
 
+/// Co ComGate dostane místo „ALL“ (výběr nechaný na zákazníkovi — kurzy, odkazy k zaplacení,
+/// poukazy, doplatky): jen karta, převod a Apple/Google Pay; odložené platby a splátky KZ nenabízí (12. 12. 2026).
+/// Výčet „CARD_ALL+BANK_ALL+…“ ComGate ignoruje (Twisto/Skip Pay zůstaly), vylučování mínusem funguje — ověřeno v testu.
+const CUSTOMER_CHOICE: &str = "ALL-LATER_ALL-PART_ALL-LOAN_ALL";
+
+fn request_method(method: &str) -> &str {
+    if method == "ALL" { CUSTOMER_CHOICE } else { method }
+}
+
 fn method(v: Option<&Value>, fallback: &str) -> String {
     let Some(Value::String(s)) = v else { return fallback.to_string() };
     let n = s.trim().to_uppercase();
@@ -410,7 +419,7 @@ async fn comgate_initiate(ctx: &Ctx, input: &Initiate<'_>) -> ApiResult<(Map<Str
     put("label", json!(label));
     put("refId", json!(session_id));
     put("payerId", cart_id.clone().map(Value::String).unwrap_or(Value::Null));
-    put("method", json!(method));
+    put("method", json!(request_method(&method)));
     put("email", email.map(Value::String).unwrap_or(Value::Null));
     put("phone", phone.map(Value::String).unwrap_or(Value::Null));
     put("fullName", json!(full));
@@ -574,4 +583,16 @@ pub async fn comgate_webhook(ctx: &Ctx, callback: &Map<String, Value>) -> ApiRes
         Status::Pending => "pending",
     };
     Ok(Webhook::Action { action, session_id: d.ref_id.clone(), amount: comgate::from_minor_units(d.price), details: d })
+}
+
+#[cfg(test)]
+mod request_method_tests {
+    use super::request_method;
+
+    #[test]
+    fn all_means_card_bank_and_wallets_only() {
+        assert_eq!(request_method("ALL"), "ALL-LATER_ALL-PART_ALL-LOAN_ALL");
+        assert_eq!(request_method("CARD_ALL"), "CARD_ALL");
+        assert_eq!(request_method("BANK_ALL"), "BANK_ALL");
+    }
 }

@@ -71,7 +71,7 @@ export default function OrderTransferTemplate({
   const canDecide = state === "pending" && Boolean(token)
 
   return (
-    <main className={s.root} data-state={state}>
+    <div className={s.root} data-state={state}>
       <div className={s.container}>
         <header className={s.masthead}>
           <span>Převod objednávky · {reference}</span>
@@ -195,6 +195,6 @@ export default function OrderTransferTemplate({
           <span>Ateliér · Putim</span>
         </footer>
       </div>
-    </main>
+    </div>
   )
 }

@@ -56,4 +56,6 @@ const mockPasswordChanged: PasswordChangedEmailProps = {
   customerName: "Jan Novák"
 }
 
-export default () => <PasswordChangedEmailComponent {...mockPasswordChanged} />
+const Preview = () => <PasswordChangedEmailComponent {...mockPasswordChanged} />
+Preview.displayName = "Preview"
+export default Preview

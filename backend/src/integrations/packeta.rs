@@ -277,7 +277,7 @@ mod tests {
             value: 1290.0,
             weight: 1.0,
             currency: "CZK".into(),
-            eshop: "eshop.example".into(),
+            eshop: "keramickazahrada.cz".into(),
         };
         let p = create_packet(&http, &cfg, &a).await.unwrap();
         assert_eq!(p, Packet { id: Some("77".into()), barcode: Some("Z77".into()) });

@@ -113,7 +113,6 @@ const czechLeftovers = (text: string, traces: RegExp[] = CZECH_TRACES): string[]
 }
 
 const render = (template: string, locale: EmailLocale): string => {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const mod = require(`../templates/${template}`)
   const Preview = mod.default as () => React.ReactElement
   return renderToStaticMarkup(withEmailLocale(<Preview />, locale) as React.ReactElement)

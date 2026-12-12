@@ -45,6 +45,26 @@ export const looksLikeVoucherCode = (raw: string): boolean => {
 export const formatVoucherCode = (code: string): string =>
   code.length === VOUCHER_CODE_LENGTH ? `${code.slice(0, 4)} ${code.slice(4)}` : code
 
+/**
+ * Skrytý kód poukazu na poštovné (`lib/gift-voucher-shipping.ts`): `<KÓD>-DOPRAVA`.
+ * Zákazník ho nezadává ani nevidí; uplatnění se počítá k poukazu.
+ * ZRCADLÍ storefront `lib/util/gift-voucher-code.ts`.
+ */
+export const VOUCHER_SHIPPING_SUFFIX = "-DOPRAVA"
+
+export const voucherShippingCode = (code: string): string =>
+  `${normalizeVoucherCode(code)}${VOUCHER_SHIPPING_SUFFIX}`
+
+/** Kód poukazu ze skrytého kódu dopravy, jinak null. */
+export const voucherCodeOfShippingCode = (raw: string): string | null => {
+  const upper = String(raw ?? "").trim().toUpperCase()
+  if (!upper.endsWith(VOUCHER_SHIPPING_SUFFIX)) return null
+  const base = upper.slice(0, -VOUCHER_SHIPPING_SUFFIX.length)
+  return looksLikeVoucherCode(base) ? normalizeVoucherCode(base) : null
+}
+
+export const isVoucherShippingCode = (raw: string): boolean => voucherCodeOfShippingCode(raw) !== null
+
 /** Kampaň poukazu v modulu akcí — podle ní se poukazy schovávají ze seznamu slev. */
 export const VOUCHER_CAMPAIGN_PREFIX = "gift-voucher-"
 

@@ -333,7 +333,7 @@ export const localizedSubject = (
  */
 export const DEFAULT_SUBJECTS_CS: Record<string, string> = {
   "order-placed": "Objednávku mám, děkuji",
-  "user-invited": "Pozvánka do administrace Demo Shop",
+  "user-invited": "Pozvánka do administrace Keramické zahrady",
   "password-reset": "Nové heslo — odkaz platí 15 minut",
   "email-verification": "Potvrďte svou e-mailovou adresu",
   "variant-restock": "Váš oblíbený kousek je zpátky skladem",
@@ -369,7 +369,7 @@ export const DEFAULT_SUBJECTS_CS: Record<string, string> = {
   // customer just carried the objects home themselves.
   "order-delivered": "Kousky jsou u vás — děkuji",
   "order-delayed": "Omlouvám se, objednávka se zdrží",
-  "welcome": "Vítejte v Demo Shop",
+  "welcome": "Vítejte v Keramické zahradě",
   "account-deleted": "Váš účet jsem smazala",
   "return-approved": "Vaši žádost jsem schválila",
   "newsletter-signup": "Novinky z dílny — potvrďte prosím odběr",
@@ -403,7 +403,7 @@ export const DEFAULT_SUBJECTS_CS: Record<string, string> = {
   "account-inactive": "Váš účet tři roky nikdo nepoužil — zrušíme ho",
   "review-hidden": "Vaše recenze v e-shopu není — důvod",
   "parcel-registered": "Posílám vám balík — číslo zásilky",
-  "gift-voucher": "Dárkový poukaz do Demo Shop",
+  "gift-voucher": "Dárkový poukaz do Keramické zahrady",
   "gift-voucher-payment": "Dárkový poukaz — odkaz k zaplacení",
   "commission-price-agreed": "Domluvená cena za vaši zakázku",
   "loyalty-code": "Malé poděkování — slevový kód jen pro vás",
@@ -413,7 +413,7 @@ export const DEFAULT_SUBJECTS_CS: Record<string, string> = {
 }
 
 /** Předmět, když šablona žádný nemá. */
-export const FALLBACK_SUBJECT = "Zpráva z Demo Shop"
+export const FALLBACK_SUBJECT = "Zpráva z Keramické zahrady"
 
 /** Výchozí předmět v jazyce e-mailu: překlad, jinak čeština, jinak obecný. */
 export const defaultSubject = (template: string, locale?: EmailLocale | null): string =>

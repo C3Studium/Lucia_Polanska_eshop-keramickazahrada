@@ -73,7 +73,12 @@ export async function resolvePrivateUrls<T>(value: T, ttlSeconds: number, signer
   return (await visit(value)) as T
 }
 
-let cached: { signer: PrivateSigner | null; bucket: string | null } | undefined
+/** Je soubor v soukromém bucketu? true / false (404), jinak chyba. */
+export type PrivateExists = (key: string) => Promise<boolean>
+
+type PrivateStorage = { signer: PrivateSigner | null; bucket: string | null; exists: PrivateExists | null }
+
+let cached: PrivateStorage | undefined
 
 /**
  * Podepisovač z prostředí — vlastní klient S3, aby šel použít i tam, kam
@@ -86,7 +91,7 @@ export const privateStorageFromEnv = (env: NodeJS.ProcessEnv = process.env) => {
   const endpoint = env.R2_ENDPOINT?.trim()
   const accessKey = env.R2_ACCESS_KEY_ID?.trim()
   const secretKey = env.R2_SECRET_ACCESS_KEY?.trim()
-  let result: { signer: PrivateSigner | null; bucket: string | null } = { signer: null, bucket: null }
+  let result: PrivateStorage = { signer: null, bucket: null, exists: null }
   if (bucket && endpoint && accessKey && secretKey) {
     const connection = connectionOf(endpoint)
     const client = new Client({
@@ -100,6 +105,15 @@ export const privateStorageFromEnv = (env: NodeJS.ProcessEnv = process.env) => {
     result = {
       bucket,
       signer: (key, ttl) => client.presignedGetObject(bucket, key, Math.max(1, Math.min(ttl, PRIVATE_TTL.email))),
+      exists: async (key) => {
+        try {
+          await client.statObject(bucket, key)
+          return true
+        } catch (error) {
+          if (["NotFound", "NoSuchKey"].includes((error as { code?: string })?.code ?? "")) return false
+          throw error
+        }
+      },
     }
   }
   if (env === process.env) cached = result
@@ -107,6 +121,27 @@ export const privateStorageFromEnv = (env: NodeJS.ProcessEnv = process.env) => {
 }
 
 export const isPrivateStorageEnabled = () => privateStorageFromEnv().signer !== null
+
+/**
+ * Ověření přílohy e-mailu, když jde o soukromý doklad: `null` = adresa není
+ * soukromá (ověř obyčejným HEAD), jinak důvod selhání nebo `""` = v pořádku.
+ * Trvalá adresa na backend bez přihlášení vrací 401 a podepsaná adresa platí
+ * jen pro GET (HEAD na ni = 403) — proto se ptáme přímo bucketu. Do e-mailu
+ * jde dál trvalá adresa; podepíše ji až odeslání (Resend provider, 7 dní).
+ */
+export const checkPrivateAttachment = async (
+  url: string,
+  exists: PrivateExists | null = privateStorageFromEnv().exists
+): Promise<string | null> => {
+  const key = privateKeyFromUrl(url)
+  if (!key) return null
+  if (!exists) return "soukromé úložiště není nastavené (R2_PRIVATE_BUCKET)"
+  try {
+    return (await exists(key)) ? "" : `v soukromém úložišti chybí (${key})`
+  } catch (error) {
+    return error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+  }
+}
 
 /**
  * Adresa, kterou jde stáhnout ze serveru (miniatura do PDF, „Stáhnout fotku"):

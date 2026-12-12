@@ -203,4 +203,6 @@ const mock: ContractResentEmailProps = {
   orderLink: "https://keramickazahrada.cz/cz/order/order_1/confirmed",
 }
 
-export default () => <ContractResentEmailComponent {...mock} />
+const Preview = () => <ContractResentEmailComponent {...mock} />
+Preview.displayName = "Preview"
+export default Preview

@@ -3,3 +3,6 @@ target/
 
 # Logy lokálního běhu (ENGINE_NO_MEDUSA_LOG apod.)
 .logs/
+
+# Veřejný kořenový certifikát PostSignum (ČP nAPI) — zakompilovaný include_str!, ne tajemství.
+!src/integrations/certs/*.pem

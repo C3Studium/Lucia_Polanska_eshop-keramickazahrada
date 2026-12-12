@@ -684,7 +684,7 @@ const mockBlocks: EmailNewsletterBlock[] = [
   { type: "button", label: "Prohlédnout všechny objekty", url: "https://keramickazahrada.cz/cz/store" },
 ]
 
-export default () => (
+const Preview = () => (
   <NewsletterBlocksEmail
     subject="Nové objekty z pece"
     preheader="Každý kus trochu jiný — jak už to u dřevem pálené keramiky bývá."
@@ -692,3 +692,5 @@ export default () => (
     unsubscribeLink="https://keramickazahrada.cz/unsubscribe?token=abc123"
   />
 )
+Preview.displayName = "Preview"
+export default Preview

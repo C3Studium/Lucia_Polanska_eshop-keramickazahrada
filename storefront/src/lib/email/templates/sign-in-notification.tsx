@@ -87,4 +87,6 @@ const mockSignInNotification: SignInNotificationEmailProps = {
   accountLink: "https://keramickazahrada.cz/account"
 }
 
-export default () => <SignInNotificationEmailComponent {...mockSignInNotification} />
+const Preview = () => <SignInNotificationEmailComponent {...mockSignInNotification} />
+Preview.displayName = "Preview"
+export default Preview

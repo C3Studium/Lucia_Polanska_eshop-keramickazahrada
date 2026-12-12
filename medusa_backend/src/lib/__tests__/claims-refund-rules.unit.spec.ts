@@ -200,12 +200,15 @@ describe("checkClaimRules / withdrawalGate — pravidla intake (§4)", () => {
   }
   const input = (kind: ClaimIntakeInput["kind"], extra: Partial<ClaimIntakeInput> = {}) =>
     ({ kind, reason: "důvod", ...extra }) as ClaimIntakeInput
+  // Reklamace jde až po odeslání (12. 12. 2026) — tyhle testy reklamují odeslanou objednávku.
+  const delivered = [{ shipped_at: "2026-09-01T10:00:00Z", canceled_at: null }]
+  const deliveredOrder = { ...plainOrder, fulfillments: delivered }
 
   it("čistá zakázka nesmí odstoupit ani vrátit (§1837), reklamovat smí", () => {
     expect(checkClaimRules(madeToOrderOrder, [], input("odstoupeni")).ok).toBe(false)
     expect(checkClaimRules(madeToOrderOrder, [], input("vraceni")).ok).toBe(false)
     expect(
-      checkClaimRules(madeToOrderOrder, [], input("reklamace", { requested_resolution: "replace" })).ok
+      checkClaimRules({ ...madeToOrderOrder, fulfillments: delivered }, [], input("reklamace", { requested_resolution: "replace" })).ok
     ).toBe(true)
   })
 
@@ -231,22 +234,22 @@ describe("checkClaimRules / withdrawalGate — pravidla intake (§4)", () => {
   })
 
   it("reklamace vyžaduje požadované vyřízení", () => {
-    expect(checkClaimRules(plainOrder, [], input("reklamace")).ok).toBe(false)
+    expect(checkClaimRules(deliveredOrder, [], input("reklamace")).ok).toBe(false)
     expect(
-      checkClaimRules(plainOrder, [], input("reklamace", { requested_resolution: "refund" })).ok
+      checkClaimRules(deliveredOrder, [], input("reklamace", { requested_resolution: "refund" })).ok
     ).toBe(true)
   })
 
   // 12. 10. 2026, Matěj: oprava se nenabízí — jen výměna nebo vrácení peněz.
   it("reklamace přijme výměnu i vrácení peněz, opravu u nové žádosti odmítne", () => {
     expect(
-      checkClaimRules(plainOrder, [], input("reklamace", { requested_resolution: "replace" })).ok
+      checkClaimRules(deliveredOrder, [], input("reklamace", { requested_resolution: "replace" })).ok
     ).toBe(true)
     expect(
-      checkClaimRules(plainOrder, [], input("reklamace", { requested_resolution: "refund" })).ok
+      checkClaimRules(deliveredOrder, [], input("reklamace", { requested_resolution: "refund" })).ok
     ).toBe(true)
     const repair = checkClaimRules(
-      plainOrder,
+      deliveredOrder,
       [],
       input("reklamace", { requested_resolution: "repair" })
     )
@@ -256,7 +259,7 @@ describe("checkClaimRules / withdrawalGate — pravidla intake (§4)", () => {
       expect(repair.message).not.toMatch(/opravu/)
     }
     expect(
-      checkClaimRules(plainOrder, [], input("reklamace", { requested_resolution: "nesmysl" })).ok
+      checkClaimRules(deliveredOrder, [], input("reklamace", { requested_resolution: "nesmysl" })).ok
     ).toBe(false)
   })
 
@@ -272,7 +275,7 @@ describe("checkClaimRules / withdrawalGate — pravidla intake (§4)", () => {
       ).ok
     ).toBe(true)
     const noText = checkClaimRules(
-      plainOrder,
+      deliveredOrder,
       [],
       input("reklamace", { reason: "   ", requested_resolution: "replace" })
     )

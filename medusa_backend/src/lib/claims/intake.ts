@@ -43,6 +43,8 @@ import {
 } from "./constants"
 import {
   allMadeToOrder,
+  canClaim,
+  CLAIM_BLOCK_NOT_SHIPPED,
   isOrderCancelled,
   refundMethodKindOf,
   WITHDRAW_BLOCK_CANCELLED,
@@ -274,6 +276,9 @@ export const checkClaimRules = (
     }
   }
   if (input.kind === "reklamace") {
+    if (!canClaim(order)) {
+      return { ok: false, message: CLAIM_BLOCK_NOT_SHIPPED }
+    }
     if (!(input.reason ?? "").trim()) {
       return { ok: false, message: CLAIM_REASON_REQUIRED }
     }

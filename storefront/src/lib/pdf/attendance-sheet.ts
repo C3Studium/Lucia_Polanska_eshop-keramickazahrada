@@ -118,8 +118,8 @@ export const generateAttendanceSheetPdf = async (input: AttendanceSheetInput): P
     bold: await doc.embedFont(Buffer.from(SANSATION_BOLD_BASE64, "base64"), { subset: true }),
   }
   doc.setTitle(`Prezenční listina — ${input.courseTitle}`)
-  doc.setCreator("Demo Shop")
-  doc.setProducer("Demo Shop")
+  doc.setCreator("Keramická zahrada")
+  doc.setProducer("Keramická zahrada — e-shop")
   doc.setLanguage("cs-CZ")
 
   const summary = attendanceSummary(input.rows)

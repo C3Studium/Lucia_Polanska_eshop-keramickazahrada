@@ -72,7 +72,7 @@ export const COPY: Localized<{
     remainingLabel: "Zbývá",
     validLabel: "Platí do",
     howTo:
-      "Jak ho uplatnit: v obchodě zadejte kód v košíku nebo v pokladně do pole „Slevový kód nebo dárkový poukaz“ — částka se odečte hned. Odečítá se ze zboží, které není ve slevě; poštovné doplatíte. V dílně stačí poukaz ukázat. Platí na keramiku i na zakázky, na kurzy zatím ne. Když utratíte méně, zbytek vám na poukazu zůstane.",
+      "Jak ho uplatnit: v obchodě zadejte kód v košíku nebo v pokladně do pole „Slevový kód nebo dárkový poukaz“ — částka se odečte hned. Odečítá se ze všeho zboží, i ze zlevněného, a pokud to nevypnete, i z poštovného a balného. V dílně stačí poukaz ukázat. Platí na keramiku i na zakázky, na kurzy zatím ne. Když utratíte méně, zbytek vám na poukazu zůstane.",
     shop: "Vybrat keramiku",
     downloadPdf: "Stáhnout poukaz (PDF)",
     viewPrint: "Zobrazit a vytisknout",
@@ -102,7 +102,7 @@ export const COPY: Localized<{
     remainingLabel: "Zostáva",
     validLabel: "Platí do",
     howTo:
-      "Ako ho uplatniť: v obchode zadajte kód v košíku alebo v pokladni do poľa na zľavový kód alebo darčekový poukaz — suma sa odpočíta hneď. Odpočítava sa z tovaru, ktorý nie je v zľave; poštovné doplatíte. V dielni stačí poukaz ukázať. Platí na keramiku aj na zákazky, na kurzy zatiaľ nie. Keď minete menej, zvyšok vám na poukaze zostane.",
+      "Ako ho uplatniť: v obchode zadajte kód v košíku alebo v pokladni do poľa na zľavový kód alebo darčekový poukaz — suma sa odpočíta hneď. Odpočítava sa zo všetkého tovaru, aj zo zľaveného, a ak to nevypnete, aj z poštovného a balného. V dielni stačí poukaz ukázať. Platí na keramiku aj na zákazky, na kurzy zatiaľ nie. Keď minete menej, zvyšok vám na poukaze zostane.",
     shop: "Vybrať keramiku",
     downloadPdf: "Stiahnuť poukaz (PDF)",
     viewPrint: "Zobraziť a vytlačiť",
@@ -132,7 +132,7 @@ export const COPY: Localized<{
     remainingLabel: "Pozostało",
     validLabel: "Ważny do",
     howTo:
-      "Jak go wykorzystać: w sklepie należy wpisać kod w koszyku lub przy kasie w polu na kod rabatowy lub bon podarunkowy — kwota zostanie od razu odjęta. Odejmuje się ją od towarów, które nie są przecenione; koszt wysyłki trzeba dopłacić. W pracowni wystarczy pokazać bon. Bon obejmuje ceramikę i zamówienia indywidualne, na razie nie warsztaty. Jeśli wydadzą Państwo mniej, reszta zostaje na bonie.",
+      "Jak go wykorzystać: w sklepie należy wpisać kod w koszyku lub przy kasie w polu na kod rabatowy lub bon podarunkowy — kwota zostanie od razu odjęta. Odejmuje się ją od wszystkich towarów, także przecenionych, a jeśli Państwo tego nie wyłączą, także od kosztów wysyłki i pakowania. W pracowni wystarczy pokazać bon. Bon obejmuje ceramikę i zamówienia indywidualne, na razie nie warsztaty. Jeśli wydadzą Państwo mniej, reszta zostaje na bonie.",
     shop: "Wybierz ceramikę",
     downloadPdf: "Pobierz bon (PDF)",
     viewPrint: "Pokaż i wydrukuj",
@@ -163,7 +163,7 @@ export const COPY: Localized<{
     remainingLabel: "Restguthaben",
     validLabel: "Gültig bis",
     howTo:
-      "So lösen Sie ihn ein: Geben Sie den Code im Shop im Warenkorb oder an der Kasse in das Feld für Rabattcode oder Geschenkgutschein ein – der Betrag wird sofort abgezogen. Er wird auf Ware angerechnet, die nicht reduziert ist; die Versandkosten zahlen Sie dazu. In der Werkstatt genügt es, den Gutschein vorzuzeigen. Er gilt für Keramik und Auftragsarbeiten, für Kurse vorerst nicht. Geben Sie weniger aus, bleibt der Rest auf dem Gutschein.",
+      "So lösen Sie ihn ein: Geben Sie den Code im Shop im Warenkorb oder an der Kasse in das Feld für Rabattcode oder Geschenkgutschein ein – der Betrag wird sofort abgezogen. Er wird auf alle Waren angerechnet, auch reduzierte, und – sofern Sie es nicht abwählen – auch auf Versand und Verpackung. In der Werkstatt genügt es, den Gutschein vorzuzeigen. Er gilt für Keramik und Auftragsarbeiten, für Kurse vorerst nicht. Geben Sie weniger aus, bleibt der Rest auf dem Gutschein.",
     shop: "Keramik auswählen",
     downloadPdf: "Gutschein herunterladen (PDF)",
     viewPrint: "Ansehen und drucken",
@@ -193,7 +193,7 @@ export const COPY: Localized<{
     remainingLabel: "Remaining",
     validLabel: "Valid until",
     howTo:
-      "How to redeem it: in the shop, enter the code in your basket or at checkout in the “Discount code or gift voucher” field — the amount is deducted straight away. It applies to items that aren't already discounted; postage is paid separately. At the studio, just show the voucher. It can be used for ceramics and commissions, but not for workshops for now. If you spend less than its value, the rest stays on the voucher.",
+      "How to redeem it: in the shop, enter the code in your basket or at checkout in the “Discount code or gift voucher” field — the amount is deducted straight away. It applies to all items, discounted ones included, and — unless you untick it — to postage and packaging too. At the studio, just show the voucher. It can be used for ceramics and commissions, but not for workshops for now. If you spend less than its value, the rest stays on the voucher.",
     shop: "Browse ceramics",
     downloadPdf: "Download voucher (PDF)",
     viewPrint: "View and print",

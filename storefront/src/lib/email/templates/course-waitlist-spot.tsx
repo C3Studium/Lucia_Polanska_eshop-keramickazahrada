@@ -92,6 +92,8 @@ const mockCourseWaitlistSpot: CourseWaitlistSpotEmailProps = {
   partySize: 2,
 }
 
-export default () => (
+const Preview = () => (
   <CourseWaitlistSpotEmailComponent {...mockCourseWaitlistSpot} />
 )
+Preview.displayName = "Preview"
+export default Preview

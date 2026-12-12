@@ -73,6 +73,36 @@ describe("e-maily zakázky", () => {
     expect(out).not.toContain("Částka")
   })
 
+  it("Faktura za míchaný košík — celá objednávka a věta o záloze na zakázku", () => {
+    const out = text(
+      renderToStaticMarkup(
+        <InvoiceIssuedEmail
+          orderNumber="#114"
+          invoiceNumber="20260224"
+          totalAmount="1 447 Kč"
+          invoiceKind="mixed"
+          depositAmount="1 075 Kč"
+          balanceRemaining="3 225 Kč"
+          order={
+            {
+              currency_code: "czk",
+              total: 4672,
+              items: [
+                { id: "a", product_title: "Miska", quantity: 1, total: 250, variant_id: "v1", product_id: "p1" },
+                { id: "z", product_title: "Pán lesa Dub", quantity: 1, total: 4300, variant_id: "v2", product_id: "p2" },
+              ],
+              shipping_methods: [{ id: "s", name: "Česká Pošta", total: 122 }],
+            } as any
+          }
+        />
+      )
+    )
+    expect(out).toContain("Je na ní zboží, které jste zaplatili celé, a záloha na vaši zakázku")
+    expect(out).toContain("Součástí platby je záloha na zakázku 1 075 Kč. Zbývá doplatit 3 225 Kč")
+    expect(out).toMatch(/Zaplaceno\s+1 447 Kč/)
+    expect(out).not.toContain("Tato faktura je za zaplacenou zálohu")
+  })
+
   it("Faktura k doplatku — platby zakázky, mezisoučet a celkem s příplatkem", () => {
     const out = text(
       renderToStaticMarkup(

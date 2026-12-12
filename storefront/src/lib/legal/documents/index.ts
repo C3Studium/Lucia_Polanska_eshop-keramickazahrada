@@ -10,6 +10,7 @@ import obchodniPodminky20150101 from "./obchodni-podminky/2015-01-01"
 import obchodniPodminky20261015 from "./obchodni-podminky/2026-10-15"
 import obchodniPodminky20261103 from "./obchodni-podminky/2026-11-03"
 import obchodniPodminky20261201 from "./obchodni-podminky/2026-12-01"
+import obchodniPodminky20261215 from "./obchodni-podminky/2026-12-15"
 import ochranaOsobnichUdaju20261015 from "./ochrana-osobnich-udaju/2026-10-15"
 import ochranaOsobnichUdaju20261103 from "./ochrana-osobnich-udaju/2026-11-03"
 import ochranaOsobnichUdaju20261201 from "./ochrana-osobnich-udaju/2026-12-01"
@@ -41,6 +42,7 @@ export const MODULE_VERSIONS: LegalDocumentVersion[] = [
   obchodniPodminky20261015,
   obchodniPodminky20261103,
   obchodniPodminky20261201,
+  obchodniPodminky20261215,
   reklamacniRad20261015,
   reklamacniRad20261103,
   reklamacniRad20261201,

@@ -280,6 +280,10 @@ pub fn with_commission_confirmations(legal: &mut Obj, list: &[Attachment], reach
 pub async fn check_attachment_urls(ctx: &Ctx, list: &[Attachment]) -> (Vec<Attachment>, Vec<(Attachment, String)>) {
     let mut results = Vec::with_capacity(list.len());
     for a in list {
+        if let Some(reason) = crate::store::private_files::check_private_attachment(&ctx.http, &a.url).await {
+            results.push((a.clone(), reason));
+            continue;
+        }
         let r = ctx.http.head(super::confirmation::ext_url(&a.url)).timeout(Duration::from_secs(5)).send().await;
         let reason = match r {
             Err(e) => Some(format!("{e}")),

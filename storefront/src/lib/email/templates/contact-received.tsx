@@ -126,4 +126,6 @@ const mock: ContactReceivedEmailProps = {
   message: "Dobrý den,\ndělali byste i větší misku na ovoce?\nDěkuji, Jana",
 }
 
-export default () => <ContactReceivedEmailComponent {...mock} />
+const Preview = () => <ContactReceivedEmailComponent {...mock} />
+Preview.displayName = "Preview"
+export default Preview

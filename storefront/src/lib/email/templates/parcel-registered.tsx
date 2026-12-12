@@ -291,4 +291,6 @@ const mock: ParcelRegisteredEmailProps = {
   codAmount: "1 500 Kč",
 }
 
-export default () => <ParcelRegisteredEmailComponent {...mock} />
+const Preview = () => <ParcelRegisteredEmailComponent {...mock} />
+Preview.displayName = "Preview"
+export default Preview

@@ -1457,8 +1457,10 @@ async fn recompute_adjustments(pool: &PgPool, order: &Value, codes: &[String], c
     ctx.insert("shipping_methods".into(), Value::Array(methods));
     let currency = s(order, "currency_code").unwrap_or("").to_string();
     let ctx = Value::Object(ctx);
+    // Poukaz, který při nákupu kryl poštovné, ho kryje i po úpravě.
+    let voucher_postage: Vec<String> = existing.shipping.iter().map(|(c, _, _)| c.clone()).filter(|c| crate::cart::project::looks_like_voucher_code(c)).collect();
     let actions = promo::SKIP_USAGE_LIMIT_CHECKS
-        .scope(true, promo::compute(pool, codes, &ctx, &ctx_items, &ctx_methods, &existing, &currency))
+        .scope(true, promo::compute(pool, codes, &ctx, &ctx_items, &ctx_methods, &existing, &currency, &voucher_postage))
         .await?
         .map_err(ApiError::Invalid)?;
     let add_codes: Vec<String> = actions

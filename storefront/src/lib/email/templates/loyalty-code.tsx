@@ -269,4 +269,6 @@ const mockLoyaltyCode: LoyaltyCodeEmailProps = {
   unsubscribeLink: "https://keramickazahrada.cz/newsletter/unsubscribe?token=abc123",
 }
 
-export default () => <LoyaltyCodeEmailComponent {...mockLoyaltyCode} />
+const Preview = () => <LoyaltyCodeEmailComponent {...mockLoyaltyCode} />
+Preview.displayName = "Preview"
+export default Preview

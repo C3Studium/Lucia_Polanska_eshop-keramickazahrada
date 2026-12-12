@@ -410,4 +410,6 @@ const mockCommissionCancelled: CommissionCancelledEmailProps = {
   depositPercentage: "25",
 }
 
-export default () => <CommissionCancelledEmailComponent {...mockCommissionCancelled} />
+const Preview = () => <CommissionCancelledEmailComponent {...mockCommissionCancelled} />
+Preview.displayName = "Preview"
+export default Preview

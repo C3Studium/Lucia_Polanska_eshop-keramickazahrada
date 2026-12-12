@@ -179,6 +179,17 @@ describe("e-mail attachments (data.__attachments)", () => {
       ])
     })
 
+    it("EMAIL_REDIRECT_TO sends every e-mail only to the test address, with the original recipient in the subject", async () => {
+      const send = jest.fn().mockResolvedValue({ data: { id: "email_r" }, error: null })
+      await sendEmail(request({ order }), {
+        env: { ...env, EMAIL_REDIRECT_TO: "tester@example.com" } as unknown as NodeJS.ProcessEnv,
+        resend: resendWith(send),
+      })
+      const options = send.mock.calls[0][0]
+      expect(options.to).toEqual(["tester@example.com"])
+      expect(options.subject).toBe("[TEST → jana@example.cz] Objednávku mám, děkuji")
+    })
+
     it("sends without an attachments field when there are none", async () => {
       const send = jest.fn().mockResolvedValue({ data: { id: "email_2" }, error: null })
       await sendEmail(request({ order }), { env, resend: resendWith(send) })

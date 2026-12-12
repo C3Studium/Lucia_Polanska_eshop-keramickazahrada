@@ -5,7 +5,7 @@ import { revalidateTag } from "next/cache"
 
 import { BUILD_STAMP } from "@lib/util/session-version"
 import { carriableLines } from "@lib/util/cart-carry"
-import { retrieveCart } from "./cart"
+import { retrieveCartForCheckout } from "./cart"
 import {
   getAuthHeaders,
   getCacheTag,
@@ -104,8 +104,13 @@ export async function carryCartToCurrentVersion(): Promise<VysledekPrevodu> {
     return { stav: "nic" }
   }
 
-  // `retrieveCart` vrací null i pro dokončený košík — pak cookie jen zahodíme.
-  const cart: any = await retrieveCart()
+  // Null = košík neexistuje nebo je dokončený — pak cookie jen zahodíme. Výpadek backendu
+  // (databáze, síť) ale není „košík neexistuje“: cookie zůstane, jinak by výpadek vysypal
+  // košík všem, kdo zrovna nakupují (12. 12. 2026).
+  const { cart, failure } = (await retrieveCartForCheckout()) as { cart: any; failure: unknown }
+  if (failure) {
+    return { stav: "nic" }
+  }
   if (!cart) {
     await removeCartId()
     return { stav: "zahozen" }

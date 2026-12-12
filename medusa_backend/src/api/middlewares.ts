@@ -43,6 +43,7 @@ import {
 import {
   packagingUnderProductsInAdminOrder,
   syncPackagingOnCartRead,
+  prepareVoucherLinesOnPromotion,
   syncPackagingOnPaymentSession,
 } from "../lib/packaging";
 import { requireShipGate } from "../lib/require-ship-gate";
@@ -382,7 +383,14 @@ export default defineMiddlewares({
     {
       matcher: "/store/carts/:id",
       methods: ["POST"],
-      middlewares: [refuseSwitchedOffRegionCart()],
+      middlewares: [refuseSwitchedOffRegionCart(), prepareVoucherLinesOnPromotion()],
+    },
+    // Poukaz v košíku jen se zlevněným zbožím: řádky překlopit dřív, než ho
+    // Medusa (nic by neodečetl) tiše zahodí — lib/packaging.ts.
+    {
+      matcher: "/store/carts/:id/promotions",
+      methods: ["POST"],
+      middlewares: [prepareVoucherLinesOnPromotion()],
     },
     /*
      * Doběrečné. Výběr platby je jediné hrdlo, kterým si KAŽDÁ pokladna

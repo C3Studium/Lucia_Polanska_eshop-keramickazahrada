@@ -116,6 +116,39 @@ describe("updateReservationPartySize", () => {
     expect(reservation.party_size).toBe(2)
   })
 
+  it("keeps the reservation's children at the child price when the party changes (12. 12. 2026)", async () => {
+    // 3 osoby, z toho 1 dítě → +1 osoba: 3 dospělí + 1 dítě, ne 4 × cena dospělého.
+    const service = makeService()
+    const manager = makeFakeManager({
+      reservation: baseReservation({ party_size: 3, children: 1 }),
+      term: { ...baseTerm(), price_single: 1200, price_child: 700 },
+      takenByOthers: 0,
+    })
+
+    await run(service, manager, 4)
+
+    expect(service.updateCourseReservations).toHaveBeenCalledWith(
+      expect.objectContaining({ party_size: 4, children: 1, total_price: 4300 }),
+      expect.anything()
+    )
+  })
+
+  it("never keeps more children than people", async () => {
+    const service = makeService()
+    const manager = makeFakeManager({
+      reservation: baseReservation({ party_size: 3, children: 2 }),
+      term: { ...baseTerm(), price_single: 1200, price_child: 700 },
+      takenByOthers: 0,
+    })
+
+    await run(service, manager, 1)
+
+    expect(service.updateCourseReservations).toHaveBeenCalledWith(
+      expect.objectContaining({ party_size: 1, children: 1, total_price: 700 }),
+      expect.anything()
+    )
+  })
+
   it("ignores the old group rate — group pricing was removed 13. 11. 2026", async () => {
     const service = makeService()
     const manager = makeFakeManager({

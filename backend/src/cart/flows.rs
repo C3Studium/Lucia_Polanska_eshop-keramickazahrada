@@ -741,9 +741,19 @@ pub async fn update_promotions(pool: &PgPool, cart_id: &str, codes: &[String], a
             }
         }
     }
-    let (ctx, items, methods) = promo_context(pool, &g).await?;
+    let (ctx, mut items, methods) = promo_context(pool, &g).await?;
     let currency = g.str("currency_code").unwrap_or("").to_string();
-    let actions = match promo::compute(pool, &to_apply, &ctx, &items, &methods, &existing, &currency).await? {
+    // Poukaz kryje i zlevněné výrobky a — když to zákazník nevypnul — balné
+    // a poštovné (12. 12. 2026).
+    let vouchers = super::project::voucher_codes(pool, &to_apply).await?;
+    let extras = super::project::voucher_covers_extras(g.cart.get("metadata"));
+    for (id, discountable) in super::project::voucher_line_overrides(pool, &g, !vouchers.is_empty(), extras).await? {
+        if let Some(it) = items.iter_mut().find(|i| i.id == id) {
+            it.is_discountable = discountable;
+        }
+    }
+    let voucher_postage = if extras { vouchers } else { Vec::new() };
+    let actions = match promo::compute(pool, &to_apply, &ctx, &items, &methods, &existing, &currency, &voucher_postage).await? {
         Ok(a) => a,
         Err(msg) => return Err(invalid(msg)),
     };

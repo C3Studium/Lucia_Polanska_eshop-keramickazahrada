@@ -151,4 +151,6 @@ const mockPasswordReset: PasswordResetEmailProps = {
   email: "jana.novakova@example.cz",
 }
 
-export default () => <PasswordResetEmailComponent {...mockPasswordReset} />
+const Preview = () => <PasswordResetEmailComponent {...mockPasswordReset} />
+Preview.displayName = "Preview"
+export default Preview

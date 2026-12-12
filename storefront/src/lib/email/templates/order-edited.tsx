@@ -181,4 +181,6 @@ const mockOrderEdited: OrderEditedEmailProps = {
   totalAfter: "1 160 Kč",
 }
 
-export default () => <OrderEditedEmailComponent {...mockOrderEdited} />
+const Preview = () => <OrderEditedEmailComponent {...mockOrderEdited} />
+Preview.displayName = "Preview"
+export default Preview

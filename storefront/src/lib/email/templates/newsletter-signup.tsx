@@ -287,4 +287,6 @@ const mockNewsletterSignup: NewsletterSignupEmailProps = {
   confirmLink: "https://keramickazahrada.cz/newsletter/confirm?token=abc123"
 }
 
-export default () => <NewsletterSignupEmail {...mockNewsletterSignup} />
+const Preview = () => <NewsletterSignupEmail {...mockNewsletterSignup} />
+Preview.displayName = "Preview"
+export default Preview
