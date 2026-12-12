@@ -60,7 +60,10 @@ export default function Intro ({
     // jedno slovo.
     const title1 = block?.title || "Vítejte"
     const title2 = block?.headline || "v Keramické"
-    const title3 = itemValue(block, "title3") || "Zahradě"
+    // Když řádek v `items` není (data ho nemají), upravuje se pole `title3` přímo
+    // na bloku — CMS anotaci pole mimo schéma přijme a uložení ho založí (12. 12. 2026).
+    const title3 = itemValue(block, "title3") || (block as { title3?: string } | undefined)?.title3 || "Zahradě"
+    const title3Path = itemFieldPath(block, "title3") ?? "title3"
     // Dva odstavce textu; migrace je uložila jako dvě <p> za sebou. Čtou se
     // z `body`, protože hranici odstavce nese jenom HTML — `bodyText` je po
     // `plainText()` jediná řádka, takže tohle vracelo oba odstavce slepené do
@@ -199,7 +202,7 @@ export default function Intro ({
                     cesta k poli se musí dopočítat — `itemFieldPath`. Bez téhle
                     anotace se dal řádek v CMS změnit, ale ne kliknutím na stránce,
                     na rozdíl od dvou řádků nad ním. */}
-                <h2 {...editable(block, itemFieldPath(block, "title3") ?? "")}>
+                <h2 {...editable(block, title3Path)}>
                     {charSplit(title3, isInView, line3Delay)}
                 </h2>
             </div>
