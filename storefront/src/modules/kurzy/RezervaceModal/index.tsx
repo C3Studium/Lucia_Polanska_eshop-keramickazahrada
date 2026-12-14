@@ -1444,7 +1444,18 @@ function RezervaceModalPanel({
                         </strong>
                         {quote && !quoteLoading ? (
                           <em>
-                            {TIER_LABEL[quote.tier]} · {czk(quote.per_person)}/os.
+                            {/* S dětmi neplatí jedna „cena za osobu" — rozpad
+                                dospělí × cena + děti × cena jako v souhrnu. */}
+                            {quote.children && quote.child_per_person !== undefined
+                              ? [
+                                  partySize - quote.children > 0
+                                    ? `${partySize - quote.children} × ${czk(quote.per_person)}`
+                                    : null,
+                                  `${quote.children} × ${czk(quote.child_per_person)} (dítě)`,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" + ")
+                              : `${TIER_LABEL[quote.tier]} · ${czk(quote.per_person)}/os.`}
                           </em>
                         ) : null}
                       </div>

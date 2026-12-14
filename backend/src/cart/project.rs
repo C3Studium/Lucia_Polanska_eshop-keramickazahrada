@@ -49,6 +49,11 @@ fn meta_true_or_str(meta: Option<&Value>, key: &str) -> bool {
     matches!(meta.and_then(|m| m.get(key)), Some(Value::Bool(true))) || matches!(meta.and_then(|m| m.get(key)), Some(Value::String(s)) if s == "true")
 }
 
+/// Výrobek na zakázku (`metadata.made_to_order`, jako `cart::routes` při přidání do košíku).
+pub fn is_made_to_order_product(meta: Option<&Value>) -> bool {
+    meta.and_then(|m| m.get("made_to_order")).is_some_and(truthy_js)
+}
+
 pub fn is_international_option(data: &Value) -> bool {
     data.get("international") == Some(&Value::Bool(true))
 }
@@ -622,7 +627,9 @@ pub async fn plan_packaging(pool: &PgPool, http: &reqwest::Client, g: &CartGraph
         }
         let meta = p.get("metadata");
         let class = shipping_class(meta);
-        let fragile = meta_true_or_str(meta, "fragile");
+        // Zakázka jede vždy jako křehký balík (Doprava a platba: „jen tak posíláme
+        // křehké kusy a zakázky“; texty.ts) — i bez příznaku `fragile` u výrobku.
+        let fragile = meta_true_or_str(meta, "fragile") || is_made_to_order_product(meta);
         let grams = p.get("weight").filter(|w| !w.is_null()).cloned().or_else(|| l.str("variant_id").and_then(|v| variant_weight.get(v)).cloned());
         let gf = grams.as_ref().and_then(Value::as_f64).unwrap_or(0.0);
         let weight = if gf.is_finite() && gf > 0.0 { json!(gf.round() as i64) } else { Value::Null };
@@ -974,6 +981,10 @@ mod tests {
 
     #[test]
     fn brief_per_piece() {
+        assert!(is_made_to_order_product(Some(&json!({ "made_to_order": true }))));
+        assert!(is_made_to_order_product(Some(&json!({ "made_to_order": "true" }))));
+        assert!(!is_made_to_order_product(Some(&json!({ "made_to_order": false }))));
+        assert!(!is_made_to_order_product(None));
         let m = merge_brief(Some(&json!({ "made_to_order": { "piece_key": "k-0" } })), 2, Some(1), Some(" Modrá "), Some(&["https://a/x.jpg".into(), "https://a/x.jpg".into()]), None);
         let mto = &m["made_to_order"];
         assert_eq!(mto["specification"], "Kus 2: Modrá");

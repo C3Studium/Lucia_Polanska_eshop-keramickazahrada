@@ -318,6 +318,19 @@ async fn run() -> Result<()> {
                 cfg.port
             );
             let state = Arc::new(AppState { cfg, db: pool, http, keys: Default::default(), auth: Default::default() });
+            if state.cfg.writes {
+                // Tabulky vlastních modulů (historie obchodu `shop_audit`) i nad databází Medusy.
+                match migrate::migrate_modules(&state.db).await {
+                    Ok(a) if !a.is_empty() => tracing::info!("moduly Rustu: migrace {}", a.join(", ")),
+                    Ok(_) => {}
+                    Err(e) => tracing::error!("moduly Rustu: migrace: {e:#}"),
+                }
+                match crate::auth::identity::ensure_bootstrap_admin(&state.db).await {
+                    Ok(true) => tracing::info!("založen správce obchodu z ADMIN_BOOTSTRAP_EMAIL"),
+                    Ok(false) => {}
+                    Err(e) => tracing::warn!(error = ?e, "správce z ADMIN_BOOTSTRAP_EMAIL se nepodařilo založit"),
+                }
+            }
             let listener = tokio::net::TcpListener::bind(addr).await?;
             axum::serve(listener, router(state))
                 .with_graceful_shutdown(async {

@@ -343,7 +343,10 @@ pub async fn validate_complete(pool: &PgPool, cart_id: &str) -> ApiResult<()> {
     if has_por && !methods.is_empty() && !pickup {
         return Err(na("U výrobku s cenou po domluvě zvolte prosím osobní odběr — poštovné domluvíme spolu s cenou a pošleme ho v e-mailu k zaplacení."));
     }
-    let fragile = g.items.iter().any(|l| meta_of(l).and_then(|m| m.get("fragile").cloned()).is_some_and(|v| truthy_js(&v)));
+    let fragile = g.items.iter().any(|l| {
+        let m = meta_of(l);
+        m.as_ref().and_then(|m| m.get("fragile")).is_some_and(truthy_js) || crate::cart::project::is_made_to_order_product(m.as_ref())
+    });
     if fragile && !pickup && methods.iter().any(|(m, _)| data_str(m, "id") == "balikovna") {
         return Err(na("Křehký výrobek nejde poslat do výdejního místa ani BOXu Balíkovny — zvolte prosím Balíkovnu na adresu, Českou poštu nebo osobní odběr."));
     }

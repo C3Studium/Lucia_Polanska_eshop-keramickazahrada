@@ -118,7 +118,7 @@ async fn dispatch(state: &Arc<AppState>, ev: Event) {
                 let _ = shop_defaults(pool, &ev.ids, true).await.map_err(|e| tracing::error!("[obchod] {e:#}"));
                 let _ = super::discountable::apply(pool, &ev.ids).await.map_err(|e| tracing::warn!("[discountable] {e:#}"));
                 let _ = assign_skus(pool, &ev.ids).await.map_err(|e| tracing::error!("[sku] {e:#}"));
-                let _ = backorder_default(pool, &ev.ids).await.map_err(|e| tracing::warn!("[backorder-default] {e:#}"));
+                let _ = backorder_default(pool, &ev.ids, true).await.map_err(|e| tracing::warn!("[backorder-default] {e:#}"));
                 let _ = inventory_levels(pool, &ev.ids, true).await.map_err(|e| tracing::warn!("[sklad] {e:#}"));
                 let _ = shipping_profile_default(pool, &ev.ids).await.map_err(|e| tracing::error!("[shipping-profile] {e:#}"));
                 let ctx = provoz::Ctx::new(state.db.clone(), state.http.clone(), state.cfg.clone());
@@ -162,7 +162,8 @@ async fn dispatch(state: &Arc<AppState>, ev: Event) {
             "product-variant.created" => {
                 let products = product_ids_of_variants(pool, &ev.ids).await?;
                 sale_refresh(state, &products).await;
-                let _ = backorder_default(pool, &products).await.map_err(|e| tracing::warn!("[backorder-default] {e:#}"));
+                // Jen nové varianty: o stávajících už rozhodl vypínač na výrobku.
+                let _ = backorder_default(pool, &ev.ids, false).await.map_err(|e| tracing::warn!("[backorder-default] {e:#}"));
                 let _ = inventory_levels(pool, &ev.ids, false).await.map_err(|e| tracing::warn!("[sklad] {e:#}"));
             }
             _ => {}
@@ -424,20 +425,23 @@ async fn assign_skus(pool: &PgPool, ids: &[String]) -> anyhow::Result<()> {
 }
 
 /// `default-backorder` (`lib/backorder-default.ts`): nové varianty běžných výrobků
-/// se prodávají i bez skladu (ne výprodej, zakázka, balíček).
-async fn backorder_default(pool: &PgPool, product_ids: &[String]) -> anyhow::Result<()> {
-    if product_ids.is_empty() {
+/// se prodávají i bez skladu (ne výprodej, zakázka, balíček). `by_product` = id jsou
+/// výrobky (`product.created`), jinak jen ty nové varianty — Medusa tu přepínala
+/// všechny varianty výrobku a přidání provedení tak vrátilo vypnuté „bez skladu".
+async fn backorder_default(pool: &PgPool, ids: &[String], by_product: bool) -> anyhow::Result<()> {
+    if ids.is_empty() {
         return Ok(());
     }
-    let ids: Vec<String> = sqlx::query_scalar(
+    let filtr = if by_product { "p.id = any($1)" } else { "v.id = any($1)" };
+    let ids: Vec<String> = sqlx::query_scalar(&format!(
         "select v.id from product_variant v join product p on p.id = v.product_id
-          where p.id = any($1) and p.deleted_at is null and v.deleted_at is null and not v.allow_backorder
+          where {filtr} and p.deleted_at is null and v.deleted_at is null and not v.allow_backorder
             and coalesce(p.metadata->'clearance', 'null'::jsonb) <> 'true'::jsonb
             and not exists (select 1 from product_production_profile pp where pp.product_id = p.id and pp.enabled and pp.deleted_at is null)
             and not exists (select 1 from bundledproduct_bundle_product_product l join bundle b on b.id = l.bundle_id and b.deleted_at is null
-                             where l.product_id = p.id and l.deleted_at is null)",
-    )
-    .bind(product_ids)
+                             where l.product_id = p.id and l.deleted_at is null)"
+    ))
+    .bind(ids)
     .fetch_all(pool)
     .await?;
     if !ids.is_empty() {

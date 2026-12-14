@@ -6,9 +6,9 @@
 //! - `GET /admin/workbench/discounts` — slevové kódy, kampaně, sezónní výběry a ceníky
 //!   se statistikou z posledních 1000 objednávek.
 //!
-//! Objednávky jako `query.graph` (`orders::build` — součty, položky, platby). Datum
-//! v `query.graph` je `Date`: `String(created_at)` dává „Sat Dec 05 2026 …“ — kde ho Medusa
-//! srovnává jako text, Rust taky (`js_date_str`).
+//! Objednávky jako `query.graph` (`orders::build` — součty, položky, platby). Medusa
+//! srovnávala `String(created_at)` („Sat Dec 05 2026 …“) jako text; Rust srovnává ISO v UTC
+//! (`iso_utc`), takže od–do sezónního výběru platí podle času.
 
 use std::{collections::HashMap, sync::Arc};
 
@@ -45,10 +45,11 @@ fn arr<'a>(v: Option<&'a Value>) -> &'a [Value] {
     v.and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[])
 }
 
-/// `String(date)` v JS (Node, TZ=UTC): „Sat Dec 05 2026 18:55:10 GMT+0000 (Coordinated Universal Time)“.
-pub fn js_date_str(iso_str: &str) -> String {
+/// Okamžik jako ISO v UTC s milisekundami — textové srovnání = časové
+/// (sezónní výběr od–do; „Sat Dec 05…“ by se řadilo podle dne v týdnu).
+fn iso_utc(iso_str: &str) -> String {
     match DateTime::parse_from_rfc3339(iso_str) {
-        Ok(d) => d.with_timezone(&Utc).format("%a %b %d %Y %H:%M:%S GMT+0000 (Coordinated Universal Time)").to_string(),
+        Ok(d) => d.with_timezone(&Utc).format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string(),
         Err(_) => iso_str.to_string(),
     }
 }
@@ -1187,15 +1188,35 @@ async fn discounts_inner(state: &AppState, expert: bool) -> ApiResult<Option<Val
     let selections = module_rows(pool, "seasonal_selection", "").await?;
     let sel_items = module_rows(pool, "seasonal_selection_item", "").await?;
 
-    // Posledních 1000 objednávek s položkami, jejich součty a slevami (kódy).
-    // Naměřeno: Medusa tenhle `query.graph` (`total` bez `version` a metod dopravy) nevyřídí,
-    // route chybu spolkne a statistika kódů je vždy prázdná (`orders_scanned: 0`). Rust totéž
-    // — výpočet níž zůstává pro den, kdy se dotaz v Meduse opraví.
-    let orders: Vec<Value> = Vec::new();
+    // Posledních 1000 nezrušených objednávek s položkami, jejich součty a slevami (kódy).
+    // Medusa tenhle `query.graph` nevyřídila (statistika kódů byla vždy prázdná,
+    // `orders_scanned: 0`); Rust čte tabulky přímo — aktuální verze objednávky,
+    // celkem z `order_summary`, položka = cena × množství − slevy.
+    let orders: Vec<Value> = sqlx::query_scalar::<_, Value>(
+        r#"select json_build_object(
+                'created_at', o.created_at,
+                'total', coalesce((s.totals->>'current_order_total')::float8, 0),
+                'items', coalesce((
+                    select json_agg(json_build_object(
+                        'product_id', li.product_id,
+                        'total', li.unit_price::float8 * oi.quantity::float8 - coalesce((select sum(a.amount)::float8 from order_line_item_adjustment a where a.item_id = li.id and a.deleted_at is null), 0),
+                        'adjustments', coalesce((select json_agg(json_build_object('code', a.code, 'amount', a.amount::float8)) from order_line_item_adjustment a where a.item_id = li.id and a.deleted_at is null), '[]'::json)
+                    ))
+                    from order_item oi join order_line_item li on li.id = oi.item_id and li.deleted_at is null
+                    where oi.order_id = o.id and oi.version = o.version and oi.deleted_at is null
+                ), '[]'::json))
+           from "order" o
+           left join order_summary s on s.order_id = o.id and s.version = o.version and s.deleted_at is null
+           where o.deleted_at is null and o.status::text <> 'canceled'
+           order by o.created_at desc, o.id
+           limit 1000"#,
+    )
+    .fetch_all(pool)
+    .await?;
     let scan: Vec<Scan> = orders
         .iter()
         .map(|o| Scan {
-            created: js_date_str(s(o, "created_at").unwrap_or_default()),
+            created: iso_utc(s(o, "created_at").unwrap_or_default()),
             total: num0(o.get("total")),
             items: arr(o.get("items"))
                 .iter()
@@ -1312,8 +1333,8 @@ async fn discounts_inner(state: &AppState, expert: bool) -> ApiResult<Option<Val
                     }
                 }
             }
-            let starts = s(sel, "starts_at").map(js_date_str);
-            let ends = s(sel, "ends_at").map(js_date_str);
+            let starts = s(sel, "starts_at").map(iso_utc);
+            let ends = s(sel, "ends_at").map(iso_utc);
             let (mut orders_n, mut revenue) = (0, 0.0);
             for o in &scan {
                 if starts.as_ref().is_some_and(|st| o.created < *st) || ends.as_ref().is_some_and(|e| o.created > *e) {

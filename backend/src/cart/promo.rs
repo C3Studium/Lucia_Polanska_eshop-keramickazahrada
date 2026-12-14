@@ -346,7 +346,13 @@ fn adjustment_amount(item: &CtxItem, app: &AppMethod, tax_incl: bool, applied: B
     }
 }
 
-fn actions_for_items(p: &Promotion, app: &AppMethod, items: &[CtxItem], applied: &mut HashMap<String, Bn>, allocation_override: Option<&str>) -> Vec<Action> {
+/// Procentní sleva v CZK na celé koruny (od půlky nahoru), nejvýš do zbytku ceny —
+/// jinak obchod ukazoval 204 Kč a brána strhla 203,50 (15 % ze 70 = 10,50).
+fn whole_crowns(amount: Bn, cap: Bn) -> Bn {
+    amount.round_dp(0).min(cap)
+}
+
+fn actions_for_items(p: &Promotion, app: &AppMethod, items: &[CtxItem], applied: &mut HashMap<String, Bn>, allocation_override: Option<&str>, whole: bool) -> Vec<Action> {
     let mut out = Vec::new();
     let allocation = app.allocation.clone().or(allocation_override.map(str::to_string)).unwrap_or_default();
     if items.is_empty() || app.target_type.is_empty() {
@@ -398,6 +404,7 @@ fn actions_for_items(p: &Promotion, app: &AppMethod, items: &[CtxItem], applied:
         let eff_max = if allocation == "once" { Some(Bn::int(remaining_quota.min(qty_n))) } else { max_q };
         let eff_alloc = if allocation == "once" { "each" } else { allocation.as_str() };
         let amount = adjustment_amount(i, app, p.is_tax_inclusive, applied_v, eff_max, eff_alloc, items_amount);
+        let amount = if whole { whole_crowns(amount, base.sub(applied_v)) } else { amount };
         if amount.lte(&Bn::ZERO) {
             continue;
         }
@@ -418,7 +425,7 @@ fn actions_for_items(p: &Promotion, app: &AppMethod, items: &[CtxItem], applied:
     out
 }
 
-fn actions_for_shipping(p: &Promotion, app: &AppMethod, methods: &[CtxMethod], applied: &mut HashMap<String, Bn>) -> Vec<Action> {
+fn actions_for_shipping(p: &Promotion, app: &AppMethod, methods: &[CtxMethod], applied: &mut HashMap<String, Bn>, whole: bool) -> Vec<Action> {
     let mut out = Vec::new();
     let mut list: Vec<&CtxMethod> = methods.iter().filter(|m| rules_valid(&app.target_rules, &m.json, Some("shipping_methods"))).collect();
     let allocation = app.allocation.clone().unwrap_or_default();
@@ -441,6 +448,7 @@ fn actions_for_shipping(p: &Promotion, app: &AppMethod, methods: &[CtxMethod], a
                 value = value.div(Bn::int(100)).mul(applicable);
             }
             let amount = value.min(applicable);
+            let amount = if whole { whole_crowns(amount, applicable) } else { amount };
             if amount.lte(&Bn::ZERO) {
                 continue;
             }
@@ -471,6 +479,7 @@ fn actions_for_shipping(p: &Promotion, app: &AppMethod, methods: &[CtxMethod], a
                 value = app.value.div(Bn::int(100)).mul(applicable);
             }
             let amount = value.min(applicable);
+            let amount = if whole { whole_crowns(amount, applicable) } else { amount };
             if amount.lte(&Bn::ZERO) {
                 continue;
             }
@@ -587,15 +596,16 @@ pub async fn compute(
         if !rules_valid(&p.rules, ctx, None) || !currency_ok {
             continue;
         }
+        let whole = app.mtype == "percentage" && currency.eq_ignore_ascii_case("czk");
         if p.ptype == "buyget" {
             actions.extend(actions_for_buyget(p, app, items, &mut applied, &mut eligible_buy, &mut eligible_target));
         } else if p.ptype == "standard" {
             let target_order = app.target_type == "order";
             if target_order || app.target_type == "items" {
-                actions.extend(actions_for_items(p, app, items, &mut applied, if target_order { Some("across") } else { None }));
+                actions.extend(actions_for_items(p, app, items, &mut applied, if target_order { Some("across") } else { None }, whole));
             }
             if app.target_type == "shipping_methods" {
-                actions.extend(actions_for_shipping(p, app, methods, &mut applied));
+                actions.extend(actions_for_shipping(p, app, methods, &mut applied, whole));
             }
         }
     }
@@ -634,7 +644,7 @@ fn spill_vouchers_to_shipping(promotions: &[Promotion], codes: &[String], vouche
             apply_to_quantity: None,
             buy_rules: Vec::new(),
         };
-        actions.extend(actions_for_shipping(p, &postage, methods, applied));
+        actions.extend(actions_for_shipping(p, &postage, methods, applied, false));
     }
 }
 
@@ -994,5 +1004,40 @@ mod voucher_postage_tests {
         let mut actions = used(1000);
         spill_vouchers_to_shipping(&[voucher(1000)], &code, &code, &ship(122), &mut HashMap::new(), &mut actions);
         assert_eq!(postage(&actions), 0.0);
+    }
+
+    fn pct(value: i64) -> Promotion {
+        let mut p = voucher(0);
+        p.code = "TESTKOD".into();
+        p.is_tax_inclusive = false;
+        if let Some(a) = p.app.as_mut() {
+            a.value = Bn::int(value);
+            a.mtype = "percentage".into();
+            a.target_type = "items".into();
+            a.allocation = Some("each".into());
+        }
+        p
+    }
+
+    fn item(id: &str, price: i64) -> CtxItem {
+        CtxItem { id: id.into(), quantity: Bn::int(1), subtotal: Bn::int(price), original_total: Bn::int(price), is_discountable: true, json: serde_json::json!({}) }
+    }
+
+    fn item_sum(actions: &[Action]) -> Vec<f64> {
+        actions.iter().filter_map(|a| if let Action::AddItem { amount, .. } = a { Some(amount.to_f64()) } else { None }).collect()
+    }
+
+    #[test]
+    fn percentage_in_czk_rounds_to_whole_crowns() {
+        // #126: 15 % ze 70 = 10,50 → 11 Kč (brána i obchod stejně).
+        let p = pct(15);
+        let app = p.app.clone().unwrap();
+        let a = actions_for_items(&p, &app, &[item("a", 70), item("b", 4)], &mut HashMap::new(), None, true);
+        assert_eq!(item_sum(&a), vec![11.0, 1.0]);
+        // Bez zaokrouhlení (EUR) zůstávají centy.
+        let a = actions_for_items(&p, &app, &[item("a", 70)], &mut HashMap::new(), None, false);
+        assert_eq!(item_sum(&a), vec![10.5]);
+        // Strop: nikdy víc než cena řádku.
+        assert_eq!(whole_crowns(Bn::parse("0.6").unwrap(), Bn::parse("0.4").unwrap()).to_f64(), 0.4);
     }
 }

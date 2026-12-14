@@ -773,7 +773,14 @@ const Shipping: React.FC<ShippingProps> = ({
                                 option.price_type !== "calculated" ||
                                 typeof total !== "number" ||
                                 fee <= 0 ||
-                                !cartHasFragile(cart as never)
+                                /* Zakázka jede taky jako křehká (backend
+                                   ji tak účtuje od 14. 12. 2026). */
+                                !(
+                                  cartHasFragile(cart as never) ||
+                                  (cart?.items ?? []).some((item) =>
+                                    isMadeToOrderLine(item as never)
+                                  )
+                                )
                               )
                                 return null
                               const money = (amount: number) =>

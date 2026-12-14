@@ -53,6 +53,10 @@ const clampQty = (value: number, max: number) =>
  */
 type Seller = { name: string; address: string; email: string }
 
+/** PSČ „397 01" a číslo domu se nesmí rozdělit na konci řádku (pevná mezera). */
+const keepTogether = (address: string) =>
+  address.replace(/(\d{3}) (\d{2})\b/g, "$1 $2").replace(/([^\s,]+) (\d+[a-z]?)(?=,|$)/gi, "$1 $2")
+
 const sellerOf = (facts: LegalFacts): Seller => ({
   name: fact("seller.name", facts) ?? "Lucie Polanská",
   address: fact("seller.address", facts) ?? "Putim 229, 397 01 Putim",
@@ -216,7 +220,7 @@ export default function WithdrawalFlow({
             <div>
               <dt>Adresát</dt>
               <dd>
-                {SELLER.name}, {SELLER.address}, {SELLER.email}
+                {SELLER.name}, {keepTogether(SELLER.address)}, {SELLER.email}
               </dd>
             </div>
             <div className={styles.factWide}>
@@ -327,7 +331,7 @@ export default function WithdrawalFlow({
       <section className={styles.block}>
         <h2 className={styles.legend}>Adresát</h2>
         <p className={styles.static}>
-          {SELLER.name}, {SELLER.address} · {SELLER.email}
+          {SELLER.name}, {keepTogether(SELLER.address)} · {SELLER.email}
         </p>
       </section>
 
@@ -672,7 +676,7 @@ function WithdrawalDone({
             Zboží nám prosím pošlete zpět nebo předejte nejpozději do 14 dnů na
             adresu{" "}
             <strong>
-              {confirmation?.return_address || `${SELLER.name}, ${SELLER.address}`}
+              {keepTogether(confirmation?.return_address || `${SELLER.name}, ${SELLER.address}`)}
             </strong>
             . Lhůta je zachovaná, když zásilku odešlete před jejím uplynutím;
             keramiku pečlivě zabalte, přímé náklady na vrácení nesete vy.

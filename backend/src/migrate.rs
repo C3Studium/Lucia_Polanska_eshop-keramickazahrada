@@ -139,10 +139,46 @@ pub enum Outcome {
     UpToDate,
 }
 
+/// Migrace vlastních modulů Rustu (tabulky, o kterých Medusa neví — např. `shop_audit`).
+/// Mají vlastní knihu `rs_module_migrations`, takže se pustí i nad databází, kterou ještě
+/// sdílí Medusa (její schéma se nemění), i nad databází Rustu (po `MIGRATIONS`).
+/// Názvy shodné s e-shopem FOM a šablonou, odkud modul přišel (kniha se nepustí dvakrát).
+pub const MODULE_MIGRATIONS: &[(&str, &str)] = &[
+    ("0010_shop_audit", include_str!("../migrations/0010_shop_audit.sql")),
+];
+
+pub async fn migrate_modules(pool: &PgPool) -> Result<Vec<&'static str>> {
+    let mut tx = pool.begin().await?;
+    sqlx::raw_sql(
+        "CREATE TABLE IF NOT EXISTS rs_module_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())",
+    )
+    .execute(&mut *tx)
+    .await?;
+    let done: BTreeSet<String> = sqlx::query("select name from rs_module_migrations").fetch_all(&mut *tx).await?.iter().map(|r| r.get::<String, _>(0)).collect();
+    let mut applied = Vec::new();
+    for (name, sql) in MODULE_MIGRATIONS {
+        if done.contains(*name) {
+            continue;
+        }
+        sqlx::raw_sql(sql).execute(&mut *tx).await.with_context(|| format!("migrace modulu {name}"))?;
+        sqlx::query("insert into rs_module_migrations (name) values ($1)").bind(*name).execute(&mut *tx).await?;
+        applied.push(*name);
+    }
+    tx.commit().await?;
+    Ok(applied)
+}
+
 pub async fn migrate(pool: &PgPool, writes: bool) -> Result<Outcome> {
     let tables = public_tables(pool).await?;
     let has_ledger = tables.contains("rs_migrations");
     if tables.contains("mikro_orm_migrations") && !has_ledger {
+        // Schéma Medusy se nechá být; vlastní moduly Rustu se ale doplní (jen se zápisem).
+        if writes {
+            let applied = migrate_modules(pool).await?;
+            if !applied.is_empty() {
+                println!("Moduly Rustu: {}", applied.join(", "));
+            }
+        }
         return Ok(Outcome::SharedWithMedusa(check(pool).await?));
     }
     if !tables.is_empty() && !has_ledger {
@@ -177,5 +213,6 @@ pub async fn migrate(pool: &PgPool, writes: bool) -> Result<Outcome> {
         applied.push(*name);
     }
     tx.commit().await?;
+    applied.extend(migrate_modules(pool).await?);
     Ok(if applied.is_empty() { Outcome::UpToDate } else { Outcome::Applied(applied) })
 }
