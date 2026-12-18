@@ -57,6 +57,7 @@ mod uploads;
 pub(crate) mod made_to_order;
 mod variants;
 mod vouchers;
+mod osirele;
 pub(crate) mod vyprodeje;
 pub(crate) mod gift_vouchers;
 mod texty;
@@ -153,6 +154,7 @@ pub fn routes(r: Router<Arc<AppState>>) -> Router<Arc<AppState>> {
     let r = variants::routes(r);
     let r = stock_batch::routes(r);
     let r = vouchers::routes(r);
+    let r = osirele::routes(r);
     let r = vyprodeje::routes(r);
     let r = gift_vouchers::routes(r);
     let r = texty::routes(r);

@@ -201,8 +201,18 @@ pub async fn shipping_rates(State(state): State<Arc<AppState>>) -> Response {
 /// Přihlášení zákazníků, jejichž záznam zákazníka chybí nebo je měkce smazaný
 /// (`najdiOsireleUcty`); chyba kontroly = prázdný seznam s hláškou (úvodní stránka nespadne).
 pub async fn osirele_ucty(State(state): State<Arc<AppState>>) -> Response {
-    let r: Result<Vec<Value>, ApiError> = async {
-        let pool = &state.db;
+    match najdi_osirele_ucty(&state.db).await {
+        Ok(v) => Json(json!({ "ucty": v })).into_response(),
+        Err(e) => {
+            tracing::error!("[osiřelé účty] kontrola selhala: {e:?}");
+            Json(json!({ "ucty": [], "chyba": "Kontrolu se nepodařilo provést." })).into_response()
+        }
+    }
+}
+
+/// `najdiOsireleUcty` — nálezy pro GET i pro opravu (POST, `write/osirele.rs`).
+pub(crate) async fn najdi_osirele_ucty(pool: &sqlx::PgPool) -> Result<Vec<Value>, ApiError> {
+    {
         let ids = sqlx::query("select id, app_metadata from auth_identity where deleted_at is null order by id").fetch_all(pool).await?;
         let mut linked: Vec<(String, String)> = vec![];
         for r in &ids {
@@ -261,14 +271,6 @@ pub async fn osirele_ucty(State(state): State<Arc<AppState>>) -> Response {
                 json!({ "identityId": aid, "email": email, "customerId": cid, "stav": "chybi" })
             })
             .collect())
-    }
-    .await;
-    match r {
-        Ok(v) => Json(json!({ "ucty": v })).into_response(),
-        Err(e) => {
-            tracing::error!("[osiřelé účty] kontrola selhala: {e:?}");
-            Json(json!({ "ucty": [], "chyba": "Kontrolu se nepodařilo provést." })).into_response()
-        }
     }
 }
 
