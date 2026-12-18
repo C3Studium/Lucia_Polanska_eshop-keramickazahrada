@@ -81,6 +81,7 @@ pub fn router(state: Arc<AppState>) -> Router<Arc<AppState>> {
         )
         .route("/store/orders/{id}/guest-edit/catalog", get(edit::catalog))
         .route("/store/orders/{id}/documents", get(documents::get))
+        .route("/store/orders/{id}/documents/{key}/file", get(documents::file))
         .route("/store/orders/{id}/delivery", post(delivery::post).route_layer(denik(true)).route_layer(writes()))
         .route(
             "/store/made-to-order/{order_id}/notes",

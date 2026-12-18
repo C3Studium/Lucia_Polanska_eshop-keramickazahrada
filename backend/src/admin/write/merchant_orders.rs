@@ -150,6 +150,40 @@ async fn transition(State(state): State<Arc<AppState>>, Path(order_id): Path<Str
     }
 }
 
+/// `stage: "voucher_confirmed"` — objednávka jen s elektronickými poukazy: ověří, že každý
+/// poukaz existuje, je zaplacený a platný (kód funguje), a objednávku uzavře jako vyřízenou
+/// (`shipped`, zapsáno jako skutečnost). Zákazníkovi nic nepíše — poukaz už dostal e-mailem.
+async fn confirm_voucher(state: &Arc<AppState>, order_id: &str, by: Option<String>) -> ApiResult<Value> {
+    let order = crate::checkout::graph::order(&state.db, order_id, &["id", "items.*"]).await.map_err(ApiError::Other)?;
+    let Some(order) = order else {
+        return Err(ApiError::NotFound("Objednávka nebyla nalezena.".into()));
+    };
+    if !crate::admin::merchant_orders::is_electronic_voucher_order(&Value::Object(order)) {
+        return Err(ApiError::Invalid("Tohle není objednávka elektronického poukazu.".into()));
+    }
+    let rows = sqlx::query("select code, status, payment_status from gift_voucher where order_id = $1 and deleted_at is null")
+        .bind(order_id)
+        .fetch_all(&state.db)
+        .await?;
+    if rows.is_empty() {
+        return Err(ApiError::NotAllowed("Poukaz k objednávce zatím nevznikl — vznikne po zaplacení objednávky.".into()));
+    }
+    for r in &rows {
+        let code: Option<String> = r.get("code");
+        let status: Option<String> = r.get("status");
+        let paid: Option<String> = r.get("payment_status");
+        let code = code.unwrap_or_default();
+        if paid.as_deref() != Some("paid") {
+            return Err(ApiError::NotAllowed(format!("Poukaz {code} ještě není zaplacený.")));
+        }
+        if status.as_deref() != Some("active") {
+            return Err(ApiError::NotAllowed(format!("Poukaz {code} není platný (stav: {}).", status.unwrap_or_default())));
+        }
+    }
+    transition_state(&state.db, order_id, "shipped", by, Some("Elektronický poukaz ověřen — funguje.".into()), false, None, true).await?;
+    Ok(json!({ "confirmed": true, "vouchers": rows.len() }))
+}
+
 async fn transition_inner(state: &Arc<AppState>, order_id: &str, by: Option<String>, bytes: &axum::body::Bytes) -> ApiResult<Value> {
     // `req.body.stage` bez validátoru: jiné tělo než objekt = bez fáze.
     let body = match crate::body::parse(bytes)? {
@@ -157,6 +191,10 @@ async fn transition_inner(state: &Arc<AppState>, order_id: &str, by: Option<Stri
         _ => Map::new(),
     };
     let stage = body.get("stage").and_then(Value::as_str).unwrap_or("").to_string();
+    // Elektronický poukaz (18. 12. 2026): jediný krok — „Poukaz funguje“.
+    if stage == "voucher_confirmed" {
+        return confirm_voucher(state, order_id, by).await;
+    }
     if !matches!(stage.as_str(), "received" | "working" | "shipping" | "payment_problem" | "cancelled" | "shipped" | "handover_confirmed" | "pickup_collected") {
         return Err(ApiError::Invalid("Neplatný stav objednávky.".into()));
     }

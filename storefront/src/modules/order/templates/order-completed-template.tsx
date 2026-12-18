@@ -593,24 +593,42 @@ export default async function OrderCompletedTemplate({
                     </div>
                   </div>
                   <ul className={s.documentList}>
-                    {documents.map((doc) => (
-                      <li key={doc.key}>
-                        <a
-                          href={doc.url}
-                          download={doc.filename}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={s.documentLink}
-                        >
-                          <span aria-hidden="true" className={s.documentIcon}>PDF</span>
-                          <span className={s.documentText}>
-                            <strong>{doc.title}</strong>
-                            {doc.note ? <small>{doc.note}</small> : null}
-                          </span>
-                          <span aria-hidden="true" className={s.documentArrow}>↓</span>
-                        </a>
-                      </li>
-                    ))}
+                    {documents.map((doc) => {
+                      /* Přes adresu obchodu (18. 12. 2026): náhled se otevře
+                         v prohlížeči a stažený soubor má český název
+                         („Potvrzení objednávky 133.pdf"), ne klíč úložiště. */
+                      const base = `/api/objednavka/${order.id}/dokument/${encodeURIComponent(doc.key)}`
+                      const tokenQuery = selfServiceToken ? `token=${encodeURIComponent(selfServiceToken)}` : ""
+                      const previewHref = tokenQuery ? `${base}?${tokenQuery}` : base
+                      const downloadHref = `${base}?${tokenQuery ? `${tokenQuery}&` : ""}stahnout=1`
+                      return (
+                        <li key={doc.key} className={s.documentRow}>
+                          <a
+                            href={previewHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={s.documentLink}
+                            aria-label={`Náhled: ${doc.title}`}
+                          >
+                            <span aria-hidden="true" className={s.documentIcon}>PDF</span>
+                            <span className={s.documentText}>
+                              <strong>{doc.title}</strong>
+                              {doc.note ? <small>{doc.note}</small> : null}
+                            </span>
+                            <span aria-hidden="true" className={s.documentPreview}>Náhled</span>
+                          </a>
+                          <a
+                            href={downloadHref}
+                            download
+                            className={s.documentDownload}
+                            aria-label={`Stáhnout: ${doc.title}`}
+                            title="Stáhnout PDF"
+                          >
+                            <span aria-hidden="true">↓</span>
+                          </a>
+                        </li>
+                      )
+                    })}
                   </ul>
                   {!documents.some((doc) => doc.key.startsWith("faktura")) && (
                     <p className={s.documentHint}>Fakturu sem přidáme, jakmile ji vystavíme.</p>

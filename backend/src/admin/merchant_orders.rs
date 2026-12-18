@@ -186,6 +186,20 @@ pub fn ship_gate_reason(order: &Value, changes: &[Value], po: Option<&Value>) ->
     None
 }
 
+/// Objednávka jen s elektronickými poukazy (18. 12. 2026): nic se nebalí ani neposílá,
+/// poukaz odejde e-mailem sám po zaplacení. Studio místo „Začít připravovat“ nabídne
+/// jediný krok — potvrdit, že poukaz funguje (`stage: "voucher_confirmed"`).
+pub fn is_electronic_voucher_order(order: &Value) -> bool {
+    let goods: Vec<&Value> = arr(order.get("items")).iter().filter(|i| !crate::provoz::customer_email::is_service_line(i)).collect();
+    !goods.is_empty()
+        && goods.iter().all(|i| {
+            let m = i.get("metadata");
+            let kind = m.and_then(|m| m.get("gift_voucher_kind")).and_then(Value::as_str);
+            let email = m.and_then(|m| m.get("gift_voucher_recipient_email")).and_then(Value::as_str).is_some_and(|e| !e.trim().is_empty());
+            kind == Some("electronic") || (kind.is_none_or(str::is_empty) && email)
+        })
+}
+
 /// `isPersonalPickupOrder` (doprava bez načtené volby — `provider_id` prázdné).
 pub fn is_personal_pickup(order: &Value) -> bool {
     let methods: Vec<(Map<String, Value>, String)> = arr(order.get("shipping_methods"))
@@ -434,6 +448,7 @@ pub fn to_row(state: &Value, order: Option<&Value>, po: Option<&Value>, changes:
         "fulfillment_status": opt("fulfillment_status"),
         "has_fulfillment": fulfillments.iter().any(|f| !truthy(f.get("canceled_at"))),
         "is_personal_pickup": is_personal_pickup(&o),
+        "is_electronic_voucher": is_electronic_voucher_order(&o),
         "pickup_payment_due": stage != "cancelled" && pickup_payment_id(&o).is_some_and(|p| !p.is_empty()),
         "dobirka_waiting": stage == "shipped"
             && payments.iter().any(|p| s(p, "provider_id") == Some(DOBIRKA_PROVIDER_ID) && !truthy(p.get("captured_at")) && !truthy(p.get("canceled_at"))),

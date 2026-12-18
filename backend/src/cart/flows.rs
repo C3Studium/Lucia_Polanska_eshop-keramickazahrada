@@ -586,6 +586,7 @@ async fn refresh_shipping(pool: &PgPool, g: &CartGraph) -> ApiResult<()> {
     }
     let ids: Vec<String> = g.methods.iter().filter_map(|m| m.str("shipping_option_id").map(str::to_string)).collect();
     let options = cart_options(pool, g, Some(&ids)).await?;
+    let paid_later = shipping_paid_later(pool, g).await?;
     let cleanup = g.methods.len() > 1;
     let vids: Vec<String> = g.items.iter().filter_map(|l| l.str("variant_id").map(str::to_string)).collect();
     let variants = pricing::load_variants(pool, &vids).await?;
@@ -617,7 +618,12 @@ async fn refresh_shipping(pool: &PgPool, g: &CartGraph) -> ApiResult<()> {
         // server — web metadata dopravy nastavit neumí), jinak cena volby.
         let manual = m.row.get("metadata").and_then(|x| x.get("manual_amount")).filter(|v| v.is_number()).cloned();
         let calculated = o.calculated_amount();
-        ch.extend(money("amount", manual.as_ref().or(calculated.as_ref())));
+        if manual.is_none() {
+            ch.insert("metadata".into(), paid_later_metadata(m.row.get("metadata"), paid_later, calculated.as_ref()));
+        }
+        let zero = json!(0);
+        let amount = if manual.is_none() && paid_later { Some(&zero) } else { manual.as_ref().or(calculated.as_ref()) };
+        ch.extend(money("amount", amount));
         ch.insert("is_tax_inclusive".into(), json!(o.tax_inclusive()));
         update_row(pool, "cart_shipping_method", &m.row, &ch).await?;
     }
@@ -1104,6 +1110,34 @@ pub async fn update_item(pool: &PgPool, cart_id: &str, item_id: &str, quantity: 
 
 // ── doprava do košíku ───────────────────────────────────────────────────────────
 
+/// Košík jen s výrobky „cena po domluvě“ (18. 12. 2026): zákazník si dopravu vybere,
+/// ale zaplatí ji až s domluvenou cenou. Doprava v košíku je proto za 0 Kč a cena volby
+/// se uloží do `metadata.quoted_amount` — admin ji uvidí u objednávky a vyplní do
+/// e-mailu s cenou (`send_agreed_price`, pole Poštovné).
+pub async fn shipping_paid_later(pool: &PgPool, g: &model::CartGraph) -> ApiResult<bool> {
+    let goods: Vec<&model::Line> = g.items.iter().filter(|l| !super::project::is_service_line(&l.row)).collect();
+    let pids: Vec<String> = goods.iter().filter_map(|l| l.str("product_id").map(str::to_string)).collect();
+    if goods.is_empty() || pids.len() != goods.len() {
+        return Ok(false);
+    }
+    let metas: Vec<Option<Value>> = sqlx::query_scalar("select metadata from product where id = any($1) and deleted_at is null").bind(&pids).fetch_all(pool).await?;
+    let distinct = pids.iter().collect::<std::collections::HashSet<_>>().len();
+    Ok(metas.len() == distinct && metas.iter().all(|m| super::project::is_price_on_request(m.as_ref())))
+}
+
+/// Částka a metadata dopravy: běžně cena volby, u „ceny po domluvě“ 0 Kč + `quoted_amount`.
+fn paid_later_metadata(current: Option<&Value>, paid_later: bool, quoted: Option<&Value>) -> Value {
+    let mut m = current.and_then(Value::as_object).cloned().unwrap_or_default();
+    if paid_later {
+        m.insert("paid_later".into(), json!(true));
+        m.insert("quoted_amount".into(), quoted.cloned().unwrap_or(Value::Null));
+    } else {
+        m.remove("paid_later");
+        m.remove("quoted_amount");
+    }
+    Value::Object(m)
+}
+
 /// `addShippingMethodToCartWorkflow`.
 pub async fn add_shipping_method(pool: &PgPool, cart_id: &str, options: &[(String, Value)]) -> ApiResult<()> {
     let g = model::load(pool, cart_id).await?.ok_or_else(|| ApiError::NotFound(format!("Cart id not found: {cart_id}")))?;
@@ -1120,6 +1154,7 @@ pub async fn add_shipping_method(pool: &PgPool, cart_id: &str, options: &[(Strin
         return Err(invalid(format!("Shipping options with IDs {} do not have a price", missing.join(", "))));
     }
     let items: Vec<Obj> = g.items.iter().map(|l| l.row.clone()).collect();
+    let paid_later = shipping_paid_later(pool, &g).await?;
     let mut rows = Vec::new();
     for (id, data) in options {
         let o = found.iter().find(|o| o.id() == id).expect("ověřeno");
@@ -1130,7 +1165,13 @@ pub async fn add_shipping_method(pool: &PgPool, cart_id: &str, options: &[(Strin
         let mut row = Map::new();
         row.insert("id".into(), json!(ids::entity_id("casm")));
         row.insert("shipping_option_id".into(), json!(id));
-        row.extend(money("amount", o.calculated_amount().as_ref()));
+        let calculated = o.calculated_amount();
+        if paid_later {
+            row.extend(money("amount", Some(&json!(0))));
+            row.insert("metadata".into(), paid_later_metadata(None, true, calculated.as_ref()));
+        } else {
+            row.extend(money("amount", calculated.as_ref()));
+        }
         row.insert("is_tax_inclusive".into(), json!(o.tax_inclusive()));
         row.insert("data".into(), validated);
         row.insert("name".into(), o.obj.get("name").cloned().unwrap_or(Value::Null));

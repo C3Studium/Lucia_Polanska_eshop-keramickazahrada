@@ -802,6 +802,40 @@
 
 .documentArrow { font-size: 1.15rem; opacity: .6; }
 
+/* Řádek dokumentu (18. 12. 2026): náhled (celý řádek) + samostatné stažení. */
+.documentRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+}
+
+.documentPreview {
+  color: rgb(var(--ink-05-rgb) / .62);
+  font: 400 max(var(--text-min, 0px), calc(.85rem * var(--read, 1))) / 1 "Sansation-Regular", sans-serif;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  text-decoration-color: rgb(var(--ink-05-rgb) / .3);
+}
+
+.documentLink:hover .documentPreview { color: inherit; text-decoration-color: currentColor; }
+
+.documentDownload {
+  display: grid;
+  place-items: center;
+  min-width: 3.25rem;
+  color: inherit;
+  font-size: 1.15rem;
+  text-decoration: none;
+  border-left: 1px solid var(--line);
+  transition: background-color .2s ease;
+
+  span { opacity: .6; }
+}
+
+.documentDownload:hover { background: rgb(var(--ink-05-rgb) / .035); }
+.documentDownload:hover span { opacity: 1; }
+.documentDownload:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+
 .documentHint {
   margin: 1rem 0 0;
   color: rgb(var(--ink-05-rgb) / .62);

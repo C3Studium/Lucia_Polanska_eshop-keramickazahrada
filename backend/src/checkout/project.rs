@@ -339,10 +339,9 @@ pub async fn validate_complete(pool: &PgPool, cart_id: &str) -> ApiResult<()> {
         methods.push((m.row.clone(), provider.unwrap_or_default()));
     }
     let pickup = is_personal_pickup(&methods);
-    let has_por = g.items.iter().any(|l| meta_of(l).is_some_and(|m| cp::is_price_on_request(Some(&m))));
-    if has_por && !methods.is_empty() && !pickup {
-        return Err(na("U výrobku s cenou po domluvě zvolte prosím osobní odběr — poštovné domluvíme spolu s cenou a pošleme ho v e-mailu k zaplacení."));
-    }
+    // Cena po domluvě (18. 12. 2026): doprava je volná — u košíku jen s takovými výrobky
+    // stojí v košíku 0 Kč a poštovné se zaplatí s domluvenou cenou
+    // (`cart::flows::shipping_paid_later`).
     let fragile = g.items.iter().any(|l| {
         let m = meta_of(l);
         m.as_ref().and_then(|m| m.get("fragile")).is_some_and(truthy_js) || crate::cart::project::is_made_to_order_product(m.as_ref())

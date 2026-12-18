@@ -117,6 +117,15 @@ fn private_key(v: &str) -> Option<String> {
     safe.then_some(key)
 }
 
+/// Adresa, ze které jde soubor stáhnout teď hned: trvalá adresa soukromého dokladu se
+/// podepíše na 5 minut, jiná adresa (veřejná, iDoklad) zůstane, jak je.
+pub fn fetchable_url(v: &str) -> String {
+    match (signer(), private_key(v)) {
+        (Some(s), Some(key)) => presign(s, &key, ADMIN_TTL, Utc::now()),
+        _ => v.to_string(),
+    }
+}
+
 /// Middleware jako `signPrivateFilesInStoreResponses`: JSON odpovědi Rustu s trvalou adresou
 /// dokladu se přepíšou na podepsané odkazy. Odpovědi přeposlané Meduse (`x-engine: medusa`)
 /// už podepsala ona.

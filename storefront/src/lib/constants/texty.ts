@@ -91,7 +91,7 @@ export const TEXTY_DEFAULTS = {
   "pokladna.doprava_zakazka":
     "Zakázkovou výrobu posíláme jen jako křehký balík. Nebo si pro ni můžete přijet do ateliéru.",
   "pokladna.doprava_cena_po_domluve":
-    "V košíku máte výrobek s cenou po domluvě. Vyberte si tady, jak vám ho mám doručit; posílám jen jako křehký balík, nebo si pro kus můžete přijet do ateliéru. Cenu výrobku vám pak pošlu e-mailem a zaplatíte ji až potom.",
+    "V košíku máte výrobek s cenou po domluvě. Vyberte si tady, jak vám ho mám doručit; posílám jen jako křehký balík, nebo si pro kus můžete přijet do ateliéru. Cenu výrobku i poštovné vám pak pošlu e-mailem a zaplatíte je až potom — teď za dopravu nic neplatíte.",
 
   "pokladna.platba_uvod":
     "Vyberte si způsob platby. V dalším kroku uvidíte celou objednávku a teprve pak budete platit.",
