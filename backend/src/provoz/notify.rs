@@ -317,8 +317,9 @@ async fn send_email(ctx: &Ctx, row_id: &str, n: &NewNotification) -> Result<Opti
 }
 
 async fn send_quota_warning(ctx: &Ctx, limit: f64, day: &str) {
-    let Some(to) = ctx.env.owner_email.clone() else {
-        tracing::error!("[resend] Denní strop e-mailů je vyčerpaný, ale nemám komu to říct — OWNER_NOTIFICATION_EMAIL není nastavená.");
+    let (_, owner) = super::settings::notification_addresses(&ctx.db, &ctx.env).await;
+    let Some(to) = owner else {
+        tracing::error!("[resend] Denní strop e-mailů je vyčerpaný, ale nemám komu to říct — adresa majitele není nastavená (Nastavení → E-maily, ani env OWNER_NOTIFICATION_EMAIL).");
         return;
     };
     let title = "Došel denní limit odesílání e-mailů";
