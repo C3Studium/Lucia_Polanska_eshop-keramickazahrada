@@ -387,7 +387,9 @@ async fn orders_inner(state: &AppState, raw: &[(String, String)], limit: i64, of
             "captured": jn(captured),
             "refunded": jn(refunded),
             "paid": jn(round2(captured - refunded)),
-            "items_count": arr(o.get("items")).len(),
+            // Bez balného a doběrečného (18. 12. 2026) — stejně jako `item_count` v merchant-orders.
+            "items_count": arr(o.get("items")).iter().filter(|i| !crate::provoz::customer_email::is_service_line(i)).count(),
+            "is_electronic_voucher": crate::admin::merchant_orders::is_electronic_voucher_order(o),
             "stage": st.and_then(|x| x.get("stage")).cloned().unwrap_or(Value::Null),
             "stage_changed_at": st.and_then(|x| x.get("stage_changed_at")).cloned().unwrap_or(Value::Null),
             "made_to_order": production.is_some(),
