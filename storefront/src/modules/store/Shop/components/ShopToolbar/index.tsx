@@ -2,7 +2,15 @@
 
 import { useEffect, useId, useRef, useState } from "react"
 import type { FilterChip, ShopSort } from "../../types"
+import CustomSelect from "@modules/common/components/custom-select"
 import styles from "./style.module.scss"
+
+const SORT_OPTIONS: { value: ShopSort; label: string }[] = [
+  { value: "featured", label: "Doporučené" },
+  { value: "newest", label: "Nejnovější" },
+  { value: "price-asc", label: "Cena od nejnižší" },
+  { value: "price-desc", label: "Cena od nejvyšší" },
+]
 
 /**
  * Co znamená „Doporučené" (§ 5 ZOS — u řazení musí být řečeno, podle čeho).
@@ -124,23 +132,19 @@ export default function ShopToolbar({ chips, count, search, sort, filtersOpen = 
           {filterLabel}{chips.length ? <b>{chips.length}</b> : null}
         </button>
 
-        {/* Obal je `div`, ne `label`: tlačítko s vysvětlením uvnitř `label`
-            by bylo neplatné HTML (dva ovládací prvky v jednom popisku). */}
+        {/* Řazení je vlastní rozbaleník (18. 12. 2026), ne systémový <select>. */}
         <div className={styles.sort}>
-          <label className={styles.sortLabel}>
-            <span>Řazení</span>
-            <select
+          <div className={styles.sortLabel}>
+            <span aria-hidden="true">Řazení</span>
+            <CustomSelect
+              className={styles.sortSelect}
               aria-label="Seřadit produkty"
               aria-describedby={sortHintId}
               value={sort}
-              onChange={(event) => onSort(event.target.value as ShopSort)}
-            >
-              <option value="featured">Doporučené</option>
-              <option value="newest">Nejnovější</option>
-              <option value="price-asc">Cena od nejnižší</option>
-              <option value="price-desc">Cena od nejvyšší</option>
-            </select>
-          </label>
+              options={SORT_OPTIONS}
+              onChange={onSort}
+            />
+          </div>
           <SortExplanation panelId={sortHintId} />
         </div>
       </div>

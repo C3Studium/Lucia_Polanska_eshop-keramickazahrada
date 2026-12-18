@@ -51,7 +51,6 @@
   background: rgb(var(--white-rgb) / .55);
 
   span { color: var(--grey-02); font-size: clamp(.75rem, .93vw, .9rem); letter-spacing: .1em; text-transform: uppercase; }
-  select { border: 0;  background: transparent; color: var(--black-03); font: inherit; font-size: clamp(1rem, .85vw, 1.15rem); cursor: pointer; }
 }
 
 /* Popisek a select v jednom `label`; obal `.sort` je `div`, protože vedle
@@ -63,8 +62,14 @@
    „Řazení", skrytý pod md) na něj tak nedosáhnou. */
 .sortLabel {
   display: contents;
+}
 
-  select { margin-left: auto; }
+/* Vlastní rozbaleník řazení (18. 12. 2026): drží se vpravo u tlačítka „i",
+   kroužek ostření kreslí celá pilulka (.sort:has), ne tlačítko samo. */
+.sortSelect {
+  margin-left: auto;
+
+  button:focus-visible { outline: none; }
 }
 
 /* Vysvětlení řazení „Doporučené" (§ 5 ZOS). Kroužek s „i" jako přepínač —
@@ -134,7 +139,7 @@
 .filterButton:focus-visible,
 .chips button:focus-visible,
 .search:has(input:focus-visible),
-.sort:has(select:focus-visible) { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 2px; }
+.sort:has(.sortSelect button:focus-visible) { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: 2px; }
 
 .chips {
   display: flex;
@@ -189,7 +194,7 @@
 
 /* Telefon: dotykový cíl aspoň ~44 px (Apple HIG), 20. 11. 2026 — naměřeno pod 40 px. */
 @media (orientation: portrait) and (max-width: 599.98px), (orientation: landscape) and (max-height: 500px) {
-  .sort select { min-height: 3.5rem; }
+  .sortSelect button { min-height: 3.5rem; }
   /* Kolečko „i" zůstává malé, dotyková plocha kolem něj ~45 px. */
   .sortInfoButton { position: relative; }
   .sortInfoButton::after { content: ""; position: absolute; top: -1rem; right: -1rem; bottom: -1rem; left: -1rem; }

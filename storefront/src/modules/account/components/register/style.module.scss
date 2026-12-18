@@ -70,6 +70,12 @@
   box-shadow: none !important;
 }
 
+/* Předvolba telefonu (+420) je vysoká jako pole vedle ní — registrace má pole
+   nižší než výchozí rámeček, předvolba by jinak přečnívala (18. 12. 2026). */
+.root .form .fields :global(select) {
+  height: clamp(2.6rem, 6.5vh, 3.4rem) !important;
+}
+
 .root .form .fields :global(label) {
   transform: none !important; /* bez posunu po vyplnění (15. 11. 2026) */
   left: .875rem !important;

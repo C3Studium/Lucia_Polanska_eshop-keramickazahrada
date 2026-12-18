@@ -370,7 +370,8 @@ pub fn to_row(state: &Value, order: Option<&Value>, po: Option<&Value>, changes:
         _ => None,
     };
     let items = arr(o.get("items"));
-    let item_count = items.iter().fold(0.0, |a, i| {
+    // Balné a doběrečné nejsou zboží — „2 položky" u dvou výrobků, ne 4.
+    let item_count = items.iter().filter(|i| !crate::provoz::customer_email::is_service_line(i)).fold(0.0, |a, i| {
         let q = i.get("quantity");
         a + if truthy(q) { js_number(q) } else { 0.0 }
     });
