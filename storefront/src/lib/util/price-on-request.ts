@@ -1,5 +1,5 @@
 import { isMadeToOrderLine } from "@lib/util/commission"
-import { TEXTY_DEFAULTS } from "@lib/constants/texty"
+import { TEXTY_DEFAULTS, type ShopTexty } from "@lib/constants/texty"
 
 /**
  * „Cena po domluvě" — zakázka, jejíž cenu Lucie domluví až po objednávce
@@ -65,10 +65,6 @@ export const PRICE_ON_REQUEST_PRODUCT_NOTE =
 export const PRICE_ON_REQUEST_SUMMARY_NOTE =
   TEXTY_DEFAULTS["kosik.cena_po_domluve"]
 
-/** Věta u tlačítka, když se při objednání neplatí nic. */
-export const PRICE_ON_REQUEST_ZERO_NOTE =
-  TEXTY_DEFAULTS["pokladna.cena_po_domluve_nula"]
-
 /**
  * Tlačítko odeslání objednávky za 0 Kč.
  *
@@ -106,20 +102,21 @@ export const isZeroChargeCart = (
   (cart?.items?.length ?? 0) > 0 &&
   Number(chargeNow ?? cart?.total ?? 0) <= 0.005
 
-/** Věta u tlačítka, když celou objednávku pokryl dárkový poukaz. */
-export const VOUCHER_ZERO_NOTE = TEXTY_DEFAULTS["kosik.poukaz_vse"]
-
 /** Název platby u objednávky zaplacené celou dárkovým poukazem. */
 export const VOUCHER_PAYMENT_TITLE = "Uhrazeno dárkovým poukazem"
 
-/** Texty kroku Platba / Přehled pro objednávku za 0 — podle toho, proč je 0. */
+/**
+ * Texty kroku Platba / Přehled pro objednávku za 0 — podle toho, proč je 0.
+ * `texty` = znění z administrace (Texty obchodu); bez nich platí výchozí.
+ */
 export const zeroChargeCopy = (
-  cart: { items?: LineLike[] | null } | null | undefined
+  cart: { items?: LineLike[] | null } | null | undefined,
+  texty: ShopTexty = TEXTY_DEFAULTS
 ) =>
   hasPriceOnRequestLine(cart?.items)
     ? {
         heading: "Teď nic neplatíte",
-        note: PRICE_ON_REQUEST_ZERO_NOTE,
+        note: texty["pokladna.cena_po_domluve_nula"],
         title: "Bez platby při objednání",
         reviewLabel: "Teď se nic neplatí",
         reviewNote:
@@ -128,7 +125,7 @@ export const zeroChargeCopy = (
       }
     : {
         heading: "Zaplaceno dárkovým poukazem",
-        note: VOUCHER_ZERO_NOTE,
+        note: texty["kosik.poukaz_vse"],
         title: VOUCHER_PAYMENT_TITLE,
         reviewLabel: VOUCHER_PAYMENT_TITLE,
         reviewNote: "k úhradě nezbývá nic",

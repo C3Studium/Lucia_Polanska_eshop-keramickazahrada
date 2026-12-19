@@ -122,7 +122,7 @@ const Payment = ({
     cart,
     chargeSplit(productionMode, cart?.total ?? 0).now
   )
-  const zeroCopy = zeroChargeCopy(cart)
+  const zeroCopy = zeroChargeCopy(cart, texty)
 
   /*
    * "Zaplatím při vyzvednutí" exists only for Osobní odběr — the customer collects from the
@@ -404,7 +404,7 @@ const Payment = ({
           {zeroCharge && (
             <div className={styles.methodIntro} data-testid="zero-charge-payment">
               <span>{zeroCopy.heading}</span>
-              <p>{zeroCopy.note}</p>
+              {zeroCopy.note && <p>{zeroCopy.note}</p>}
             </div>
           )}
           {zeroCharge && (
@@ -448,7 +448,7 @@ const Payment = ({
                       ? texty["pokladna.platba_zaloha_kartou"]
                       : hasComgate
                         ? texty["pokladna.platba_uvod"]
-                        : "Platit budete bezpečně až v dalším kroku."}
+                        : texty["checkout.payment_2"]}
                   </p>
                 )}
                 {dobirkaBlockedByPickupPoint && !depositByCard && (

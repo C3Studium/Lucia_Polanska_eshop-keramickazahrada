@@ -237,7 +237,7 @@ const Addresses = ({
 
                   {sameAsBilling ? (
                     <Text className={s.note}>
-                      Použijeme stejnou adresu jako pro doručení.
+                      {texty["checkout.addresses_2"]}
                     </Text>
                   ) : (
                     <>

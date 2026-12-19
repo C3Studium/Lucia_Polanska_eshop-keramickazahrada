@@ -38,21 +38,28 @@ fn resolve(stored: Option<&Value>) -> Map<String, Value> {
 fn odpoved(settings: &Map<String, Value>) -> Value {
     let off: Map<String, Value> = settings.get("shop_texts_off").and_then(Value::as_object).map(|o| o.iter().filter(|(_, v)| v.is_boolean()).map(|(k, v)| (k.clone(), v.clone())).collect()).unwrap_or_default();
     let updated = settings.get("shop_texts_updated_at").and_then(Value::as_str).filter(|s| !s.is_empty());
+    let n = nahledy();
+    let mut texty = resolve(settings.get("shop_texts"));
+    // Věty, jejichž úprava by se na webu neprojevila (má je blok na straně Web,
+    // nebo je zákazník nevidí) — důvody ve storefrontu `lib/studio-preview/vety.ts`.
+    texty.retain(|k, _| !n["vynechat"].as_array().is_some_and(|v| v.iter().any(|x| x == k.as_str())));
     json!({
-        "texty": resolve(settings.get("shop_texts")),
+        "texty": texty,
         "ulozene": settings.get("shop_texts").cloned().unwrap_or(json!({})),
         "vypnute": off,
         "updated_at": updated,
         "storefront_url": storefront_url(),
-        // Kde se která věta ukazuje — ukázková stránka obchodu pro náhled ve Studiu
-        // (19. 12. 2026). Vygenerováno z míst, kde obchod větu čte (`texty["…"]`).
-        "nahledy": nahledy(),
+        // Kde se která věta ukazuje — stránka (u pokladny i krok) pro náhled ve Studiu.
+        // Větu na ní najde obchod podle `#veta=<klíč>`; seznam píše
+        // `storefront/scripts/texty-nahledy.mjs`.
+        "nahledy": n["nahledy"],
+        "nahledy_nazvy": n["nazvy"],
     })
 }
 
-fn nahledy() -> Value {
+fn nahledy() -> &'static Value {
     static N: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
-    N.get_or_init(|| serde_json::from_str(include_str!("texty_nahledy.json")).unwrap_or_else(|_| json!({}))).clone()
+    N.get_or_init(|| serde_json::from_str(include_str!("texty_nahledy.json")).unwrap_or_else(|_| json!({})))
 }
 
 async fn load(state: &AppState) -> ApiResult<Map<String, Value>> {
@@ -128,9 +135,15 @@ mod nahledy_test {
     #[test]
     fn nahledy_se_nactou() {
         let n = super::nahledy();
-        let m = n.as_object().expect("objekt");
-        assert!(m.len() > 200, "jen {} vět", m.len());
-        assert_eq!(m["kosik.prazdny"], "/cz/cart");
-        assert!(m.values().all(|v| v.as_str().is_some_and(|p| p.starts_with("/cz/"))));
+        let m = n["nahledy"].as_object().expect("objekt");
+        assert_eq!(m["pokladna.platba_uvod"], "/cz/checkout?step=payment&ukazka=1");
+        assert!(m.values().all(|v| n["nazvy"][v.as_str().unwrap()].is_string()));
+        // Každá věta má buď místo, nebo důvod, proč se nenabízí.
+        let vynechat: Vec<&str> = n["vynechat"].as_array().unwrap().iter().filter_map(|v| v.as_str()).collect();
+        for k in &super::vychozi().shop_text_keys {
+            assert!(m.contains_key(k.as_str()) != vynechat.contains(&k.as_str()), "{k}");
+        }
+        let o = super::odpoved(&Default::default());
+        assert!(o["texty"].get("kosik.prazdny").is_none() && o["texty"].get("pokladna.platba_uvod").is_some());
     }
 }

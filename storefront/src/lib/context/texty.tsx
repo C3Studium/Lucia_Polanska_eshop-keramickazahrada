@@ -1,6 +1,7 @@
 "use client"
 
-import { createContext, useContext, type ReactNode } from "react"
+import dynamic from "next/dynamic"
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
 
 import {
   TEXTY_DEFAULTS,
@@ -20,6 +21,18 @@ import {
  * Mimo poskytovatele platí výchozí znění z kódu, aby komponenta nikdy
  * nevykreslila prázdno.
  */
+/** Náhled Texty obchodu ve Studiu; stáhne se jen v jeho rámu. */
+const UkazkaVety = dynamic(() => import("@modules/studio-preview/ukazka-vety"), { ssr: false })
+
+/** Běží stránka v rámu Studia na stejném webu? Cizí rodič čtení adresy nepustí. */
+const vRamuStudia = (): boolean => {
+  try {
+    return window.parent !== window && window.parent.location.pathname.startsWith("/studio")
+  } catch {
+    return false
+  }
+}
+
 const TextyContext = createContext<ShopTexty | null>(null)
 
 export function TextyProvider({
@@ -29,7 +42,15 @@ export function TextyProvider({
   texty: ShopTexty
   children: ReactNode
 }) {
-  return <TextyContext.Provider value={texty}>{children}</TextyContext.Provider>
+  const [studio, setStudio] = useState(false)
+  useEffect(() => setStudio(vRamuStudia()), [])
+
+  return (
+    <TextyContext.Provider value={texty}>
+      {children}
+      {studio && <UkazkaVety texty={texty} />}
+    </TextyContext.Provider>
+  )
 }
 
 export const useTexty = (): ShopTexty =>

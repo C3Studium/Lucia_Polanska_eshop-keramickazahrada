@@ -554,6 +554,12 @@ const strankySkupinami = vsechnyStranky
     .map(({ page }) => page)
 
 export default defineSite({
+    /* Ikona aplikace Studia na ploše počítače a telefonu — logo dílny
+       (stejné soubory jako ikony webu v `app/layout.tsx`). */
+    ...({
+        favicon: { src: '/icon-512.png', sizes: '512x512' },
+        appleIcon: { src: '/apple-touch-icon.png', sizes: '180x180' },
+    } as object),
     pages: strankySkupinami,
     surfaces,
     /*
