@@ -109,6 +109,19 @@ export const useCopy = <T,>(copy: Localized<T>): T => {
   return merged as T
 }
 
+/**
+ * Texty šablony, která se posílá jen česky (kurzy, kampaně): ostatní jazyky
+ * dostanou totéž znění — tak, jak to bylo, když věty stály přímo v šabloně.
+ */
+export const csOnly = <T,>(cs: T): Localized<T> => ({ cs, sk: cs, pl: cs, de: cs, en: cs })
+
+/**
+ * Dosadí do věty skutečné hodnoty za `{značky}` („Částku {castka} vám vracím…").
+ * Věta tak jde ve Studiu upravit celá; značky editor hlídá, ať nezmizí.
+ */
+export const fill = (text: string, values: Record<string, string | number>): string =>
+  Object.entries(values).reduce((out, [mark, value]) => out.split(`{${mark}}`).join(String(value)), text)
+
 /** Datum podle jazyka e-mailu — pro šablony, které formátují samy. */
 export const useFormatDate = () => {
   const locale = useEmailLocale()

@@ -13,6 +13,7 @@ import {
   P,
   Signature,
 } from "../components/email-ui"
+import { csOnly, fill, useCopy } from "../components/email-i18n"
 import { NewsletterSenderLine } from "./newsletter-blocks"
 
 type BundlePublishedEmailProps = {
@@ -47,6 +48,25 @@ type BundlePublishedEmailProps = {
   unsubscribeLink?: string
 }
 
+/** Texty upravitelné ve Studiu → E-maily; `{značky}` doplňuje šablona. */
+export const COPY = csOnly({
+  preview: "Nový balíček {balicek} — kousky, které se k sobě hodí.",
+  eyebrow: "Z dílny",
+  title: "Nový balíček",
+  accent: "z dílny.",
+  intro: "dala jsem dohromady několik kousků, které se k sobě hodí — a společně vyjdou levněji než po jednom. Ráda vám ho ukážu.",
+  bundleHeading: "Balíček",
+  bundleContents: "Co je v balíčku",
+  summary: "Souhrn",
+  separatelyLabel: "Jednotlivě",
+  bundlePriceLabel: "Cena balíčku",
+  saving: "Oproti nákupu po jednom ušetříte {uspora}.",
+  viewBundle: "Prohlédnout balíček",
+  askBundle: "Kdybyste se chtěli na balíček zeptat, uveďte prosím jeho označení: {oznaceni}",
+  unsubscribeBefore: "Tento e-mail dostáváte, protože jste se přihlásili k odběru novinek na keramickazahrada.cz a odběr potvrdili. Odhlásit se můžete kdykoli",
+  unsubscribeLinkText: "zde",
+})
+
 function BundlePublishedEmailComponent({ bundle, customer, unsubscribeLink }: BundlePublishedEmailProps) {
   const formatter = new Intl.NumberFormat("cs-CZ", {
     style: "currency",
@@ -64,21 +84,21 @@ function BundlePublishedEmailComponent({ bundle, customer, unsubscribeLink }: Bu
       0
     ) || 0
   const savings = itemsTotal - bundle.total_price
+  const t = useCopy(COPY)
 
   return (
-    <EmailLayout preview={`Nový balíček ${bundle.name} — kousky, které se k sobě hodí.`}>
-      <Eyebrow index="01">Z dílny</Eyebrow>
-      <EmailH1 accent="z dílny.">Nový balíček</EmailH1>
+    <EmailLayout preview={fill(t.preview, { balicek: bundle.name })}>
+      <Eyebrow index="01">{t.eyebrow}</Eyebrow>
+      <EmailH1 accent={t.accent}>{t.title}</EmailH1>
 
       <Greeting name={customer?.first_name} />
       <P>
-        dala jsem dohromady několik kousků, které se k sobě hodí — a společně
-        vyjdou levněji než po jednom. Ráda vám ho ukážu.
+        {t.intro}
       </P>
 
       {/* Balíček */}
       <Section style={{ margin: "32px 0 0" }}>
-        <Eyebrow index="02">Balíček</Eyebrow>
+        <Eyebrow index="02">{t.bundleHeading}</Eyebrow>
         <Text
           style={{
             fontFamily: brand.serif,
@@ -95,7 +115,7 @@ function BundlePublishedEmailComponent({ bundle, customer, unsubscribeLink }: Bu
 
       {/* Co je v balíčku */}
       <Section style={{ margin: "24px 0 0" }}>
-        <Eyebrow index="03">Co je v balíčku</Eyebrow>
+        <Eyebrow index="03">{t.bundleContents}</Eyebrow>
         {bundle.items?.map((item, i) => (
           <Row key={item.id} style={{ borderTop: `1px solid ${brand.line}` }}>
             <Column
@@ -186,9 +206,9 @@ function BundlePublishedEmailComponent({ bundle, customer, unsubscribeLink }: Bu
 
       {/* Souhrn */}
       <Section style={{ margin: "32px 0 0" }}>
-        <Eyebrow index="04">Souhrn</Eyebrow>
+        <Eyebrow index="04">{t.summary}</Eyebrow>
         <LedgerRow
-          label="Jednotlivě"
+          label={t.separatelyLabel}
           value={
             <span style={{ textDecoration: "line-through" }}>
               {formatPrice(itemsTotal)}
@@ -197,7 +217,7 @@ function BundlePublishedEmailComponent({ bundle, customer, unsubscribeLink }: Bu
           tone="clay"
         />
         <LedgerRow
-          label="Cena balíčku"
+          label={t.bundlePriceLabel}
           value={formatPrice(bundle.total_price)}
           strong
         />
@@ -206,17 +226,16 @@ function BundlePublishedEmailComponent({ bundle, customer, unsubscribeLink }: Bu
 
       {savings > 0 ? (
         <Note tone="olive">
-          Oproti nákupu po jednom ušetříte {formatPrice(savings)}.
+          {fill(t.saving, { uspora: formatPrice(savings) })}
         </Note>
       ) : null}
 
       <ButtonRow>
-        <EmailButton href={bundle.bundle_url}>Prohlédnout balíček</EmailButton>
+        <EmailButton href={bundle.bundle_url}>{t.viewBundle}</EmailButton>
       </ButtonRow>
 
       <P small>
-        Kdybyste se chtěli na balíček zeptat, uveďte prosím jeho označení:{" "}
-        {bundle.id}
+        {fill(t.askBundle, { oznaceni: bundle.id })}
       </P>
 
       {unsubscribeLink ? (
@@ -224,14 +243,12 @@ function BundlePublishedEmailComponent({ bundle, customer, unsubscribeLink }: Bu
           style={{ borderTop: `1px solid ${brand.line}`, margin: "32px 0 0" }}
         >
           <P small style={{ margin: "16px 0 0" }}>
-            Tento e-mail dostáváte, protože jste se přihlásili k odběru novinek
-            na keramickazahrada.cz a odběr potvrdili. Odhlásit se můžete
-            kdykoli{" "}
+            {t.unsubscribeBefore}{" "}
             <Link
               href={unsubscribeLink}
               style={{ color: brand.ink, textDecoration: "underline" }}
             >
-              zde
+              {t.unsubscribeLinkText}
             </Link>
             .
           </P>

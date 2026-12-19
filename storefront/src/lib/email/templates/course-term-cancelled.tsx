@@ -11,6 +11,7 @@ import {
   P,
   Signature,
 } from "../components/email-ui"
+import { csOnly, fill, useCopy } from "../components/email-i18n"
 import { storefrontBase } from "../shared/storefront-url"
 
 interface CourseTermCancelledEmailProps {
@@ -37,6 +38,26 @@ interface CourseTermCancelledEmailProps {
   refundedAutomatically?: boolean
 }
 
+/** Texty upravitelné ve Studiu → E-maily; `{značky}` doplňuje šablona. */
+export const COPY = csOnly({
+  preview: "Termín kurzu {kurz} musím zrušit — omlouvám se.",
+  eyebrow: "Kurz · zrušený termín",
+  title: "Termín kurzu se ruší,",
+  accent: "omlouvám se.",
+  intro: "moc se omlouvám — termín kurzu, na který jste měli rezervaci, musím zrušit. Mrzí mě to, a tady je, co to pro vás znamená.",
+  courseLabel: "Kurz",
+  originalDate: "Původní termín",
+  placeLabel: "Kde",
+  personsLabel: "Počet osob",
+  paidLabel: "Zaplaceno",
+  moneyBack: "Částku {castka} vám vracím zpět na účet, ze kterého jste platili — obvykle dorazí do několika dní. Nemusíte nic dělat.",
+  moneyBackManual: "Zaplacenou částku vám vrátím v plné výši. Ozvu se vám co nejdřív kvůli vrácení peněz — nemusíte nic dělat.",
+  moneyBackOnSite: "Částku {castka} jste platili u mě na místě, takže vám ji vrátím stejnou cestou — ozvu se vám co nejdřív a domluvíme se, jak vám ji předat. Nemusíte nic dělat.",
+  newTerms: "Jakmile vypíšu nové termíny, najdete je na webu v sekci Kurzy — budu ráda, když si některý vyberete. A s čímkoli mi napište na info@keramickazahrada.cz, odpovídám sama.",
+  pickNewTerm: "Vybrat nový termín",
+  closing: "Omlouvám se a děkuji za pochopení,",
+})
+
 function CourseTermCancelledEmailComponent({
   customerName = "Vážený zákazníku",
   courseTitle = "Kurz točení pro dospělé",
@@ -50,26 +71,26 @@ function CourseTermCancelledEmailComponent({
 }: CourseTermCancelledEmailProps) {
   const base = storefrontBase()
   const coursesUrl = base ? `${base}/kurzy` : ""
+  const t = useCopy(COPY)
   return (
-    <EmailLayout preview={`Termín kurzu ${courseTitle} musím zrušit — omlouvám se.`}>
-      <Eyebrow>Kurz · zrušený termín</Eyebrow>
-      <EmailH1 accent="omlouvám se.">Termín kurzu se ruší,</EmailH1>
+    <EmailLayout preview={fill(t.preview, { kurz: courseTitle })}>
+      <Eyebrow>{t.eyebrow}</Eyebrow>
+      <EmailH1 accent={t.accent}>{t.title}</EmailH1>
 
       <Greeting name={customerName} />
       <P>
-        moc se omlouvám — termín kurzu, na který jste měli rezervaci, musím
-        zrušit. Mrzí mě to, a tady je, co to pro vás znamená.
+        {t.intro}
       </P>
 
-      <LedgerRow label="Kurz" value={courseTitle} />
-      <LedgerRow label="Původní termín" value={courseDate} />
-      <LedgerRow label="Kde" value={courseLocation} />
+      <LedgerRow label={t.courseLabel} value={courseTitle} />
+      <LedgerRow label={t.originalDate} value={courseDate} />
+      <LedgerRow label={t.placeLabel} value={courseLocation} />
       <LedgerRow
-        label="Počet osob"
+        label={t.personsLabel}
         value={`${partySize} ${partySize === 1 ? "osoba" : partySize < 5 ? "osoby" : "osob"}`}
       />
       {paidOnline || paidOnSite ? (
-        <LedgerRow label="Zaplaceno" value={totalAmount} strong tone="clay" />
+        <LedgerRow label={t.paidLabel} value={totalAmount} strong tone="clay" />
       ) : null}
       <LedgerEnd />
 
@@ -81,37 +102,32 @@ function CourseTermCancelledEmailComponent({
       {paidOnline ? (
         refundedAutomatically ? (
           <Note tone="clay">
-            Částku {totalAmount} vám vracím zpět na účet, ze kterého jste
-            platili — obvykle dorazí do několika dní. Nemusíte nic dělat.
+            {fill(t.moneyBack, { castka: totalAmount })}
           </Note>
         ) : (
           <Note tone="clay">
-            Zaplacenou částku vám vrátím v plné výši. Ozvu se vám co nejdřív
-            kvůli vrácení peněz — nemusíte nic dělat.
+            {t.moneyBackManual}
           </Note>
         )
       ) : paidOnSite ? (
         <Note tone="clay">
-          Částku {totalAmount} jste platili u mě na místě, takže vám ji vrátím
-          stejnou cestou — ozvu se vám co nejdřív a domluvíme se, jak vám ji
-          předat. Nemusíte nic dělat.
+          {fill(t.moneyBackOnSite, { castka: totalAmount })}
         </Note>
       ) : null}
 
       <P>
-        Jakmile vypíšu nové termíny, najdete je na webu v sekci Kurzy — budu
-        ráda, když si některý vyberete. A s čímkoli mi napište na info@keramickazahrada.cz, odpovídám sama.
+        {t.newTerms}
       </P>
 
       {coursesUrl ? (
         <ButtonRow>
           <EmailButton href={coursesUrl} variant="ghost">
-            Vybrat nový termín
+            {t.pickNewTerm}
           </EmailButton>
         </ButtonRow>
       ) : null}
 
-      <Signature closing="Omlouvám se a děkuji za pochopení," />
+      <Signature closing={t.closing} />
     </EmailLayout>
   )
 }

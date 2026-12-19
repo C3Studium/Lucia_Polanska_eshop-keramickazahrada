@@ -12,6 +12,7 @@ import {
   P,
   Signature,
 } from "../components/email-ui"
+import { csOnly, fill, useCopy } from "../components/email-i18n"
 
 /**
  * Zpráva majitelky všem účastníkům termínu („zpozdím se o 30 minut",
@@ -36,6 +37,20 @@ interface CourseMessageEmailProps {
   canReply?: boolean
 }
 
+/** Texty upravitelné ve Studiu → E-maily; `{značky}` doplňuje šablona. */
+export const COPY = csOnly({
+  preview: "Zpráva ke kurzu {kurz} — {termin}.",
+  eyebrow: "Kurz · zpráva z dílny",
+  courseLabel: "Kurz",
+  whenLabel: "Kdy",
+  placeLabel: "Kde",
+  whyCourse: "Píšu vám, protože máte rezervaci na tenhle termín.",
+  replyHere: "Kdybyste se potřebovali ozvat, stačí na tento e-mail odpovědět.",
+  replyContact: "Kdybyste se potřebovali ozvat, napište mi na {email} nebo zavolejte na {telefon}.",
+  viewReservation: "Zobrazit rezervaci",
+  closing: "Těším se na vás,",
+})
+
 function CourseMessageEmailComponent({
   customerName = "Vážený zákazníku",
   courseTitle = "Kurz točení pro dospělé",
@@ -45,33 +60,32 @@ function CourseMessageEmailComponent({
   reservationLink = "",
   canReply = false,
 }: CourseMessageEmailProps) {
+  const t = useCopy(COPY)
   return (
-    <EmailLayout preview={`Zpráva ke kurzu ${courseTitle} — ${courseDate}.`}>
-      <Eyebrow>Kurz · zpráva z dílny</Eyebrow>
+    <EmailLayout preview={fill(t.preview, { kurz: courseTitle, termin: courseDate })}>
+      <Eyebrow>{t.eyebrow}</Eyebrow>
       <EmailH1 accent={courseDate}>{courseTitle}</EmailH1>
 
       <Greeting name={customerName} />
       <P style={{ whiteSpace: "pre-line" }}>{message}</P>
 
-      <LedgerRow label="Kurz" value={courseTitle} />
-      <LedgerRow label="Kdy" value={courseDate} />
-      <LedgerRow label="Kde" value={courseLocation} />
+      <LedgerRow label={t.courseLabel} value={courseTitle} />
+      <LedgerRow label={t.whenLabel} value={courseDate} />
+      <LedgerRow label={t.placeLabel} value={courseLocation} />
       <LedgerEnd />
 
       <P small>
-        Píšu vám, protože máte rezervaci na tenhle termín.
-        {canReply
-          ? " Kdybyste se potřebovali ozvat, stačí na tento e-mail odpovědět."
-          : ` Kdybyste se potřebovali ozvat, napište mi na ${CONTACT_EMAIL} nebo zavolejte na ${CONTACT_PHONE}.`}
+        {t.whyCourse}{" "}
+        {canReply ? t.replyHere : fill(t.replyContact, { email: CONTACT_EMAIL, telefon: CONTACT_PHONE })}
       </P>
 
       {reservationLink ? (
         <ButtonRow>
-          <EmailButton href={reservationLink}>Zobrazit rezervaci</EmailButton>
+          <EmailButton href={reservationLink}>{t.viewReservation}</EmailButton>
         </ButtonRow>
       ) : null}
 
-      <Signature closing="Těším se na vás," />
+      <Signature closing={t.closing} />
     </EmailLayout>
   )
 }
