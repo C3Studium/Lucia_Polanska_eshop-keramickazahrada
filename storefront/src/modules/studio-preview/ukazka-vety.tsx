@@ -89,6 +89,13 @@ const prvniViditelny = (selektory: string[]): HTMLElement | null => {
   return null
 }
 
+/** Řádek vedle sebe (flex bez zalomení): věta vložená dovnitř by zmáčkla sousedy. */
+const jeRadek = (prvek: Element | null): boolean => {
+  if (!prvek) return false
+  const styl = getComputedStyle(prvek)
+  return styl.display.endsWith("flex") && styl.flexDirection.startsWith("row") && styl.flexWrap === "nowrap"
+}
+
 /** Postaví větu na její místo. Vrací false, když místo na stránce (ještě) není. */
 const vlozit = (klic: string, text: string, misto: MistoVety, vypnuta: boolean, nouzove: boolean): boolean => {
   const veta = document.createElement("p")
@@ -108,10 +115,13 @@ const vlozit = (klic: string, text: string, misto: MistoVety, vypnuta: boolean, 
     return true
   }
 
-  const kotva = prvniViditelny([...(misto.kde ?? []), ...(nouzove ? ["h1", "h2"] : [])])
-  if (!kotva) return false
+  const nalezena = prvniViditelny([...(misto.kde ?? []), ...(nouzove ? ["h1", "h2"] : [])])
+  if (!nalezena) return false
+  let kotva: HTMLElement = nalezena
+  const dovnitr = misto.jak === "do" && !jeRadek(kotva)
+  while (!dovnitr && jeRadek(kotva.parentElement) && kotva.parentElement!.tagName !== "MAIN") kotva = kotva.parentElement!
   // Vedle obyčejného odstavce vypadá věta jako on; jinde má velikost běžného textu stránky.
-  const jakoSoused = misto.jak !== "do" && kotva.tagName === "P" && typeof kotva.className === "string" && kotva.className
+  const jakoSoused = !dovnitr && kotva.tagName === "P" && typeof kotva.className === "string" && kotva.className
   if (jakoSoused) veta.className = kotva.className
   else {
     const odstavec = Array.from(document.querySelectorAll("main p")).find(jeVidet)
@@ -121,7 +131,7 @@ const vlozit = (klic: string, text: string, misto: MistoVety, vypnuta: boolean, 
   Object.assign(vzhled, { margin: "12px 0", flex: "0 0 auto", gridColumn: "1 / -1", maxWidth: "100%", whiteSpace: "normal" })
   Object.assign(veta.style, vzhled)
 
-  if (misto.jak === "do") kotva.append(veta)
+  if (dovnitr) kotva.append(veta)
   else if (misto.jak === "pred") kotva.before(veta)
   else kotva.after(veta)
   if (jeVidet(veta)) return true
