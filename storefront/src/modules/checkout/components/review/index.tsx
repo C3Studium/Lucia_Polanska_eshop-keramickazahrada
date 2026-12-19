@@ -166,6 +166,17 @@ const Review = ({
     (!cartNeedsShipping(cart) || (cart.shipping_methods?.length ?? 0) > 0) &&
     (cart.payment_collection || paidByGiftcard || comgateMethod || zeroCharge)
 
+  /* Který krok chybí — Přehled místo prázdna pošle tam (viz `review-missing`). */
+  const missingStep = !cart.shipping_address
+    ? { step: "address", text: "Chybí doručovací adresa.", button: "Doplnit adresu" }
+    : cartNeedsShipping(cart) && !(cart.shipping_methods?.length ?? 0)
+      ? { step: "delivery", text: "Ještě není vybraná doprava.", button: "Vybrat dopravu" }
+      : {
+          step: "payment",
+          text: `Částka k úhradě se změnila na ${convertToLocale({ amount: chargeNow, currency_code: cart?.currency_code ?? "czk" })} — vyberte prosím, jak ji zaplatíte.`,
+          button: "Vybrat platbu",
+        }
+
   /* Čím se platí — ComGate cesta ještě nemá platební relaci (zakládá se až
      tlačítkem), takže se metoda čte z `?method=`; ostatní z relace na košíku
      (tatáž, podle které `PaymentButton` volí svou variantu). */
@@ -457,6 +468,26 @@ const Review = ({
                 <p className={styles.gateHint}>{gateHint}</p>
               ) : null}
             </motion.div>
+          </motion.div>
+        )}
+        {/* Přehled bez splněných kroků (19. 12. 2026): třeba poukaz přestal pokrývat
+            poštovné, k úhradě je najednou 102,- a platba ještě není vybraná. Dřív
+            tu zůstal prázdný box a člověk nevěděl, co dál. */}
+        {isOpen && !previousStepsCompleted && (
+          <motion.div
+            className={styles.content}
+            key="review-missing"
+            variants={contentVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+          >
+            <div className={styles.missingStep} data-testid="review-missing-step">
+              <p>{missingStep.text}</p>
+              <a href={`?step=${missingStep.step}`} className={styles.missingStepButton}>
+                {missingStep.button}
+              </a>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

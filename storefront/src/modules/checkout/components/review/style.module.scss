@@ -585,3 +585,34 @@
   vertical-align: middle;
   opacity: .48;
 }
+
+/* Přehled, kterému chybí krok (19. 12. 2026) — věta a tlačítko zpět na ten krok,
+   místo prázdného boxu. */
+.missingStep {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(.75rem, 1.4vh, 1.1rem) clamp(1rem, 1.6vw, 1.6rem);
+  padding: clamp(1rem, 2vh, 1.5rem) 0;
+
+  p {
+    margin: 0;
+    flex: 1 1 22rem;
+    font: 400 max(var(--text-min, 0px), calc(clamp(1rem, calc(1.3vw * var(--ui-scale)), 1.3rem) * var(--read, 1))) / 1.5 "Sansation-Regular", sans-serif;
+  }
+}
+
+.missingStepButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1.4em;
+  border-radius: 999px;
+  background: #1f1d1a;
+  color: #fbe8d9;
+  text-decoration: none;
+  font: 400 max(var(--text-min, 0px), calc(clamp(.95rem, calc(1.15vw * var(--ui-scale)), 1.15rem) * var(--read, 1))) / 1 "Sansation-Regular", sans-serif;
+
+  &:hover { background: #000; }
+  &:focus-visible { outline: 2px solid #1f1d1a; outline-offset: 3px; }
+}

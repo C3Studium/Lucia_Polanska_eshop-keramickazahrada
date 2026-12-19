@@ -4,6 +4,7 @@ import { convertToLocale } from "@lib/util/money"
 import { PLATCE_DPH } from "@lib/util/dph"
 import { dobirkaFeeSubtotal, packagingSubtotal } from "@lib/util/packaging"
 import { discountRowLabel, voucherTotals } from "@lib/util/gift-voucher-code"
+import { useVoucherExtrasPreview } from "@lib/util/voucher-extras-preview"
 import { cartNeedsShipping } from "@lib/util/needs-shipping"
 import {
   hasPriceOnRequestLine,
@@ -131,7 +132,9 @@ const CartTotals: React.FC<CartTotalsProps> = ({ totals, shippingFrom }) => {
   const showBreakdown = packaging !== null
   /* Poukaz platí i dopravu → Doprava za plnou cenu, poukaz s celou částkou
      (`voucherTotals`). Bez poukazu jako dřív. */
-  const voucher = voucherTotals(totals as any)
+  const preview = useVoucherExtrasPreview(totals as any)
+  const voucher = preview ? { discount: preview.discount, shipping: preview.shipping } : voucherTotals(totals as any)
+  const totalShown = preview ? preview.total : total
   const shippingShown = voucher ? voucher.shipping : shipping_total ?? shipping_subtotal ?? 0
   const discountShown = voucher ? voucher.discount : item_discount_total ?? discount_total ?? 0
   /* Bez zvolené dopravy je `shipping_total` 0 — to není „zdarma", to je
@@ -306,9 +309,9 @@ const CartTotals: React.FC<CartTotalsProps> = ({ totals, shippingFrom }) => {
         <span
           className={styles.totalValue}
           data-testid="cart-total"
-          data-value={total || 0}
+          data-value={totalShown || 0}
         >
-          {convertToLocale({ amount: total ?? 0, currency_code })}
+          {convertToLocale({ amount: totalShown ?? 0, currency_code })}
         </span>
       </div>
       {hasPriceOnRequestLine(totals.items as any) && texty["kosik.cena_po_domluve"] && (

@@ -4,6 +4,7 @@ import { Badge, Heading, Text, clx } from "@medusajs/ui"
 import React, { useActionState } from "react"
 
 import { applyPromotions, setVoucherExtras, submitPromotionForm } from "@lib/data/cart"
+import { setPendingExtras, usePendingExtras } from "@lib/util/voucher-extras-preview"
 import { useRouter } from "next/navigation"
 import { convertToLocale } from "@lib/util/money"
 import { maZlevnenePolozky } from "@lib/util/sleva"
@@ -49,17 +50,31 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({
   /* Poukaz i na poštovné a balné — výchozí ano (`metadata.voucher_extras`). */
   const extrasOn =
     (cart.metadata as Record<string, unknown> | null | undefined)?.voucher_extras !== false
-  const [extrasPending, startExtras] = React.useTransition()
-  const toggleExtras = (on: boolean) =>
+  const [, startExtras] = React.useTransition()
+  /* Okamžitý přepínač (19. 12. 2026): volba se ukáže hned a součty taky
+     (`lib/util/voucher-extras-preview`), server se dopočítá na pozadí. */
+  const pendingExtras = usePendingExtras()
+  const extrasShown =
+    pendingExtras && pendingExtras.cartId === cart.id ? pendingExtras.on : extrasOn
+  /* Přišel košík se zvolenou variantou → zase platí jeho čísla. */
+  React.useEffect(() => {
+    if (pendingExtras && pendingExtras.cartId === cart.id && pendingExtras.on === extrasOn) {
+      setPendingExtras(null)
+    }
+  }, [pendingExtras, extrasOn, cart.id])
+  const toggleExtras = (on: boolean) => {
+    setRemoveError(null)
+    setPendingExtras({ cartId: cart.id, on })
     startExtras(async () => {
-      setRemoveError(null)
       try {
         await setVoucherExtras(on)
         router.refresh()
       } catch {
+        setPendingExtras(null)
         setRemoveError("Nastavení poukazu se nepodařilo uložit. Zkuste to prosím znovu.")
       }
     })
+  }
 
   /*
    * Removal = re-apply everything EXCEPT the removed code. The original filter
@@ -303,8 +318,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({
                 <label className={styles.voucherExtras} data-testid="voucher-extras">
                   <input
                     type="checkbox"
-                    checked={extrasOn}
-                    disabled={extrasPending}
+                    checked={extrasShown}
                     onChange={(event) => toggleExtras(event.target.checked)}
                     data-testid="voucher-extras-checkbox"
                   />
