@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { convertToLocale } from "@lib/util/money"
 import { PLATCE_DPH } from "@lib/util/dph"
 import { dobirkaFeeSubtotal, packagingSubtotal } from "@lib/util/packaging"
@@ -15,7 +16,6 @@ import type { ShippingFrom } from "@modules/cart/shipping-from"
 import React from "react"
 import styles from "./style.module.scss"
 import { Divider } from "@medusajs/ui"
-import { useTexty } from "@lib/context/texty"
 
 /**
  * ## Proč `item_subtotal`, a ne `item_total`
@@ -108,7 +108,6 @@ export const ShippingNotChosen = ({
 
 const CartTotals: React.FC<CartTotalsProps> = ({ totals, shippingFrom }) => {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   const {
     currency_code,
     item_total,
@@ -314,11 +313,15 @@ const CartTotals: React.FC<CartTotalsProps> = ({ totals, shippingFrom }) => {
           {convertToLocale({ amount: totalShown ?? 0, currency_code })}
         </span>
       </div>
-      {hasPriceOnRequestLine(totals.items as any) && texty["kosik.cena_po_domluve"] && (
-        <p className={styles.priceOnRequestNote} data-testid="cart-price-on-request-note">
-          {texty["kosik.cena_po_domluve"]}
-        </p>
+      {hasPriceOnRequestLine(totals.items as any) && (
+        <EditableText
+          as="p"
+          id="kosik.cena_po_domluve"
+          className={styles.priceOnRequestNote}
+          data-testid="cart-price-on-request-note"
+        />
       )}
+      <TextSlot id="kosik.cena_po_domluve" className={styles.priceOnRequestNote} />
   <div className={`${styles.divider} ${styles.mt}`} />
     </div>
   )

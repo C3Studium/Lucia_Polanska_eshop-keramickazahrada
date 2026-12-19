@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextShown, TextSlot } from "@c3studium/valecms/texts"
 import {
   clearanceInfo,
   discountFromReference,
@@ -14,7 +15,6 @@ import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import styles from "./style.module.scss"
 import { usePriceReference } from "./use-price-reference"
-import { useTexty } from "@lib/context/texty"
 import { packagingPriceCzkOf } from "@lib/util/packaging"
 
 /**
@@ -62,7 +62,6 @@ export default function ProductPrice({
   countryCode: string
 }) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   const { cheapestPrice, variantPrice } = getProductPrice({
     product,
     variantId: variant?.id,
@@ -138,11 +137,14 @@ export default function ProductPrice({
         </div>
 
         {/* Cena po domluvě: do košíku za 0 Kč, cena přijde e-mailem. */}
-        {priceOnRequest && texty["produkt.cena_po_domluve"] && (
-          <p className={styles.line} data-testid="price-on-request-note">
-            <span className={styles.note}>{texty["produkt.cena_po_domluve"]}</span>
-          </p>
+        {priceOnRequest && (
+          <TextShown id="produkt.cena_po_domluve">
+            <p className={styles.line} data-testid="price-on-request-note">
+              <EditableText as="span" id="produkt.cena_po_domluve" className={styles.note} />
+            </p>
+          </TextShown>
         )}
+        <TextSlot id="produkt.cena_po_domluve" />
 
         {/* § 12a ZOS: přeškrtnutá cena JE nejnižší cena za 30 dní před
             slevou. Říká se to jen tam, kde to záznam cen celých 30 dní
@@ -192,11 +194,10 @@ export default function ProductPrice({
                 </span>
                 */}
               </>
-            ) : (
-              texty["products.price_5"]
-            )}
+            ) : <EditableText id="products.price_5" />}
           </p>
         )}
+        <TextSlot id="products.price_5" />
       </div>
     </div>
   )

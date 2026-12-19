@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import Image from "next/image"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
@@ -11,7 +12,7 @@ import { toCommissionMessages } from "@lib/util/made-to-order"
 import { compressImage } from "@lib/util/compress-image"
 
 import styles from "./style.module.scss"
-import { useTexty } from "@lib/context/texty"
+import { useTexts } from "@lib/context/texty"
 
 const MAX_PHOTOS = 6
 /* Pokladna ukládá sama: text po odkliknutí z pole a během psaní po téhle pauze,
@@ -97,7 +98,7 @@ export default function CommissionBrief({
   onCompletionChange,
 }: Props) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
+  const texty = useTexts("zakazka.brief_vyzva")
   const [text, setText] = useState(note)
   const [kept, setKept] = useState(photos)
   const [drafts, setDrafts] = useState<Draft[]>([])
@@ -335,13 +336,14 @@ export default function CommissionBrief({
           {title && <p className={styles.piece}>{title}</p>}
           <p className={styles.lede}>
             {variant === "order"
-              ? texty["zakazka.brief_poznamka"]
+              ? <EditableText id="zakazka.brief_poznamka" />
               : prompt?.trim()
               ? prompt
-              : texty["zakazka.brief_kosik"]}
+              : <EditableText id="zakazka.brief_kosik" />}
           </p>
         </header>
       )}
+      <TextSlot ids={["zakazka.brief_poznamka", "zakazka.brief_kosik"]} />
 
       {/* data-lenis-prevent: the thread scrolls itself, otherwise Lenis eats the wheel
           and touch and scrolls the page instead of the conversation. */}
@@ -532,10 +534,11 @@ export default function CommissionBrief({
               ? "Nahrávám fotky…"
               : "Ukládám…"
             : status.kind === "saved"
-            ? texty["checkout.commission_brief_1"]
+            ? <EditableText id="checkout.commission_brief_1" />
             : autoSave
             ? `Ukládá se samo · ${total}/${MAX_PHOTOS} fotek`
             : `${total}/${MAX_PHOTOS} fotek`}
+          <TextSlot id="checkout.commission_brief_1" as="span" />
         </span>
       </div>
 

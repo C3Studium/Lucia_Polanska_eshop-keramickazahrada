@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { Badge, Heading, Text, clx } from "@medusajs/ui"
 import React, { useActionState } from "react"
 
@@ -15,7 +16,7 @@ import PremiumActionButton from "@modules/common/components/premium-action-butto
 import ErrorMessage from "../error-message"
 import { AnimatePresence, motion } from "framer-motion"
 
-import { useTexty } from "@lib/context/texty"
+import { useTexts } from "@lib/context/texty"
 
 import styles from "./style.module.scss"
 
@@ -42,7 +43,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({
 }) => {
   const [isOpen, setIsOpen] = React.useState(false)
   /* Vysvětlivky pod políčkem — mění se v administraci (Texty obchodu). */
-  const texty = useTexty()
+  const texty = useTexts("checkout.discount_code_1")
 
   const { items = [], promotions = [] } = cart
   const [removeError, setRemoveError] = React.useState<string | null>(null)
@@ -202,34 +203,20 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({
             a s ní i celý rámeček, když nezbude žádná. */}
         {(isOpen || maRucniKod || maPoukaz) && (
           <div className={styles.poznamky}>
-            {(isOpen || maRucniKod || maPoukaz) && texty["slevy.jeden_kod"] && (
-              <Text
-                className={styles.poznamka}
-                data-testid="discount-replace-note"
-              >
-                {texty["slevy.jeden_kod"]}
-              </Text>
+            {(isOpen || maRucniKod || maPoukaz) && (
+              <EditableText as={Text} id="slevy.jeden_kod" className={styles.poznamka} data-testid="discount-replace-note" />
             )}
-            {(isOpen || maPoukaz) && texty["slevy.poukaz"] && (
-              <Text
-                className={styles.poznamka}
-                data-testid="discount-voucher-note"
-              >
-                {texty["slevy.poukaz"]}
-              </Text>
+            {(isOpen || maPoukaz) && (
+              <EditableText as={Text} id="slevy.poukaz" className={styles.poznamka} data-testid="discount-voucher-note" />
             )}
             {/* Jen když člověk kód zadává nebo ho má — jinak to byl řádek navíc
                 nad mezisoučtem (15. 11. 2026). */}
-            {maZlevnene && (isOpen || maRucniKod) && texty["slevy.zlevnene"] && (
-              <Text
-                className={styles.poznamka}
-                data-testid="discount-sale-note"
-              >
-                {texty["slevy.zlevnene"]}
-              </Text>
+            {maZlevnene && (isOpen || maRucniKod) && (
+              <EditableText as={Text} id="slevy.zlevnene" className={styles.poznamka} data-testid="discount-sale-note" />
             )}
           </div>
         )}
+        <TextSlot ids={["slevy.jeden_kod", "slevy.poukaz", "slevy.zlevnene"]} className={styles.poznamka} />
 
         {promotions.length > 0 && (
           <div className={styles.promotionsWrap}>

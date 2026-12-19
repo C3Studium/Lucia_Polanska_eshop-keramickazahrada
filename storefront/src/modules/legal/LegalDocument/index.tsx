@@ -13,7 +13,7 @@ import { motion, useInView } from "framer-motion"
 import type { ReactNode } from "react"
 import { Fragment, useCallback, useEffect, useRef, useState } from "react"
 import styles from "./style.module.scss"
-import { useTexty } from "@lib/context/texty"
+import { useTexts } from "@lib/context/texty"
 
 /*
  * Právní dokument ze sloučeného registru (`@lib/legal/registry`).
@@ -250,7 +250,7 @@ export default function LegalDocument({
   supplements,
 }: LegalDocumentProps) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
+  const texty = useTexts("legal.legaldocument_1")
   const sections = doc.sections
   const chaptersWord = "kapitol"
   const indexHeading = "Obsah"

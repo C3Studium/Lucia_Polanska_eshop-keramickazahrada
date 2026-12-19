@@ -1,15 +1,11 @@
 "use client"
 
+import { EditableText, TextShown, TextSlot } from "@c3studium/valecms/texts"
 import { madeToOrderBadgeText } from "@lib/util/made-to-order"
 import { LEGAL_LINKS } from "@modules/checkout/components/legal-consent/labels"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { useTexty } from "@lib/context/texty"
-import {
-  TEXTY_DEFAULTS,
-  dosadZnacky,
-  slozStitek,
-  type ShopTexty,
-} from "@lib/constants/texty"
+import { STITEK_TEXTY, stitekZakazky } from "@lib/util/made-to-order"
+import { useTexts } from "@lib/context/texty"
 
 import styles from "./style.module.scss"
 
@@ -47,38 +43,31 @@ export function MadeToOrderBadge({
 }: TermsProps) {
   /* Skladba štítku i jeho části se mění v administraci; prázdná část
      z řádku sama vypadne (`slozStitek`). */
-  const texty = useTexty()
-  const zaloha = priceOnRequest
-    ? texty["zakazka.stitek_zaloha_po_domluve"]
-    : depositPercentage != null && depositPercentage > 0
-      ? dosadZnacky(texty["zakazka.stitek_zaloha"], { procento: depositPercentage })
-      : ""
-  const vyroba =
-    maxDays != null && maxDays > 0
-      ? dosadZnacky(texty["zakazka.stitek_vyroba"], { dny: maxDays })
-      : ""
-  const popisek = slozStitek(texty["zakazka.stitek"], { zaloha, vyroba })
+  const texty = useTexts(...STITEK_TEXTY)
+  const popisek = stitekZakazky(texty, { depositPercentage, maxDays, priceOnRequest })
 
   if (!popisek) return null
 
   return (
-    <LocalizedClientLink
-      href={TERMS_ANCHOR}
-      className={styles.badge}
-      title="Výrobek podle vašeho zadání nelze vrátit ve 14denní lhůtě (§ 1837 písm. d) občanského zákoníku) a záloha se po zahájení výroby nevrací. Více v obchodních podmínkách."
-      target="_blank"
-      rel="noopener"
-      data-testid="made-to-order-badge"
-    >
-      {popisek}
-    </LocalizedClientLink>
+    <>
+      <LocalizedClientLink
+        href={TERMS_ANCHOR}
+        className={styles.badge}
+        title="Výrobek podle vašeho zadání nelze vrátit ve 14denní lhůtě (§ 1837 písm. d) občanského zákoníku) a záloha se po zahájení výroby nevrací. Více v obchodních podmínkách."
+        target="_blank"
+        rel="noopener"
+        data-testid="made-to-order-badge"
+      >
+        {popisek}
+      </LocalizedClientLink>
+      <TextSlot ids={STITEK_TEXTY} />
+    </>
   )
 }
 
 /** Věta u tlačítka „Přidat do košíku". */
 export function MadeToOrderAddNotice() {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   return (
     <p className={styles.notice} data-testid="made-to-order-add-notice">
       Tenhle kus vyrobíme na zakázku přímo pro vás, a proto ho nelze vrátit ve
@@ -98,78 +87,69 @@ export function MadeToOrderAddNotice() {
  * dostane v příloze. Lhůta dokončení jen s profilem (Z9); bez něj krok říká,
  * že lhůta bude v potvrzení zakázky.
  */
-export const madeToOrderSteps = (
-  maxDays?: number | null,
-  texty: ShopTexty = TEXTY_DEFAULTS
-) =>
+export const madeToOrderSteps = (maxDays?: number | null) =>
   [
+    { title: "zakazka.krok_zahajeni_nazev", text: "zakazka.krok_zahajeni" },
     {
-      title: texty["zakazka.krok_zahajeni_nazev"],
-      text: texty["zakazka.krok_zahajeni"],
-    },
-    {
-      title: texty["zakazka.krok_dokonceni_nazev"],
+      title: "zakazka.krok_dokonceni_nazev",
       /* Lhůta se dosadí za `{{dny}}`; bez profilu platí znění bez lhůty —
          slibovat termín, který nikdo nezná, by bylo horší než mlčet. */
-      text: maxDays
-        ? dosadZnacky(texty["zakazka.krok_dokonceni"], { dny: maxDays })
-        : texty["zakazka.krok_dokonceni_bez_lhuty"],
+      text: maxDays ? "zakazka.krok_dokonceni" : "zakazka.krok_dokonceni_bez_lhuty",
     },
-    {
-      title: texty["zakazka.krok_schvaleni_nazev"],
-      text: texty["zakazka.krok_schvaleni"],
-    },
-    {
-      title: texty["zakazka.krok_odeslani_nazev"],
-      text: texty["zakazka.krok_odeslani"],
-    },
-    /* Vypnutý krok z výpisu zmizí celý — číslovaný seznam s prázdnou
-       položkou vypadá jako chyba, ne jako rozhodnutí. */
-  ].filter((step) => step.title || step.text)
+    { title: "zakazka.krok_schvaleni_nazev", text: "zakazka.krok_schvaleni" },
+    { title: "zakazka.krok_odeslani_nazev", text: "zakazka.krok_odeslani" },
+  ] as const
 
 /** Blok „Jak zakázka probíhá" pod tlačítkem. */
 export function MadeToOrderSteps({ maxDays }: Pick<TermsProps, "maxDays">) {
   /* Znění kroků z administrace (Právní věci a texty → Texty obchodu) —
      právě tady se mění lhůta, která je na plastiky krátká. */
-  const texty = useTexty()
-  const kroky = madeToOrderSteps(maxDays, texty)
-  const zruseni = texty["zakazka.kroky_zruseni"]
-  const nadpis = texty["zakazka.kroky_nadpis"]
+  const kroky = madeToOrderSteps(maxDays)
+  const vetyKroku = kroky.flatMap((krok) => [krok.title, krok.text])
 
-  /* Bez kroků i bez věty o zrušení není co ukazovat. */
-  if (!kroky.length && !zruseni && !nadpis) return null
-
+  /* Bez kroků i bez věty o zrušení není co ukazovat. Vypnutý krok z výpisu
+     zmizí celý — číslovaný seznam s prázdnou položkou vypadá jako chyba. */
   return (
+    <TextShown ids={[...vetyKroku, "zakazka.kroky_zruseni", "zakazka.kroky_nadpis"]}>
     <section
       className={styles.steps}
       aria-labelledby="made-to-order-steps-title"
       data-testid="made-to-order-steps"
     >
-      {nadpis ? (
+      <TextShown id="zakazka.kroky_nadpis">
         <p id="made-to-order-steps-title" className={styles.stepsTitle}>
-          {nadpis}
+          <EditableText id="zakazka.kroky_nadpis" />
         </p>
-      ) : null}
-      {kroky.length ? (
+      </TextShown>
+      <TextShown ids={vetyKroku}>
         <ol className={styles.stepsList}>
-          {kroky.map((step) => (
-            <li key={step.title || step.text}>
-              {step.title ? <strong>{step.title}.</strong> : null}{" "}
-              {step.text}
-            </li>
+          {kroky.map((krok) => (
+            <TextShown key={krok.title} ids={[krok.title, krok.text]}>
+              <li>
+                <TextShown id={krok.title}>
+                  <strong>
+                    <EditableText id={krok.title} />.
+                  </strong>
+                </TextShown>{" "}
+                <EditableText id={krok.text} values={{ dny: maxDays }} />
+              </li>
+            </TextShown>
           ))}
         </ol>
-      ) : null}
+      </TextShown>
+      <TextSlot ids={["zakazka.krok_dokonceni", "zakazka.krok_dokonceni_bez_lhuty"]} />
       {/* Odkaz na podmínky patří k té větě; bez ní nemá kde stát. */}
-      {zruseni ? (
+      <TextShown id="zakazka.kroky_zruseni">
         <p className={styles.stepsTerms}>
-          {zruseni}{" "}
+          <EditableText id="zakazka.kroky_zruseni" />{" "}
           <LocalizedClientLink href={TERMS_ANCHOR} target="_blank" rel="noopener">
-            {texty["products.made_to_order_notice_1"]}</LocalizedClientLink>
+            <EditableText id="products.made_to_order_notice_1" />
+          </LocalizedClientLink>
           .
         </p>
-      ) : null}
+      </TextShown>
     </section>
+    </TextShown>
   )
 }
 

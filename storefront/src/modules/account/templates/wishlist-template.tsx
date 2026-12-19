@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { motion } from "framer-motion"
 import Image from "next/image"
 
@@ -14,7 +15,6 @@ import {
 import { accountListItemVariants, accountListVariants } from "../motion"
 import s from "./styles/wishlist-template.module.scss"
 import AccountInteractiveSurface from "../components/account-interactive-surface"
-import { useTexty } from "@lib/context/texty"
 
 function getVariantOptionsSummary(variant: any): string {
   if (!variant) return ""
@@ -35,7 +35,6 @@ export default function WishlistTemplate({
   isPreview = false,
 }: WishlistTemplateProps) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   return (
     <AccountPageReveal
       className={s.accountWishlistRoot}
@@ -51,8 +50,7 @@ export default function WishlistTemplate({
           <span>{String(items.length).padStart(2, "0")} uložených</span>
         </div>
         <div className={s.accountWishlistIntro}>
-          <p>
-            {texty["account.templates_24"]}</p>
+          <EditableText as="p" id="account.templates_24" />
           {items.length > 0 && !isPreview && (
             <ShareButton data-testid="share-button" />
           )}
@@ -63,8 +61,7 @@ export default function WishlistTemplate({
         {isPreview && (
           <div className={s.accountPreviewNotice}>
             <span>Vývojový náhled</span>
-            <p>
-              {texty["account.templates_25"]}</p>
+            <EditableText as="p" id="account.templates_25" />
           </div>
         )}
 
@@ -72,7 +69,7 @@ export default function WishlistTemplate({
           <div className={s.accountWishlistEmpty}>
             <div>
               <span>Zatím je tu prázdno</span>
-              <p>{texty["account.templates_26"]}</p>
+              <EditableText as="p" id="account.templates_26" />
             </div>
             <PremiumActionLink
               href="/store"
@@ -146,6 +143,7 @@ export default function WishlistTemplate({
             })}
           </motion.ul>
         )}
+        <TextSlot id="account.templates_26" />
       </AccountSectionReveal>
     </AccountPageReveal>
   )

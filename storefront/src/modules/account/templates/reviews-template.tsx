@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { Star, StarSolid } from "@medusajs/icons"
 import { motion } from "framer-motion"
 import Image from "next/image"
@@ -14,7 +15,6 @@ import { accountListItemVariants, accountListVariants } from "../motion"
 import s from "./styles/reviews-template.module.scss"
 import AccountInteractiveSurface from "../components/account-interactive-surface"
 import { REVIEW_POLICY_TEXT } from "@modules/products/components/product-reviews/copy"
-import { useTexty } from "@lib/context/texty"
 
 type ReviewsTemplateProps = {
   reviews: any[]
@@ -36,7 +36,6 @@ export default function ReviewsTemplate({
   isPreview = false,
 }: ReviewsTemplateProps) {
   /* Pravidla recenzí z administrace (Texty obchodu). */
-  const texty = useTexty()
   const visibleReviews = reviews?.filter(Boolean) || []
 
   return (
@@ -53,23 +52,21 @@ export default function ReviewsTemplate({
           </h1>
           <span>{String(visibleReviews.length).padStart(2, "0")} recenzí</span>
         </div>
-        <p className={s.accountReviewsDescription}>
-          {texty["account.templates_11"]}</p>
+        <EditableText as="p" id="account.templates_11" className={s.accountReviewsDescription} />
         {/* § 5 ZOS — stejná pravidla jako u formuláře recenze. */}
-        <p
+        <EditableText
+          as="p"
+          id="produkt.recenze_pravidla"
           className={s.accountReviewsDescription}
           style={{ marginTop: "0.75rem" }}
-        >
-          {texty["produkt.recenze_pravidla"]}
-        </p>
+        />
       </AccountSectionReveal>
 
       <AccountSectionReveal className={s.accountReviewsBody}>
         {isPreview && (
           <div className={s.accountPreviewNotice}>
             <span>Vývojový náhled</span>
-            <p>
-              {texty["account.templates_12"]}</p>
+            <EditableText as="p" id="account.templates_12" />
           </div>
         )}
 
@@ -77,7 +74,7 @@ export default function ReviewsTemplate({
           <div className={s.accountReviewsEmpty}>
             <div>
               <span>Zatím tu nic není</span>
-              <p>{texty["account.templates_13"]}</p>
+              <EditableText as="p" id="account.templates_13" />
             </div>
             <PremiumActionLink
               href="/store"
@@ -166,6 +163,7 @@ export default function ReviewsTemplate({
             })}
           </motion.ul>
         )}
+        <TextSlot id="account.templates_13" />
       </AccountSectionReveal>
     </AccountPageReveal>
   )

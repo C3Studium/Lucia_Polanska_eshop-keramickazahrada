@@ -25,7 +25,7 @@ import { TEXTY_DEFAULTS } from "@lib/constants/texty"
  *
  * Od 9. 11. 2026 si ji majitelka mění v administraci (Právní věci a texty →
  * Texty obchodu). Tohle je jen výchozí znění — kdo kreslí, bere větu
- * z `useTexty()`, aby se změna projevila bez nasazení.
+ * z `useTexts()`, aby se změna projevila bez nasazení.
  */
 export const DEFAULT_BACKORDER_NOTE = TEXTY_DEFAULTS["produkt.cekani"]
 

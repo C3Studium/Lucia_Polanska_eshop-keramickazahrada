@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText } from "@c3studium/valecms/texts"
 import { useRouter } from "next/navigation"
 import { useEffect } from "react"
 
@@ -8,7 +9,7 @@ import type { CopyBlock } from "@lib/util/site-copy"
 import CmsText from "@modules/common/components/cms-text"
 import OrderStateShell from "@modules/order/components/order-state-shell"
 import styles from "./style.module.scss"
-import { useTexty } from "@lib/context/texty"
+import { useTexts } from "@lib/context/texty"
 
 const REFRESH_INTERVAL_MS = 20_000
 
@@ -38,7 +39,7 @@ export default function PaymentPending({
   block?: CopyBlock
 }) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
+  const texty = useTexts("kosik.platba_ceka_prevod", "kosik.platba_ceka_obnova")
   const router = useRouter()
 
   useEffect(() => {
@@ -59,7 +60,7 @@ export default function PaymentPending({
         eyebrow="Platba nedokončena"
         title="Ještě není zaplaceno."
         accent="Košík vám zůstal."
-        description={texty["kosik.platba_ceka_brana"]}
+        description={<EditableText id="kosik.platba_ceka_brana" />}
         status="pending"
         primary={{ href: "/checkout?step=payment", label: "Dokončit platbu" }}
         secondary={{ href: "/cart", label: "Zobrazit košík" }}
@@ -70,7 +71,7 @@ export default function PaymentPending({
             <dd>
               <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
               <span aria-hidden="true"> · </span>
-              <a href={`tel:${supportPhone.replace(/s/g, "")}`}>{supportPhone}</a>
+              <a href={`tel:${supportPhone.replace(/\s/g, "")}`}>{supportPhone}</a>
             </dd>
           </div>
         </dl>

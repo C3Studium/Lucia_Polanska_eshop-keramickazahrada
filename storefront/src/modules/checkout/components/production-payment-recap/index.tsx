@@ -1,3 +1,4 @@
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { convertToLocale } from "@lib/util/money"
 import { parcelNote, type ProductionPaymentMode } from "@lib/util/made-to-order"
 
@@ -64,8 +65,9 @@ export default async function ProductionPaymentRecap({
 
       <p className={styles.note}>
         {outstanding > 0
-          ? texty["zakazka.doplatek_recap"]
+          ? <EditableText id="zakazka.doplatek_recap" />
           : "Platíte celou částku — pak už nic neřešíte."}
+        <TextSlot id="zakazka.doplatek_recap" as="span" />
       </p>
       {/* Proč jen jedno poštovné — viz `parcelNote`. */}
       {outstanding > 0 && parcelNote(mode) && (

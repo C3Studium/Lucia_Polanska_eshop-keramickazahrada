@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { useState, useTransition } from "react"
 
 import Modal from "@modules/common/components/modal"
@@ -11,7 +12,6 @@ import {
 import type { CommissionNote } from "@lib/util/made-to-order"
 
 import s from "./style.module.scss"
-import { useTexty } from "@lib/context/texty"
 
 type Props = {
   /** Medusa order id — jediný klíč, který každá stránka objednávky drží. */
@@ -49,7 +49,6 @@ export default function CommissionConversation({
   className,
 }: Props) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   const [open, setOpen] = useState(false)
   const [thread, setThread] = useState(notes)
   const [, startRefresh] = useTransition()
@@ -92,8 +91,9 @@ export default function CommissionConversation({
           <span className={s.title}>{heading}</span>
           <span className={s.sub}>
             {count > 0
-              ? texty["order.commission_conversation_1"]
-              : texty["order.commission_conversation_2"]}
+              ? <EditableText id="order.commission_conversation_1" />
+              : <EditableText id="order.commission_conversation_2" />}
+            <TextSlot ids={["order.commission_conversation_1", "order.commission_conversation_2"]} as="span" />
           </span>
         </span>
         {count > 0 && (

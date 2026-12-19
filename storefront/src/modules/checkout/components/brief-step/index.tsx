@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText } from "@c3studium/valecms/texts"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
 import { isMadeToOrderLine } from "@lib/util/commission"
@@ -11,7 +12,6 @@ import CheckoutCommissionBriefs from "@modules/checkout/components/commission-br
 import { nextCheckoutStep } from "@lib/util/checkout-steps"
 
 import s from "./style.module.scss"
-import { useTexty } from "@lib/context/texty"
 import NavodTip from "@modules/common/components/navod-tip"
 
 /**
@@ -34,7 +34,6 @@ import NavodTip from "@modules/common/components/navod-tip"
  */
 export default function CheckoutBriefStep({ cart }: { cart: any }) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -61,8 +60,7 @@ export default function CheckoutBriefStep({ cart }: { cart: any }) {
     <div className={s.root}>
       <header className={s.head}>
         <h2>Zadání zakázky <NavodTip tema="obchod.zakazka" /></h2>
-        <p>
-          {texty["zakazka.brief_uvod"]}</p>
+        <EditableText as="p" id="zakazka.brief_uvod" />
       </header>
 
       <CheckoutCommissionBriefs cart={cart} />

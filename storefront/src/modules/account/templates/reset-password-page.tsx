@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText } from "@c3studium/valecms/texts"
 import {
   loginAfterPasswordReset,
   updatePasswordWithToken,
@@ -9,7 +10,7 @@ import { useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Eye, EyeSlash } from "@medusajs/icons"
 import AuthPortal from "../components/auth-portal"
-import { useTexty } from "@lib/context/texty"
+import { useTexts } from "@lib/context/texty"
 import {
   PasswordToggle,
   SupportButton,
@@ -24,7 +25,7 @@ import {
 
 export default function ResetPasswordForm() {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
+  const texty = useTexts("account.templates_7", "account.templates_8")
   const [loading, setLoading] = useState(false)
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
@@ -126,14 +127,14 @@ export default function ResetPasswordForm() {
     <AuthPortal mode="recovery">
       <SupportPanel>
         <SupportHeader
-          eyebrow={texty["account.templates_9"]}
+          eyebrow={<EditableText id="account.templates_9" />}
           title={
             <>
               Nové <em>heslo.</em>
             </>
           }
           description={
-            texty["account.templates_10"]
+            <EditableText id="account.templates_10" />
           }
         />
         <SupportForm onSubmit={handleSubmit}>

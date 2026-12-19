@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { useRouter } from "next/navigation"
 import { useId, useTransition } from "react"
 
@@ -11,7 +12,6 @@ import { useContactDialog } from "@modules/layout/ContactDialog"
 import OrderDeliverySection from "./delivery-section"
 import { refundPath } from "./shared"
 import s from "./style.module.scss"
-import { useTexty } from "@lib/context/texty"
 import NavodTip from "@modules/common/components/navod-tip"
 
 /**
@@ -38,8 +38,6 @@ export default function OrderChangeOptions({
   token: string
   context: OrderEditContext
 }) {
-  /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   const router = useRouter()
   const headingId = useId()
   const { openOrderChange } = useContactDialog()
@@ -53,12 +51,12 @@ export default function OrderChangeOptions({
   const statusTone = deliveryOpen ? "open" : "closed"
   const statusText = !deliveryOpen
     ? context.reason ??
-      texty["order.order_edit_3"]
+      <EditableText id="order.order_edit_3" />
     : shipsByCarrier
       ? method === "balikovna"
-        ? texty["order.order_edit_4"]
-        : texty["order.order_edit_5"]
-      : texty["order.order_edit_6"]
+        ? <EditableText id="order.order_edit_4" />
+        : <EditableText id="order.order_edit_5" />
+      : <EditableText id="order.order_edit_6" />
 
   const askForChange = () =>
     openOrderChange({
@@ -80,6 +78,7 @@ export default function OrderChangeOptions({
     <div className={s.root}>
       <div className={s.status} data-tone={statusTone} role="status">
         <p className={s.statusText}>{statusText}</p>
+        <TextSlot ids={["order.order_edit_3", "order.order_edit_4", "order.order_edit_5", "order.order_edit_6"]} className={s.statusText} />
       </div>
 
       {context.pending_change && (
@@ -89,8 +88,7 @@ export default function OrderChangeOptions({
               ? "Čeká na zaplacení rozdílu"
               : "Rozpracovaná úprava"}
           </p>
-          <p className={s.noticeText}>
-            {texty["order.order_edit_1"]}</p>
+          <EditableText as="p" id="order.order_edit_1" className={s.noticeText} />
           <button
             type="button"
             className={s.pill}
@@ -101,6 +99,7 @@ export default function OrderChangeOptions({
           </button>
         </div>
       )}
+      <TextSlot id="order.order_edit_1" className={s.noticeText} />
 
       {showDelivery && context.delivery && (
         <OrderDeliverySection
@@ -117,8 +116,7 @@ export default function OrderChangeOptions({
             Změna zboží <NavodTip tema="obchod.uprava" />
           </h2>
         </header>
-        <p className={s.sectionLead}>
-          {texty["order.order_edit_2"]}</p>
+        <EditableText as="p" id="order.order_edit_2" className={s.sectionLead} />
         <div>
           <button type="button" className={s.primary} onClick={askForChange}>
             Potřebuji změnit objednávku

@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText } from "@c3studium/valecms/texts"
 import { cartNeedsShipping } from "@lib/util/needs-shipping"
 import {
   isComgate,
@@ -14,7 +15,6 @@ import {
 } from "@lib/util/price-on-request"
 import { HttpTypes } from "@medusajs/types"
 import { useContactEmails } from "@lib/context/contact-emails"
-import { useTexty } from "@lib/context/texty"
 // Button from @medusajs/ui replaced with local ClickButton
 import React, { useState } from "react"
 import ErrorMessage from "../error-message"
@@ -55,7 +55,6 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
   amountLabel,
   zeroCharge = false,
 }) => {
-  const texty = useTexty()
   const notReady =
     !cart ||
     !cart.shipping_address ||
@@ -73,8 +72,8 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
         /* Cena po domluvě se objednává závazně a platí až potom; košík
            pokrytý poukazem se prostě odesílá. Znění drží `zeroChargeCopy`,
            ať tlačítko a věta pod ním mluví o témže. */
-        label={zeroChargeCopy(cart as any, texty).button}
-        note={zeroChargeCopy(cart as any, texty).note}
+        label={zeroChargeCopy(cart as any).button}
+        note={<EditableText id={zeroChargeCopy(cart as any).noteId} />}
         onBeforePlaceAction={async () => {
           await onBeforePlaceAction?.()
           if (paymentSession?.provider_id !== ZERO_PAYMENT_PROVIDER) {
@@ -153,7 +152,7 @@ const DirectPlaceOrderButton = ({
 }: {
   notReady: boolean
   /** Věta pod tlačítkem: jak a kolik se platí. */
-  note: string
+  note: ReactNode
   /** Název tlačítka — jinak „Objednávka zavazující k platbě". */
   label?: string
   onBeforePlaceAction?: () => Promise<void>
@@ -215,7 +214,7 @@ const ComgatePaymentButton = ({
 }: {
   cart: HttpTypes.StoreCart
   notReady: boolean
-  note: string
+  note: ReactNode
   /** Záznam souhlasu — musí existovat dřív, než brána převezme platbu. */
   onBeforePlaceAction?: () => Promise<void>
   "data-testid"?: string

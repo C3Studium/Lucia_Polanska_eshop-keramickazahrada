@@ -1,3 +1,4 @@
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import type { Certificates } from "@lib/data/certificates"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
@@ -30,9 +31,8 @@ export default async function Certifikaty({
     <main className={styles.page}>
       <header className={styles.header}>
         <p className={styles.eyebrow}>Nezávadnost · doklady</p>
-        <h1 className={styles.title}>{texty["certifikaty.certifikaty_1"]}</h1>
-        <p className={styles.lead}>
-          {texty["certifikaty.certifikaty_2"]}</p>
+        <EditableText as="h1" id="certifikaty.certifikaty_1" className={styles.title} />
+        <EditableText as="p" id="certifikaty.certifikaty_2" className={styles.lead} />
       </header>
 
       {glazes.length > 0 ? (
@@ -96,20 +96,17 @@ export default async function Certifikaty({
               </li>
             ))}
           </ul>
-          <p>
-            {texty["certifikaty.certifikaty_3"]}</p>
+          <EditableText as="p" id="certifikaty.certifikaty_3" />
         </section>
       )}
+      <TextSlot id="certifikaty.certifikaty_3" />
 
       <section className={styles.notes}>
-        <h2 className={styles.subtitle}>{texty["certifikaty.certifikaty_4"]}</h2>
+        <EditableText as="h2" id="certifikaty.certifikaty_4" className={styles.subtitle} />
         <ul>
-          <li>
-            {texty["certifikaty.certifikaty_5"]}</li>
-          <li>
-            {texty["certifikaty.certifikaty_6"]}</li>
-          <li>
-            {texty["certifikaty.certifikaty_7"]}</li>
+          <EditableText as="li" id="certifikaty.certifikaty_5" />
+          <EditableText as="li" id="certifikaty.certifikaty_6" />
+          <EditableText as="li" id="certifikaty.certifikaty_7" />
         </ul>
         <p>
           Další odpovědi jsou v{" "}

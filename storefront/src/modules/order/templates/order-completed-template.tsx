@@ -1,3 +1,4 @@
+import { EditableText, TextShown } from "@c3studium/valecms/texts"
 import { Fragment } from "react"
 import { getTexty } from "@lib/data/texty"
 import {
@@ -334,20 +335,7 @@ export default async function OrderCompletedTemplate({
             {/* Znění z administrace (Právní věci a texty → Texty obchodu);
                 `{{email}}` se nahradí adresou a zvýrazní. Prázdné znění
                 znamená, že si majitelka větu vypnula. */}
-            {texty["objednavka.potvrzeni"] ? (
-              <p>
-                {texty["objednavka.potvrzeni"]
-                  .split("{{email}}")
-                  .map((cast, index, vsechny) => (
-                    <Fragment key={index}>
-                      {cast}
-                      {index < vsechny.length - 1 ? (
-                        <strong>{order.email}</strong>
-                      ) : null}
-                    </Fragment>
-                  ))}
-              </p>
-            ) : null}
+            <EditableText as="p" id="objednavka.potvrzeni" values={{ email: <strong>{order.email}</strong> }} />
             {/* Znění OP, podle kterého se objednávka uzavřela (OP čl. III
                 a IV, § 1827 OZ) — stejné jako v účtu u objednávky. */}
             {terms && (

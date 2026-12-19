@@ -1,11 +1,11 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Toaster, toast } from "@medusajs/ui"
 import { checkEmailVerified, resendVerification } from "@lib/data/customer"
 import AuthPortal from "../components/auth-portal"
-import { useTexty } from "@lib/context/texty"
 import { useContactDialog } from "@modules/layout/ContactDialog"
 import {
   SupportAction,
@@ -27,8 +27,6 @@ type Props = {
 const POLL_MS = 5000
 
 export default function VerifyEmailReminderPage({ customer }: Props) {
-  /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   const router = useRouter()
   const contact = useContactDialog()
   const [loading, setLoading] = useState(false)
@@ -96,13 +94,13 @@ export default function VerifyEmailReminderPage({ customer }: Props) {
     <AuthPortal mode="verification">
       <SupportPanel>
         <SupportHeader
-          eyebrow={texty["account.templates_14"]}
+          eyebrow={<EditableText id="account.templates_14" />}
           title={
             <>
               Zkontrolujte <em>poštu.</em>
             </>
           }
-          description={texty["account.templates_15"]}
+          description={<EditableText id="account.templates_15" />}
         />
         <SupportEmail>{customer.email}</SupportEmail>
         <SupportNotice
@@ -114,8 +112,9 @@ export default function VerifyEmailReminderPage({ customer }: Props) {
           {notYet
             ? "Potvrzení jsme zatím nedostali. Klikněte na odkaz v e-mailu — tahle stránka se pak sama přepne do účtu."
             : resent
-              ? texty["account.templates_16"]
-              : texty["account.templates_17"]}
+              ? <EditableText id="account.templates_16" />
+              : <EditableText id="account.templates_17" />}
+          <TextSlot ids={["account.templates_16", "account.templates_17"]} />
         </SupportNotice>
         <SupportButton type="button" onClick={handleResend} disabled={loading}>
           {loading

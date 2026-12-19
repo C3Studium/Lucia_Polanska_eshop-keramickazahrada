@@ -8,6 +8,7 @@
 import {
   dosadZnacky,
   slozStitek,
+  type ShopTextKey,
   type ShopTexty,
 } from "@lib/constants/texty"
 
@@ -423,8 +424,16 @@ export const madeToOrderBadgeText = ({
  * Stojí vedle té původní schválně: `madeToOrderBadgeText` zůstává jako
  * záloha pro místa bez poskytovatele textů (a jako výchozí znění).
  */
+/** Věty, ze kterých se štítek skládá — pro `useTexts(...STITEK_TEXTY)`. */
+export const STITEK_TEXTY = [
+  "zakazka.stitek",
+  "zakazka.stitek_zaloha",
+  "zakazka.stitek_zaloha_po_domluve",
+  "zakazka.stitek_vyroba",
+] as const satisfies readonly ShopTextKey[]
+
 export const stitekZakazky = (
-  texty: ShopTexty,
+  texty: Pick<ShopTexty, (typeof STITEK_TEXTY)[number]>,
   {
     depositPercentage,
     maxDays,

@@ -1,3 +1,4 @@
+import { TextSlot } from "@c3studium/valecms/texts"
 import { HttpTypes } from "@medusajs/types"
 import CartButton from "./button/cart-button"
 import BuyNowButton from "./buy-now"
@@ -46,7 +47,7 @@ type CTAProps = {
   isValidVariant: boolean
   availability?: Availability
   /** Merchant's own sentence about the wait when buying a sold-out piece. */
-  backorderNote?: string | null
+  backorderNote?: ReactNode
   /** Whether the carrier may collect cash for this piece — said up front. */
   codAllowed?: boolean
   quantity?: number
@@ -305,7 +306,12 @@ export default function CTA({
 
       {/* The wait, in the merchant's words — only when the piece really is
           being made for this order, i.e. the availability says so. */}
-      {cekani && <p className="product__details__cta__backorderNote">{cekani}</p>}
+      {typeof cekani === "string" && cekani ? (
+        <p className="product__details__cta__backorderNote">{cekani}</p>
+      ) : (
+        cekani
+      )}
+      <TextSlot id="produkt.cekani" className="product__details__cta__backorderNote" />
 
       {/* Dobírka, said before checkout — finding out at the payment step
           feels like a trap, so the product page says it here. Ve výběru do

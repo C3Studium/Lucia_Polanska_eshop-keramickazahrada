@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText } from "@c3studium/valecms/texts"
 import { setShippingMethod } from "@lib/data/cart"
 import { countryNameCs } from "@lib/util/country-name-cs"
 import PhoneInput from "@modules/common/components/phone-input"
@@ -34,7 +35,6 @@ import PremiumActionButton from "@modules/common/components/premium-action-butto
 import { AnimatePresence, motion } from "framer-motion"
 import { useEffect, useMemo, useState } from "react"
 import styles from "../style.module.scss"
-import { useTexty } from "@lib/context/texty"
 import { DOPRAVA_TEXT_KEY } from "@lib/util/fragile"
 
 /** Pickup se pozná z typu fulfillment setu — stejně jako v běžném checkoutu. */
@@ -74,10 +74,6 @@ export const Shipping = ({
   onContinueAction,
 }: ShippingProps) => {
   const current = cart.shipping_address
-  /* Věta o omezení doručení — mění se v administraci (Texty obchodu). */
-  const texty = useTexty()
-  const dopravaVeta = (omezeni: NonNullable<DeliveryRestriction>) =>
-    texty[DOPRAVA_TEXT_KEY[omezeni]]
 
   /* Zakázka, křehký kus i samotný dárkový poukaz smí jen podmnožinu dopravy —
      stejné omezení jako v běžném checkoutu (express ho dosud neměl, ukazoval
@@ -429,10 +425,8 @@ export const Shipping = ({
             {withCount(shownMethods.length, "možnost", "možnosti", "možností")}
           </span>
         </div>
-        {restriction && dopravaVeta(restriction) && (
-          <p className={styles.restrictionNote}>
-            {dopravaVeta(restriction)}
-          </p>
+        {restriction && (
+          <EditableText as="p" id={DOPRAVA_TEXT_KEY[restriction]} className={styles.restrictionNote} />
         )}
         <div
           className={styles.methodList}

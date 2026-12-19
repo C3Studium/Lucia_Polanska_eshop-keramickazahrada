@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import {
   claimItemsTotal,
   claimLineItems,
@@ -9,7 +10,6 @@ import { convertToLocale } from "@lib/util/money"
 import Thumbnail from "@modules/products/components/thumbnail"
 
 import styles from "./style.module.scss"
-import { useTexty } from "@lib/context/texty"
 
 /**
  * Položky žádosti (§11.1) — náhled, název · varianta, počet, částka — a pod
@@ -19,7 +19,7 @@ import { useTexty } from "@lib/context/texty"
  *
  * Klientská komponenta (13. 11. 2026): dřív `async` se `getTexty()`, a protože
  * ji čte klientská časová osa reklamací, stránka se zasekla stejně jako
- * detail objednávky. Věty teď z `useTexty()`; serverový souhrn ji vykreslí
+ * detail objednávky. Věty teď z `<EditableText>`; serverový souhrn ji vykreslí
  * jako běžnou klientskou komponentu.
  *
  * Staré žádosti `line_items` nemají → nevykreslí se nic a karta vypadá jako
@@ -37,7 +37,6 @@ export default function ClaimLineItems({
   compact?: boolean
 }) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   const items = claimLineItems(claim)
   if (!items.length) return null
 
@@ -90,9 +89,9 @@ export default function ClaimLineItems({
         )}
       </dl>
       {!compact && partial && (
-        <p className={styles.lineNote}>
-          {texty["order.claim_status_8"]}</p>
+        <EditableText as="p" id="order.claim_status_8" className={styles.lineNote} />
       )}
+      <TextSlot id="order.claim_status_8" className={styles.lineNote} />
     </div>
   )
 }

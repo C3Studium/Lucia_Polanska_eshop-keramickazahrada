@@ -38,10 +38,10 @@ fn resolve(stored: Option<&Value>) -> Map<String, Value> {
 fn odpoved(settings: &Map<String, Value>) -> Value {
     let off: Map<String, Value> = settings.get("shop_texts_off").and_then(Value::as_object).map(|o| o.iter().filter(|(_, v)| v.is_boolean()).map(|(k, v)| (k.clone(), v.clone())).collect()).unwrap_or_default();
     let updated = settings.get("shop_texts_updated_at").and_then(Value::as_str).filter(|s| !s.is_empty());
-    let n = nahledy();
+    let n = katalog();
     let mut texty = resolve(settings.get("shop_texts"));
     // Věty, jejichž úprava by se na webu neprojevila (má je blok na straně Web,
-    // nebo je zákazník nevidí) — důvody ve storefrontu `lib/studio-preview/vety.ts`.
+    // nebo je zákazník nevidí) — ve storefrontu `lib/texts.ts` mají `page: null`.
     texty.retain(|k, _| !n["vynechat"].as_array().is_some_and(|v| v.iter().any(|x| x == k.as_str())));
     json!({
         "texty": texty,
@@ -50,16 +50,20 @@ fn odpoved(settings: &Map<String, Value>) -> Value {
         "updated_at": updated,
         "storefront_url": storefront_url(),
         // Kde se která věta ukazuje — stránka (u pokladny i krok) pro náhled ve Studiu.
-        // Větu na ní najde obchod podle `#veta=<klíč>`; seznam píše
-        // `storefront/scripts/texty-nahledy.mjs`.
+        // Větu na ní najde obchod podle `#veta=<klíč>`.
         "nahledy": n["nahledy"],
-        "nahledy_nazvy": n["nazvy"],
+        "nahledy_nazvy": n["nahledy_nazvy"],
+        // Popisky, skupiny a výchozí znění píše `pnpm texty` ze `storefront/src/lib/texts.ts`.
+        "meta": n["meta"],
+        "oblasti": n["oblasti"],
+        "skupiny": n["skupiny"],
+        "vychozi": n["vychozi"],
     })
 }
 
-fn nahledy() -> &'static Value {
+fn katalog() -> &'static Value {
     static N: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
-    N.get_or_init(|| serde_json::from_str(include_str!("texty_nahledy.json")).unwrap_or_else(|_| json!({})))
+    N.get_or_init(|| serde_json::from_str(include_str!("texty_katalog.json")).unwrap_or_else(|_| json!({})))
 }
 
 async fn load(state: &AppState) -> ApiResult<Map<String, Value>> {
@@ -134,16 +138,18 @@ async fn save(State(state): State<Arc<AppState>>, req: Request) -> Response {
 mod nahledy_test {
     #[test]
     fn nahledy_se_nactou() {
-        let n = super::nahledy();
+        let n = super::katalog();
         let m = n["nahledy"].as_object().expect("objekt");
         assert_eq!(m["pokladna.platba_uvod"], "/cz/checkout?step=payment&ukazka=1");
-        assert!(m.values().all(|v| n["nazvy"][v.as_str().unwrap()].is_string()));
+        assert!(m.values().all(|v| n["nahledy_nazvy"][v.as_str().unwrap()].is_string()));
         // Každá věta má buď místo, nebo důvod, proč se nenabízí.
         let vynechat: Vec<&str> = n["vynechat"].as_array().unwrap().iter().filter_map(|v| v.as_str()).collect();
         for k in &super::vychozi().shop_text_keys {
             assert!(m.contains_key(k.as_str()) != vynechat.contains(&k.as_str()), "{k}");
         }
         let o = super::odpoved(&Default::default());
+        let k = "pokladna.platba_uvod";
+        assert!(o["meta"][k]["label"].is_string() && o["vychozi"][k] == o["texty"][k]);
         assert!(o["texty"].get("kosik.prazdny").is_none() && o["texty"].get("pokladna.platba_uvod").is_some());
     }
 }

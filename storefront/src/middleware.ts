@@ -123,7 +123,7 @@ const withCookies = (request: NextRequest, extra: Record<string, string> | undef
 /**
  * Texty obchodu ve Studiu otevírají košík a pokladnu s `?ukazka=1`. Kroky
  * pokladny dotaz z adresy zahodí, proto platí i hlavička, kterou přidává
- * `modules/studio-preview/ukazka-vety`, a adresa, odkud požadavek přišel.
+ * `valecms` (rám Studia), a adresa, odkud požadavek přišel.
  */
 const jeUkazkaTextu = (request: NextRequest): boolean => {
   if (request.nextUrl.searchParams.has("ukazka") || request.headers.has("x-studio-ukazka")) return true

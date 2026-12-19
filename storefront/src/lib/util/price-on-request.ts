@@ -1,5 +1,5 @@
 import { isMadeToOrderLine } from "@lib/util/commission"
-import { TEXTY_DEFAULTS, type ShopTexty } from "@lib/constants/texty"
+import { TEXTY_DEFAULTS } from "@lib/constants/texty"
 
 /**
  * „Cena po domluvě" — zakázka, jejíž cenu Lucie domluví až po objednávce
@@ -107,16 +107,15 @@ export const VOUCHER_PAYMENT_TITLE = "Uhrazeno dárkovým poukazem"
 
 /**
  * Texty kroku Platba / Přehled pro objednávku za 0 — podle toho, proč je 0.
- * `texty` = znění z administrace (Texty obchodu); bez nich platí výchozí.
+ * Věta je v Textech obchodu: `<EditableText id={copy.noteId} />`.
  */
 export const zeroChargeCopy = (
-  cart: { items?: LineLike[] | null } | null | undefined,
-  texty: ShopTexty = TEXTY_DEFAULTS
+  cart: { items?: LineLike[] | null } | null | undefined
 ) =>
   hasPriceOnRequestLine(cart?.items)
     ? {
         heading: "Teď nic neplatíte",
-        note: texty["pokladna.cena_po_domluve_nula"],
+        noteId: "pokladna.cena_po_domluve_nula" as const,
         title: "Bez platby při objednání",
         reviewLabel: "Teď se nic neplatí",
         reviewNote:
@@ -125,7 +124,7 @@ export const zeroChargeCopy = (
       }
     : {
         heading: "Zaplaceno dárkovým poukazem",
-        note: texty["kosik.poukaz_vse"],
+        noteId: "kosik.poukaz_vse" as const,
         title: VOUCHER_PAYMENT_TITLE,
         reviewLabel: VOUCHER_PAYMENT_TITLE,
         reviewNote: "k úhradě nezbývá nic",

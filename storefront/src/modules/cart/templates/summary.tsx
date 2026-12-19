@@ -2,6 +2,7 @@
 
 // Button from Medusa UI removed in favor of local LinkButton
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import CartTotals from "@modules/common/components/cart-totals"
 import Divider from "@modules/common/components/divider"
 import DiscountCode from "@modules/checkout/components/discount-code"
@@ -25,7 +26,6 @@ import { itemText } from "@lib/util/site-copy"
 import type { CopyBlock } from "@lib/util/site-copy"
 import { editableItem } from "@modules/common/components/cms-text"
 import s from "./summary.module.scss"
-import { useTexty } from "@lib/context/texty"
 
 import { motion } from 'framer-motion';
 import { usePlainShop } from "@modules/common/components/plain-shop"
@@ -58,7 +58,6 @@ const Summary = ({ cart, shippingFrom, copy }: SummaryProps) => {
   /* Souhrn se po zapnutí editace sám nepřekreslí. Viz hook. */
   useEditRerender()
   /* Vysvětlivky z administrace (Texty obchodu). */
-  const texty = useTexty()
   const step = getCheckoutStep(cart)
   const voucherPending = cartNeedsVoucherSetup(cart as never)
 
@@ -123,9 +122,7 @@ const Summary = ({ cart, shippingFrom, copy }: SummaryProps) => {
           >
             Nastavit dárkový poukaz
           </a>
-          {texty["kosik.poukaz_nastavit"] && (
-            <p className={s.blockedNote}>{texty["kosik.poukaz_nastavit"]}</p>
-          )}
+          <EditableText as="p" id="kosik.poukaz_nastavit" className={s.blockedNote} />
         </div>
       ) : (
         /* Text tlačítka bez anotace v místě — vnitřek si animuje tlačítko samo. */
@@ -136,6 +133,7 @@ const Summary = ({ cart, shippingFrom, copy }: SummaryProps) => {
           dataTestId="checkout-button"
         />
       )}
+      <TextSlot id="kosik.poukaz_nastavit" className={s.blockedNote} />
     </div>
   )
 }

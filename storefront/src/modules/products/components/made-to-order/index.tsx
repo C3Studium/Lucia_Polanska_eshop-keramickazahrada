@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextShown, TextSlot, type TextId } from "@c3studium/valecms/texts"
 import { useId } from "react"
 
 import {
@@ -9,8 +10,6 @@ import {
   type ProductionProfile,
 } from "@lib/util/made-to-order"
 import { convertToLocale } from "@lib/util/money"
-import { useTexty } from "@lib/context/texty"
-import { dosadZnacky } from "@lib/constants/texty"
 
 import styles from "./style.module.scss"
 
@@ -55,80 +54,86 @@ export default function MadeToOrderPanel({
       : null
 
   /*
-   * Celý panel se skládá z vět, které si majitelka mění v administraci
-   * (Právní věci a texty → Texty obchodu). Prázdná věta se nevykreslí —
-   * tak se projeví vypínač u každého textu.
+   * Celý panel se skládá z vět, které si majitelka mění ve Studiu (Texty
+   * obchodu). Prázdná věta se nevykreslí — tak se projeví vypínač.
    */
-  const texty = useTexty()
-  const lhuta = maxDays
-    ? dosadZnacky(texty["zakazka.panel_lhuta"], {
-        dny: maxDays,
-        obvykle:
-          leadTime && leadTime !== `do ${maxDays} dní` ? ` (obvykle ${leadTime})` : "",
-      })
+  const lhuta: TextId | null = maxDays
+    ? "zakazka.panel_lhuta"
     : leadTime
-      ? dosadZnacky(texty["zakazka.panel_lhuta_rozmezi"], { rozmezi: leadTime })
-      : ""
-  const zaloha = priceOnRequest
-    ? texty["zakazka.panel_zaloha_po_domluve"]
+      ? "zakazka.panel_lhuta_rozmezi"
+      : null
+  /*
+   * Cena po domluvě: procento ani částka zálohy tu nemají co dělat — obojí
+   * vychází z ceny, kterou teprve domluvíme. Místo toho se řekne pořadí:
+   * nejdřív cena, pak záloha (nebo rovnou celá částka).
+   */
+  const zaloha: TextId | null = priceOnRequest
+    ? "zakazka.panel_zaloha_po_domluve"
     : depositPercentage != null
-      ? dosadZnacky(texty["zakazka.panel_zaloha"], {
-          procento: depositPercentage,
-          castka:
-            depositAmount != null
-              ? ` — ${convertToLocale({ amount: depositAmount, currency_code: currencyCode })}`
-              : "",
-        })
-      : ""
+      ? "zakazka.panel_zaloha"
+      : null
 
   /* Prázdný panel se nekreslí vůbec — rámeček bez vět je jen rámeček. */
-  if (
-    !texty["zakazka.panel_nadpis"] &&
-    !lhuta &&
-    !zaloha &&
-    !texty["zakazka.panel_kosik"] &&
-    !texty["zakazka.panel_bez_vraceni"]
-  ) {
-    return null
-  }
-
   return (
-    <section className={styles.root} aria-labelledby={`${fieldId}-title`}>
-      {texty["zakazka.panel_nadpis"] ? (
-        <p className={styles.eyebrow} id={`${fieldId}-title`}>
-          {texty["zakazka.panel_nadpis"]}
-        </p>
-      ) : null}
+    <TextShown
+      ids={[
+        "zakazka.panel_nadpis",
+        ...(lhuta ? [lhuta] : []),
+        ...(zaloha ? [zaloha] : []),
+        "zakazka.panel_kosik",
+        "zakazka.panel_bez_vraceni",
+      ]}
+    >
+      <section className={styles.root} aria-labelledby={`${fieldId}-title`}>
+        <TextShown id="zakazka.panel_nadpis">
+          <p className={styles.eyebrow} id={`${fieldId}-title`}>
+            <EditableText id="zakazka.panel_nadpis" />
+          </p>
+        </TextShown>
 
-      {lhuta ? <p className={styles.lead}>{lhuta}</p> : null}
+        {lhuta ? (
+          <EditableText
+            as="p"
+            id={lhuta}
+            className={styles.lead}
+            values={{
+              dny: maxDays,
+              obvykle:
+                leadTime && leadTime !== `do ${maxDays} dní` ? ` (obvykle ${leadTime})` : "",
+              rozmezi: leadTime,
+            }}
+          />
+        ) : null}
+        <TextSlot ids={["zakazka.panel_lhuta", "zakazka.panel_lhuta_rozmezi"]} className={styles.lead} />
 
-      {/*
-        Cena po domluvě: procento ani částka zálohy tu nemají co dělat —
-        obojí vychází z ceny, kterou teprve domluvíme. Místo toho se řekne
-        pořadí: nejdřív cena, pak záloha (nebo rovnou celá částka).
-      */}
-      {zaloha ? (
-        <p
-          className={styles.deposit}
-          data-testid={
-            priceOnRequest ? "made-to-order-deposit-on-request" : undefined
-          }
-        >
-          {zaloha}
-        </p>
-      ) : null}
+        {zaloha ? (
+          <EditableText
+            as="p"
+            id={zaloha}
+            className={styles.deposit}
+            data-testid={priceOnRequest ? "made-to-order-deposit-on-request" : undefined}
+            values={{
+              procento: depositPercentage,
+              castka:
+                depositAmount != null
+                  ? ` — ${convertToLocale({ amount: depositAmount, currency_code: currencyCode })}`
+                  : "",
+            }}
+          />
+        ) : null}
+        <TextSlot ids={["zakazka.panel_zaloha", "zakazka.panel_zaloha_po_domluve"]} className={styles.deposit} />
 
-      {texty["zakazka.panel_kosik"] ? (
-        <p className={styles.lead}>{texty["zakazka.panel_kosik"]}</p>
-      ) : null}
+        <EditableText as="p" id="zakazka.panel_kosik" className={styles.lead} />
 
-      {/* Poučení o vyloučení odstoupení PŘED objednávkou (§ 1820 odst. 1
-          písm. j) OZ) — v pokladně ho zákazník ještě potvrdí zaškrtnutím. */}
-      {texty["zakazka.panel_bez_vraceni"] ? (
-        <p className={styles.lead} data-testid="made-to-order-no-return">
-          {texty["zakazka.panel_bez_vraceni"]}
-        </p>
-      ) : null}
-    </section>
+        {/* Poučení o vyloučení odstoupení PŘED objednávkou (§ 1820 odst. 1
+            písm. j) OZ) — v pokladně ho zákazník ještě potvrdí zaškrtnutím. */}
+        <EditableText
+          as="p"
+          id="zakazka.panel_bez_vraceni"
+          className={styles.lead}
+          data-testid="made-to-order-no-return"
+        />
+      </section>
+    </TextShown>
   )
 }

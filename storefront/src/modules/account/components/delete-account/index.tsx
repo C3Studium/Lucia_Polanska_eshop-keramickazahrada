@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { AnimatePresence, motion, type Variants } from "framer-motion"
 import { useEffect, useId, useRef, useState, type MouseEvent } from "react"
 import { useScrollLock } from "@lib/hooks/use-scroll-lock"
@@ -11,7 +12,6 @@ import XIcon from "@modules/common/icons/x"
 
 import { accountEase, accountSweepEase } from "../../motion"
 import styles from "./style.module.scss"
-import { useTexty } from "@lib/context/texty"
 
 type DeleteAccountModalProps = {
   countryCode: string
@@ -133,7 +133,6 @@ const DeleteAccountModal = ({
   onClose,
 }: DeleteAccountModalProps) => {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   const titleId = useId()
   const descriptionId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
@@ -243,6 +242,7 @@ const DeleteAccountModal = ({
   if (typeof document === "undefined") return null
 
   return createPortal(
+    <>
     <AnimatePresence>
       {open && (
         <motion.div
@@ -308,7 +308,7 @@ const DeleteAccountModal = ({
               className={styles.description}
               variants={contentVariants}
             >
-              {texty["account.delete_account_1"]}</motion.p>
+              <EditableText id="account.delete_account_1" /></motion.p>
 
             {customerEmail && (
               <motion.div className={styles.account} variants={contentVariants}>
@@ -352,11 +352,13 @@ const DeleteAccountModal = ({
             </motion.div>
 
             <motion.p className={styles.note} variants={contentVariants}>
-              {texty["account.delete_account_2"]}</motion.p>
+              <EditableText id="account.delete_account_2" /></motion.p>
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>,
+    </AnimatePresence>
+      <TextSlot ids={["account.delete_account_1", "account.delete_account_2"]} />
+    </>,
     document.body
   )
 }

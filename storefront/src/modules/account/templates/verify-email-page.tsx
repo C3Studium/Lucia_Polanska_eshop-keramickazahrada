@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { useState, useEffect } from "react"
 import { useSearchParams } from "next/navigation"
 import { Toaster, toast } from "@medusajs/ui"
@@ -9,7 +10,7 @@ import {
   retrieveCustomer,
 } from "@lib/data/customer"
 import AuthPortal from "../components/auth-portal"
-import { useTexty } from "@lib/context/texty"
+import { useTexts } from "@lib/context/texty"
 import {
   SupportButton,
   SupportEmail,
@@ -24,7 +25,7 @@ type VerificationState = "verifying" | "success" | "error"
 
 export default function VerifyEmailPage() {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
+  const texty = useTexts("account.templates_18")
   const [status, setStatus] = useState<VerificationState>("verifying")
   const [resending, setResending] = useState(false)
   const [resent, setResent] = useState(false)
@@ -101,9 +102,9 @@ export default function VerifyEmailPage() {
           }
           description={
             status === "verifying"
-              ? texty["account.templates_19"]
+              ? <EditableText id="account.templates_19" />
               : status === "success"
-              ? texty["account.templates_20"]
+              ? <EditableText id="account.templates_20" />
               : "Odkaz se nepovedlo ověřit. Nejspíš vypršel, nebo už byl použitý."
           }
         />
@@ -114,7 +115,7 @@ export default function VerifyEmailPage() {
               ? "Ověřujeme"
               : status === "success"
               ? "Přístup potvrzen"
-              : texty["account.templates_21"]
+              : <EditableText id="account.templates_21" />
           }
           tone={
             status === "success"
@@ -127,10 +128,11 @@ export default function VerifyEmailPage() {
           {status === "verifying"
             ? "Kontrolujeme, jestli odkaz platí."
             : status === "success"
-            ? texty["account.templates_22"]
+            ? <EditableText id="account.templates_22" />
             : resent
-            ? texty["account.templates_23"]
+            ? <EditableText id="account.templates_23" />
             : "Zkuste to ještě jednou, nebo si nechte poslat nový odkaz."}
+          <TextSlot ids={["account.templates_14", "account.templates_15", "account.templates_16", "account.templates_17", "account.templates_19", "account.templates_20", "account.templates_21", "account.templates_22", "account.templates_23"]} />
         </SupportNotice>
         {status === "error" && token && email && (
           <SupportButton type="button" onClick={handleVerify}>

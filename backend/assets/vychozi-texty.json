@@ -1,8 +1,14 @@
 {
- "_zdroj": "backend/src/lib/shop-texty.ts + legal-facts.ts — needitovat, obnovit: node backend-rs/tools/texts-snapshot.mjs",
+ "_zdroj": "storefront/src/lib/texts.ts (pnpm texty) + medusa_backend/src/lib/legal-facts.ts (backend/tools/texts-snapshot.mjs) — needitovat",
  "shop_text_keys": [
   "produkt.cekani",
   "produkt.cena_po_domluve",
+  "bezpecnost.nadpis",
+  "bezpecnost.kotveni",
+  "bezpecnost.mraz",
+  "bezpecnost.strepy",
+  "bezpecnost.elektro",
+  "bezpecnost.zpetny_odber",
   "produkt.recenze_pravidla",
   "zakazka.panel_nadpis",
   "zakazka.panel_lhuta",
@@ -26,64 +32,58 @@
   "zakazka.krok_odeslani_nazev",
   "zakazka.krok_odeslani",
   "zakazka.kroky_zruseni",
-  "bezpecnost.nadpis",
-  "bezpecnost.kotveni",
-  "bezpecnost.mraz",
-  "bezpecnost.strepy",
-  "bezpecnost.elektro",
-  "bezpecnost.zpetny_odber",
-  "kosik.cena_po_domluve",
-  "kosik.poukaz_vse",
-  "kosik.poukaz_nastavit",
-  "slevy.jeden_kod",
-  "slevy.poukaz",
-  "slevy.zlevnene",
-  "pokladna.cena_po_domluve_nula",
-  "pokladna.doprava_krehke",
-  "pokladna.doprava_zakazka",
-  "pokladna.doprava_cena_po_domluve",
-  "pokladna.platba_uvod",
-  "pokladna.platba_zaloha_kartou",
-  "pokladna.platba_na_miste",
-  "objednavka.potvrzeni",
-  "objednavka.poskozeny_obal",
-  "kosik.prazdny",
-  "kosik.prihlaseni",
-  "kosik.doruceni_cz",
-  "kosik.platby_cz",
-  "kosik.doruceni_sk",
-  "kosik.platby_sk",
-  "kosik.baleni",
-  "kosik.dobirka_poplatek",
-  "kosik.platba_zrusena",
-  "kosik.platba_zrusena_vyzva",
-  "kosik.platba_ceka_brana",
-  "kosik.platba_ceka_prevod",
-  "kosik.platba_ceka_obnova",
-  "kosik.platba_potvrzuje",
-  "pokladna.adresa_vyber",
-  "pokladna.firma_uvod",
-  "pokladna.firma_nazev",
-  "pokladna.firma_dic",
-  "pokladna.doprava_poukaz",
-  "pokladna.doprava_balikovna_vyber",
-  "pokladna.doprava_vydejni_vyber",
-  "pokladna.doprava_zmena",
-  "pokladna.odber_info",
-  "pokladna.platba_balikovna_karta",
   "zakazka.brief_uvod",
   "zakazka.brief_kosik",
   "zakazka.brief_vyzva",
   "zakazka.brief_poznamka",
   "zakazka.doplatek_recap",
   "zakazka.seznam_uvod",
+  "kosik.prazdny",
+  "kosik.prihlaseni",
+  "kosik.doruceni_cz",
+  "kosik.platby_cz",
+  "kosik.doruceni_sk",
+  "kosik.platby_sk",
+  "kosik.cena_po_domluve",
+  "kosik.poukaz_vse",
+  "kosik.baleni",
+  "kosik.dobirka_poplatek",
+  "kosik.poukaz_nastavit",
+  "slevy.jeden_kod",
+  "slevy.poukaz",
+  "slevy.zlevnene",
+  "kosik.platba_zrusena",
+  "kosik.platba_zrusena_vyzva",
+  "kosik.platba_ceka_brana",
+  "kosik.platba_ceka_prevod",
+  "kosik.platba_ceka_obnova",
+  "kosik.platba_potvrzuje",
+  "pokladna.doprava_krehke",
+  "pokladna.doprava_zakazka",
+  "pokladna.doprava_cena_po_domluve",
+  "pokladna.doprava_poukaz",
+  "pokladna.doprava_balikovna_vyber",
+  "pokladna.doprava_vydejni_vyber",
+  "pokladna.doprava_zmena",
+  "pokladna.odber_info",
+  "pokladna.adresa_vyber",
+  "pokladna.firma_uvod",
+  "pokladna.firma_nazev",
+  "pokladna.firma_dic",
+  "pokladna.cena_po_domluve_nula",
+  "pokladna.platba_uvod",
+  "pokladna.platba_zaloha_kartou",
+  "pokladna.platba_na_miste",
+  "pokladna.platba_balikovna_karta",
+  "objednavka.potvrzeni",
+  "objednavka.podrobnosti_email",
+  "objednavka.prevzeti_obal",
+  "objednavka.prevzeti_stav",
   "objednavka.doplatek_prisel",
   "objednavka.doplatek_zrusen",
   "objednavka.doplatek_zpracovava",
   "objednavka.doplatek_odkaz_neplati",
-  "objednavka.prevzeti_obal",
-  "objednavka.prevzeti_stav",
-  "objednavka.podrobnosti_email",
+  "objednavka.poskozeny_obal",
   "order.carrier_damage_2",
   "order.claim_status_8",
   "order.commission_conversation_1",
@@ -234,6 +234,30 @@
    "Objednáte teď za 0 Kč; cenu vám po domluvě pošlu e-mailem a pak zaplatíte zálohu nebo celou částku."
   ],
   [
+   "bezpecnost.nadpis",
+   "Bezpečné používání"
+  ],
+  [
+   "bezpecnost.kotveni",
+   "Kotvěte do nosného podkladu hmoždinkami a vruty odpovídajícími zdivu a hmotnosti kusu; nezavěšujte nad místa, kde by pád mohl někoho zranit."
+  ],
+  [
+   "bezpecnost.mraz",
+   "V zimě v nádobě nenechávejte zamrznout vodu — led ji může roztrhnout."
+  ],
+  [
+   "bezpecnost.strepy",
+   "Keramika je křehká: rozbitý kus má ostré hrany, střepy ukliďte opatrně a mimo dosah dětí."
+  ],
+  [
+   "bezpecnost.elektro",
+   "Tlačítko je jen spínač pro zvonkový obvod s bezpečným malým napětím (zvonkový transformátor, nejvýše 48 V DC), ne síťové napětí 230 V."
+  ],
+  [
+   "bezpecnost.zpetny_odber",
+   "Elektrozařízení nepatří do směsného odpadu — vysloužilý kus odevzdejte na sběrném místě nebo nám ho vraťte."
+  ],
+  [
    "produkt.recenze_pravidla",
    "Recenze mohou psát přihlášení zákazníci. Štítek „Ověřený nákup“ má jen recenze od zákazníka, který si výrobek u nás koupil. Recenze schvalujeme ručně kvůli spamu a vulgaritám; negativní hodnocení nemažeme."
   ],
@@ -326,88 +350,36 @@
    "Zrušíte-li zakázku před zahájením výroby, vrátíme vám všechno; po zahájení se záloha nevrací, zbytek ano. Celé znění v"
   ],
   [
-   "bezpecnost.nadpis",
-   "Bezpečné používání"
+   "zakazka.brief_uvod",
+   "Napište, jak si to představujete, a přiložte fotky. Podle toho se to vyrobí — bez zadání nevíme, co máme udělat."
   ],
   [
-   "bezpecnost.kotveni",
-   "Kotvěte do nosného podkladu hmoždinkami a vruty odpovídajícími zdivu a hmotnosti kusu; nezavěšujte nad místa, kde by pád mohl někoho zranit."
+   "zakazka.brief_kosik",
+   "Napište, jak si to představujete, a přiložte fotky. Podle toho to vyrobím."
   ],
   [
-   "bezpecnost.mraz",
-   "V zimě v nádobě nenechávejte zamrznout vodu — led ji může roztrhnout."
+   "zakazka.brief_vyzva",
+   "Napište prosím pár slov, nebo přiložte fotku."
   ],
   [
-   "bezpecnost.strepy",
-   "Keramika je křehká: rozbitý kus má ostré hrany, střepy ukliďte opatrně a mimo dosah dětí."
+   "zakazka.brief_poznamka",
+   "Napadlo vás ještě něco? Napište mi a klidně přiložte fotky — čtu to u rozdělané práce."
   ],
   [
-   "bezpecnost.elektro",
-   "Tlačítko je jen spínač pro zvonkový obvod s bezpečným malým napětím (zvonkový transformátor, nejvýše 48 V DC), ne síťové napětí 230 V."
+   "zakazka.doplatek_recap",
+   "Zbytek doplatíte, až bude zakázka hotová. Částku zvolíte v kroku Platba."
   ],
   [
-   "bezpecnost.zpetny_odber",
-   "Elektrozařízení nepatří do směsného odpadu — vysloužilý kus odevzdejte na sběrném místě nebo nám ho vraťte."
+   "zakazka.seznam_uvod",
+   "Každá zakázka má svůj stav, zálohu a doplatek — níž po jedné."
   ],
   [
-   "kosik.cena_po_domluve",
-   "Výrobky s cenou po domluvě nejsou v částkách výš — cenu vám pošlu e-mailem a zaplatíte ji potom."
+   "kosik.prazdny",
+   "Zatím je prázdný. Podívejte se, co je v ateliéru — třeba vás něco chytne."
   ],
   [
-   "kosik.poukaz_vse",
-   "Celou objednávku hradí dárkový poukaz — nic dalšího neplatíte."
-  ],
-  [
-   "kosik.poukaz_nastavit",
-   "Nejdřív prosím nastavte dárkový poukaz — hodnotu a podobu zvolíte u něj v košíku."
-  ],
-  [
-   "slevy.jeden_kod",
-   "Slevový kód jde na objednávku jen jeden — zůstane ten, který slevuje víc. Dárkových poukazů můžete uplatnit víc, i spolu se slevovým kódem."
-  ],
-  [
-   "slevy.poukaz",
-   "Poukaz se odečítá ze všeho zboží, i ze zlevněného. Když necháte zaškrtnuté „i na poštovné a balné“, pokryje i je."
-  ],
-  [
-   "slevy.zlevnene",
-   "Na zlevněné kusy se slevové kódy nevztahují."
-  ],
-  [
-   "pokladna.cena_po_domluve_nula",
-   "Teď se nic neplatí. Až spolu domluvíme cenu, pošlu vám ji e-mailem — i s poštovným, pokud si kus necháte poslat — a zaplatíte zálohu nebo celou částku."
-  ],
-  [
-   "pokladna.doprava_krehke",
-   "Vybrali jste křehký kus. Aby dorazil v pořádku, pošleme ho jako křehký balík — Českou poštou nebo Balíkovnou na adresu, s příplatkem za křehké. Nebo si pro něj můžete přijet do ateliéru."
-  ],
-  [
-   "pokladna.doprava_zakazka",
-   "Zakázkovou výrobu posíláme jen jako křehký balík. Nebo si pro ni můžete přijet do ateliéru."
-  ],
-  [
-   "pokladna.doprava_cena_po_domluve",
-   "V košíku máte výrobek s cenou po domluvě. Vyberte si tady, jak vám ho mám doručit; posílám jen jako křehký balík, nebo si pro kus můžete přijet do ateliéru. Cenu výrobku vám pak pošlu e-mailem a zaplatíte ji až potom."
-  ],
-  [
-   "pokladna.platba_uvod",
-   "Vyberte si způsob platby. V dalším kroku uvidíte celou objednávku a teprve pak budete platit."
-  ],
-  [
-   "pokladna.platba_zaloha_kartou",
-   "Zálohu u zakázky platíte předem kartou (nebo přes peněženku či banku). Při osobním odběru pak na místě doplatíte zbytek."
-  ],
-  [
-   "pokladna.platba_na_miste",
-   "Zaplatíte na místě, až si to vyzvednete v ateliéru"
-  ],
-  [
-   "objednavka.potvrzeni",
-   "Potvrzení jsme poslali na {{email}}. Jakmile se něco pohne, ozveme se vám znovu."
-  ],
-  [
-   "objednavka.poskozeny_obal",
-   "Poškozený obal je škoda dopravce: nahlaste prosím zásilku na kterékoli poště, nejlépe do dvou pracovních dnů od převzetí — náhradu Česká pošta vyplácí adresátovi, tedy vám. Vezměte s sebou zásilku i s obalem a výplní, nebo aspoň fotky obalu a zboží. Napište prosím i nám; pokud vám na poště reklamaci nepřijmou, vyřídíme ji my — vaše práva u nás na dopravci nezávisí."
+   "kosik.prihlaseni",
+   "Přihlaste se a nemusíte znovu vyplňovat adresu."
   ],
   [
    "kosik.doruceni_cz",
@@ -426,12 +398,12 @@
    "Zaplatit můžete v eurech kartou, Apple Pay nebo Google Pay nebo online převodem přes banku. Dobírku na Slovensko nenabízíme."
   ],
   [
-   "kosik.prazdny",
-   "Zatím je prázdný. Podívejte se, co je v ateliéru — třeba vás něco chytne."
+   "kosik.cena_po_domluve",
+   "Výrobky s cenou po domluvě nejsou v částkách výš — cenu vám pošlu e-mailem a zaplatíte ji potom."
   ],
   [
-   "kosik.prihlaseni",
-   "Přihlaste se a nemusíte znovu vyplňovat adresu."
+   "kosik.poukaz_vse",
+   "Celou objednávku hradí dárkový poukaz — nic dalšího neplatíte."
   ],
   [
    "kosik.baleni",
@@ -440,6 +412,22 @@
   [
    "kosik.dobirka_poplatek",
    "Poplatek za dobírku — zmizí, když zvolíte jiný způsob platby."
+  ],
+  [
+   "kosik.poukaz_nastavit",
+   "Nejdřív prosím nastavte dárkový poukaz — hodnotu a podobu zvolíte u něj v košíku."
+  ],
+  [
+   "slevy.jeden_kod",
+   "Slevový kód jde na objednávku jen jeden — zůstane ten, který slevuje víc. Dárkových poukazů můžete uplatnit víc, i spolu se slevovým kódem."
+  ],
+  [
+   "slevy.poukaz",
+   "Poukaz se odečítá ze všeho zboží, i ze zlevněného. Když necháte zaškrtnuté „i na poštovné a balné“, pokryje i je."
+  ],
+  [
+   "slevy.zlevnene",
+   "Na zlevněné kusy se slevové kódy nevztahují."
   ],
   [
    "kosik.platba_zrusena",
@@ -466,20 +454,16 @@
    "Ještě chviličku — objednávku potvrzujeme a ukládáme. Stránku nemusíte obnovovat."
   ],
   [
-   "pokladna.adresa_vyber",
-   "Vyberte si uloženou adresu, nebo vyplňte novou níž."
+   "pokladna.doprava_krehke",
+   "Vybrali jste křehký kus. Aby dorazil v pořádku, pošleme ho jako křehký balík — Českou poštou nebo Balíkovnou na adresu, s příplatkem za křehké. Nebo si pro něj můžete přijet do ateliéru."
   ],
   [
-   "pokladna.firma_uvod",
-   "Fakturační údaje firmy nebo OSVČ. Doklad vystavíme na ně, zboží pošleme na adresu výš."
+   "pokladna.doprava_zakazka",
+   "Zakázkovou výrobu posíláme jen jako křehký balík. Nebo si pro ni můžete přijet do ateliéru."
   ],
   [
-   "pokladna.firma_nazev",
-   "U firmy název, u OSVČ jméno a příjmení tak, jak jsou v rejstříku."
-  ],
-  [
-   "pokladna.firma_dic",
-   "Tvar CZ a osm až deset číslic, například CZ27074358. Neplátce DPH nechá prázdné."
+   "pokladna.doprava_cena_po_domluve",
+   "V košíku máte výrobek s cenou po domluvě. Vyberte si tady, jak vám ho mám doručit; posílám jen jako křehký balík, nebo si pro kus můžete přijet do ateliéru. Cenu výrobku i poštovné vám pak pošlu e-mailem a zaplatíte je až potom — teď za dopravu nic neplatíte."
   ],
   [
    "pokladna.doprava_poukaz",
@@ -502,32 +486,56 @@
    "Až bude objednávka připravená, pošleme vám e-mail a domluvíme se, kdy si pro ni přijdete."
   ],
   [
+   "pokladna.adresa_vyber",
+   "Vyberte si uloženou adresu, nebo vyplňte novou níž."
+  ],
+  [
+   "pokladna.firma_uvod",
+   "Fakturační údaje firmy nebo OSVČ. Doklad vystavíme na ně, zboží pošleme na adresu výš."
+  ],
+  [
+   "pokladna.firma_nazev",
+   "U firmy název, u OSVČ jméno a příjmení tak, jak jsou v rejstříku."
+  ],
+  [
+   "pokladna.firma_dic",
+   "Tvar CZ a osm až deset číslic, například CZ27074358. Neplátce DPH nechá prázdné."
+  ],
+  [
+   "pokladna.cena_po_domluve_nula",
+   "Teď se nic neplatí. Až spolu domluvíme cenu, pošlu vám ji e-mailem — i s poštovným, pokud si kus necháte poslat — a zaplatíte zálohu nebo celou částku."
+  ],
+  [
+   "pokladna.platba_uvod",
+   "Vyberte si způsob platby. V dalším kroku uvidíte celou objednávku a teprve pak budete platit."
+  ],
+  [
+   "pokladna.platba_zaloha_kartou",
+   "Zálohu u zakázky platíte předem kartou (nebo přes peněženku či banku). Při osobním odběru pak na místě doplatíte zbytek."
+  ],
+  [
+   "pokladna.platba_na_miste",
+   "Zaplatíte na místě, až si to vyzvednete v ateliéru"
+  ],
+  [
    "pokladna.platba_balikovna_karta",
    "Na výdejní místo Balíkovny posíláme jen s platbou předem kartou — zásilku si pak jen vyzvednete. Dobírku nabízíme při doručení na adresu."
   ],
   [
-   "zakazka.brief_uvod",
-   "Napište, jak si to představujete, a přiložte fotky. Podle toho se to vyrobí — bez zadání nevíme, co máme udělat."
+   "objednavka.potvrzeni",
+   "Potvrzení jsme poslali na {{email}}. Jakmile se něco pohne, ozveme se vám znovu."
   ],
   [
-   "zakazka.brief_kosik",
-   "Napište, jak si to představujete, a přiložte fotky. Podle toho to vyrobím."
+   "objednavka.podrobnosti_email",
+   "Podrobnosti najdete v e-mailu s potvrzením nebo ve svém účtu."
   ],
   [
-   "zakazka.brief_vyzva",
-   "Napište prosím pár slov, nebo přiložte fotku."
+   "objednavka.prevzeti_obal",
+   "Prohlédněte si prosím obal ještě při převzetí. Je-li promáčklý, protržený nebo něčím prosakuje, rozbalte zásilku před doručovatelem a poškození s ním rovnou sepište — se záznamem pošta reklamaci vyřídí nejsnáz. Podmínkou to ale není: keramika se rozbije tiše a poškození často najdete až doma."
   ],
   [
-   "zakazka.brief_poznamka",
-   "Napadlo vás ještě něco? Napište mi a klidně přiložte fotky — čtu to u rozdělané práce."
-  ],
-  [
-   "zakazka.doplatek_recap",
-   "Zbytek doplatíte, až bude zakázka hotová. Částku zvolíte v kroku Platba."
-  ],
-  [
-   "zakazka.seznam_uvod",
-   "Každá zakázka má svůj stav, zálohu a doplatek — níž po jedné."
+   "objednavka.prevzeti_stav",
+   "Záleží na tom, v jakém stavu dorazila krabice. Poškozený obal je škoda dopravce a hlásí se na poště; rozbitý kus v nepoškozené krabici je na nás."
   ],
   [
    "objednavka.doplatek_prisel",
@@ -546,16 +554,8 @@
    "Odkaz na platbu už neplatí. Napište mi prosím a pošlu vám nový."
   ],
   [
-   "objednavka.prevzeti_obal",
-   "Prohlédněte si prosím obal ještě při převzetí. Je-li promáčklý, protržený nebo něčím prosakuje, rozbalte zásilku před doručovatelem a poškození s ním rovnou sepište — se záznamem pošta reklamaci vyřídí nejsnáz. Podmínkou to ale není: keramika se rozbije tiše a poškození často najdete až doma."
-  ],
-  [
-   "objednavka.prevzeti_stav",
-   "Záleží na tom, v jakém stavu dorazila krabice. Poškozený obal je škoda dopravce a hlásí se na poště; rozbitý kus v nepoškozené krabici je na nás."
-  ],
-  [
-   "objednavka.podrobnosti_email",
-   "Podrobnosti najdete v e-mailu s potvrzením nebo ve svém účtu."
+   "objednavka.poskozeny_obal",
+   "Poškozený obal je škoda dopravce: nahlaste prosím zásilku na kterékoli poště, nejlépe do dvou pracovních dnů od převzetí — náhradu Česká pošta vyplácí adresátovi, tedy vám. Vezměte s sebou zásilku i s obalem a výplní, nebo aspoň fotky obalu a zboží. Napište prosím i nám; pokud vám na poště reklamaci nepřijmou, vyřídíme ji my — vaše práva u nás na dopravci nezávisí."
   ],
   [
    "order.carrier_damage_2",
@@ -1128,6 +1128,42 @@
    []
   ],
   [
+   "bezpecnost.nadpis",
+   80,
+   "Nadpis bloku",
+   []
+  ],
+  [
+   "bezpecnost.kotveni",
+   400,
+   "Kotvení na zeď",
+   []
+  ],
+  [
+   "bezpecnost.mraz",
+   400,
+   "Mráz v nádobě",
+   []
+  ],
+  [
+   "bezpecnost.strepy",
+   400,
+   "Křehkost a střepy",
+   []
+  ],
+  [
+   "bezpecnost.elektro",
+   400,
+   "Zvonková tlačítka — napětí",
+   []
+  ],
+  [
+   "bezpecnost.zpetny_odber",
+   400,
+   "Elektrozařízení — zpětný odběr",
+   []
+  ],
+  [
    "produkt.recenze_pravidla",
    600,
    "Pravidla recenzí",
@@ -1286,134 +1322,51 @@
    []
   ],
   [
-   "bezpecnost.nadpis",
-   80,
-   "Nadpis bloku",
-   []
-  ],
-  [
-   "bezpecnost.kotveni",
-   400,
-   "Kotvení na zeď",
-   []
-  ],
-  [
-   "bezpecnost.mraz",
-   400,
-   "Mráz v nádobě",
-   []
-  ],
-  [
-   "bezpecnost.strepy",
-   400,
-   "Křehkost a střepy",
-   []
-  ],
-  [
-   "bezpecnost.elektro",
-   400,
-   "Zvonková tlačítka — napětí",
-   []
-  ],
-  [
-   "bezpecnost.zpetny_odber",
-   400,
-   "Elektrozařízení — zpětný odběr",
-   []
-  ],
-  [
-   "kosik.cena_po_domluve",
-   400,
-   "Cena po domluvě — věta v souhrnu",
-   []
-  ],
-  [
-   "kosik.poukaz_vse",
-   400,
-   "Celou objednávku hradí poukaz",
-   []
-  ],
-  [
-   "kosik.poukaz_nastavit",
-   300,
-   "Poukaz ještě není nastavený",
-   []
-  ],
-  [
-   "slevy.jeden_kod",
-   400,
-   "Jen jeden slevový kód",
-   []
-  ],
-  [
-   "slevy.poukaz",
-   400,
-   "Z čeho se odečítá poukaz",
-   []
-  ],
-  [
-   "slevy.zlevnene",
-   400,
-   "Zlevněné kusy a slevové kódy",
-   []
-  ],
-  [
-   "pokladna.cena_po_domluve_nula",
-   500,
-   "Teď se neplatí nic",
-   []
-  ],
-  [
-   "pokladna.doprava_krehke",
-   500,
-   "Doručení — křehký kus",
-   []
-  ],
-  [
-   "pokladna.doprava_zakazka",
-   500,
-   "Doručení — zakázková výroba",
-   []
-  ],
-  [
-   "pokladna.doprava_cena_po_domluve",
-   600,
-   "Doručení — cena po domluvě",
-   []
-  ],
-  [
-   "pokladna.platba_uvod",
-   400,
-   "Úvodní věta kroku Platba",
-   []
-  ],
-  [
-   "pokladna.platba_zaloha_kartou",
-   400,
-   "Záloha u zakázky se platí kartou",
-   []
-  ],
-  [
-   "pokladna.platba_na_miste",
+   "zakazka.brief_uvod",
    200,
-   "Platba při osobním odběru",
+   "Zadání zakázky — úvod (krok v pokladně)",
    []
   ],
   [
-   "objednavka.potvrzeni",
-   400,
-   "Po odeslání objednávky",
-   [
-    [
-     "{{email}}",
-     "e-mail, na který potvrzení odešlo"
-    ]
-   ]
+   "zakazka.brief_kosik",
+   200,
+   "Zadání zakázky — úvod (košík)",
+   []
   ],
   [
-   "objednavka.poskozeny_obal",
-   800,
-   "Poškozený obal zásilky",
+   "zakazka.brief_vyzva",
+   200,
+   "Zadání zakázky — výzva",
+   []
+  ],
+  [
+   "zakazka.brief_poznamka",
+   200,
+   "Zadání zakázky — poznámka",
+   []
+  ],
+  [
+   "zakazka.doplatek_recap",
+   200,
+   "Kdy se platí zbytek",
+   []
+  ],
+  [
+   "zakazka.seznam_uvod",
+   200,
+   "Seznam zakázek v objednávce",
+   []
+  ],
+  [
+   "kosik.prazdny",
+   200,
+   "Prázdný košík",
+   []
+  ],
+  [
+   "kosik.prihlaseni",
+   200,
+   "Pozvánka k přihlášení",
    []
   ],
   [
@@ -1441,15 +1394,15 @@
    []
   ],
   [
-   "kosik.prazdny",
-   200,
-   "Prázdný košík",
+   "kosik.cena_po_domluve",
+   400,
+   "Cena po domluvě — věta v souhrnu",
    []
   ],
   [
-   "kosik.prihlaseni",
-   200,
-   "Pozvánka k přihlášení",
+   "kosik.poukaz_vse",
+   400,
+   "Celou objednávku hradí poukaz",
    []
   ],
   [
@@ -1462,6 +1415,30 @@
    "kosik.dobirka_poplatek",
    200,
    "Poplatek za dobírku",
+   []
+  ],
+  [
+   "kosik.poukaz_nastavit",
+   300,
+   "Poukaz ještě není nastavený",
+   []
+  ],
+  [
+   "slevy.jeden_kod",
+   400,
+   "Jen jeden slevový kód",
+   []
+  ],
+  [
+   "slevy.poukaz",
+   400,
+   "Z čeho se odečítá poukaz",
+   []
+  ],
+  [
+   "slevy.zlevnene",
+   400,
+   "Zlevněné kusy a slevové kódy",
    []
   ],
   [
@@ -1501,27 +1478,21 @@
    []
   ],
   [
-   "pokladna.adresa_vyber",
-   200,
-   "Výběr uložené adresy",
+   "pokladna.doprava_krehke",
+   500,
+   "Doručení — křehký kus",
    []
   ],
   [
-   "pokladna.firma_uvod",
-   200,
-   "Nákup na firmu — úvod",
+   "pokladna.doprava_zakazka",
+   500,
+   "Doručení — zakázková výroba",
    []
   ],
   [
-   "pokladna.firma_nazev",
-   200,
-   "Nákup na firmu — název",
-   []
-  ],
-  [
-   "pokladna.firma_dic",
-   200,
-   "Nákup na firmu — DIČ",
+   "pokladna.doprava_cena_po_domluve",
+   600,
+   "Doručení — cena po domluvě",
    []
   ],
   [
@@ -1555,45 +1526,86 @@
    []
   ],
   [
+   "pokladna.adresa_vyber",
+   200,
+   "Výběr uložené adresy",
+   []
+  ],
+  [
+   "pokladna.firma_uvod",
+   200,
+   "Nákup na firmu — úvod",
+   []
+  ],
+  [
+   "pokladna.firma_nazev",
+   200,
+   "Nákup na firmu — název",
+   []
+  ],
+  [
+   "pokladna.firma_dic",
+   200,
+   "Nákup na firmu — DIČ",
+   []
+  ],
+  [
+   "pokladna.cena_po_domluve_nula",
+   500,
+   "Teď se neplatí nic",
+   []
+  ],
+  [
+   "pokladna.platba_uvod",
+   400,
+   "Úvodní věta kroku Platba",
+   []
+  ],
+  [
+   "pokladna.platba_zaloha_kartou",
+   400,
+   "Záloha u zakázky se platí kartou",
+   []
+  ],
+  [
+   "pokladna.platba_na_miste",
+   200,
+   "Platba při osobním odběru",
+   []
+  ],
+  [
    "pokladna.platba_balikovna_karta",
    250,
    "Na Balíkovnu jen kartou",
    []
   ],
   [
-   "zakazka.brief_uvod",
+   "objednavka.potvrzeni",
+   400,
+   "Po odeslání objednávky",
+   [
+    [
+     "{{email}}",
+     "e-mail, na který potvrzení odešlo"
+    ]
+   ]
+  ],
+  [
+   "objednavka.podrobnosti_email",
    200,
-   "Zadání zakázky — úvod (krok v pokladně)",
+   "Kde najít podrobnosti",
    []
   ],
   [
-   "zakazka.brief_kosik",
-   200,
-   "Zadání zakázky — úvod (košík)",
+   "objednavka.prevzeti_obal",
+   500,
+   "Co dělat při převzetí",
    []
   ],
   [
-   "zakazka.brief_vyzva",
-   200,
-   "Zadání zakázky — výzva",
-   []
-  ],
-  [
-   "zakazka.brief_poznamka",
-   200,
-   "Zadání zakázky — poznámka",
-   []
-  ],
-  [
-   "zakazka.doplatek_recap",
-   200,
-   "Kdy se platí zbytek",
-   []
-  ],
-  [
-   "zakazka.seznam_uvod",
-   200,
-   "Seznam zakázek v objednávce",
+   "objednavka.prevzeti_stav",
+   250,
+   "Kdo za co odpovídá",
    []
   ],
   [
@@ -1621,21 +1633,9 @@
    []
   ],
   [
-   "objednavka.prevzeti_obal",
-   500,
-   "Co dělat při převzetí",
-   []
-  ],
-  [
-   "objednavka.prevzeti_stav",
-   250,
-   "Kdo za co odpovídá",
-   []
-  ],
-  [
-   "objednavka.podrobnosti_email",
-   200,
-   "Kde najít podrobnosti",
+   "objednavka.poskozeny_obal",
+   800,
+   "Poškozený obal zásilky",
    []
   ],
   [

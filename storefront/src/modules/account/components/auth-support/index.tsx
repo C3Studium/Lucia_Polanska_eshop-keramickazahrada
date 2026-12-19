@@ -6,7 +6,7 @@ import { ButtonHTMLAttributes, FormHTMLAttributes, ReactNode } from "react"
 import styles from "./style.module.scss"
 
 type SupportHeaderProps = {
-  eyebrow: string
+  eyebrow: ReactNode
   title: ReactNode
   description: ReactNode
 }
@@ -118,7 +118,7 @@ export function SupportLinks({ children }: { children: ReactNode }) {
 }
 
 type SupportNoticeProps = {
-  eyebrow?: string
+  eyebrow?: ReactNode
   tone?: "neutral" | "success" | "error"
   children: ReactNode
 }

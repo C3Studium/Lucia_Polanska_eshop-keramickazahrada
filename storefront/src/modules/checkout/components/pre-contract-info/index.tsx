@@ -11,7 +11,7 @@ import {
 import { useLegalFacts } from "@lib/legal/facts-context"
 import { renderInline } from "@lib/legal/inline"
 import { backorderWaitNote } from "@lib/util/backorder"
-import { useTexty } from "@lib/context/texty"
+import { useTexts } from "@lib/context/texty"
 import {
   comgateMethodForOption,
   type ComgatePaymentMethod,
@@ -172,7 +172,7 @@ export default function PreContractInfo({
   compact = false,
 }: PreContractInfoProps) {
   const facts = useLegalFacts()
-  const texty = useTexty()
+  const texty = useTexts("produkt.cekani")
   // Jen fakta (bez odkazů) — odkazy jsou `DocLink`, aby se otevíraly vedle.
   const inline = (text: string) =>
     renderInline(text, { placeholderClassName: styles.placeholder, facts })

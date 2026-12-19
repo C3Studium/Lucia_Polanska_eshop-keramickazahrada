@@ -114,7 +114,7 @@ export const deliveryAllowedUnder = (
  * Který text z administrace patří ke kterému omezení (9. 11. 2026).
  *
  * Věty se mění v Právní věci a texty → Texty obchodu; tenhle převod je to
- * jediné, co o nich kód ví. Komponenta si vezme `useTexty()` a sáhne sem.
+ * jediné, co o nich kód ví: `<EditableText id={DOPRAVA_TEXT_KEY[…]} />`.
  */
 export const DOPRAVA_TEXT_KEY: Record<
   NonNullable<DeliveryRestriction>,

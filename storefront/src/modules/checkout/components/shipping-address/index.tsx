@@ -1,3 +1,4 @@
+import { EditableText } from "@c3studium/valecms/texts"
 import { HttpTypes } from "@medusajs/types"
 import { motion, type Variants } from "framer-motion"
 import Checkbox from "@modules/common/components/checkbox"
@@ -10,7 +11,7 @@ import { itemText } from "@lib/util/site-copy"
 import { editableItem } from "@modules/common/components/cms-text"
 import { useCopyBlock } from "@modules/common/components/cms-text/copy-context"
 import styles from "./style.module.scss"
-import { useTexty } from "@lib/context/texty"
+import { useTexts } from "@lib/context/texty"
 import { countryNameCs } from "@lib/util/country-name-cs"
 import { usePscMesto } from "@lib/hooks/use-psc-mesto"
 import { useAdresaNapoveda } from "@lib/hooks/use-adresa-napoveda"
@@ -76,7 +77,7 @@ const ShippingAddress = ({
   companyPurchase?: boolean
 }) => {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
+  const texty = useTexts("pokladna.firma_uvod", "pokladna.firma_nazev", "pokladna.firma_dic")
   /* Dvě pomocné věty z CMS (`pokladna.kroky`); popisky polí a pozdrav se
      jménem zůstávají v kódu. Bez provideru věty z kódu. */
   const steps = useCopyBlock("pokladna.kroky")
@@ -340,7 +341,7 @@ const ShippingAddress = ({
         <div className={styles.countryField}>
           <span className={styles.countryLabel}>Země doručení</span>
           <strong>{countryNameCs(routeCountry, cart?.region?.countries?.find((country) => country.iso_2 === routeCountry)?.display_name)}</strong>
-          <span>{texty["checkout.shipping_address_1"]}</span>
+          <EditableText as="span" id="checkout.shipping_address_1" />
         </div>
         <input
           type="hidden"

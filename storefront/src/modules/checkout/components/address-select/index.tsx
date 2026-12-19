@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { Listbox } from "@headlessui/react"
 import { ChevronUpDown } from "@medusajs/icons"
 import { AnimatePresence, motion, type Variants } from "framer-motion"
@@ -9,7 +10,6 @@ import compareAddresses from "@lib/util/compare-addresses"
 import Radio from "@modules/common/components/radio"
 import { HttpTypes } from "@medusajs/types"
 import s from "./style.module.scss"
-import { useTexty } from "@lib/context/texty"
 
 type AddressSelectProps = {
   addresses: HttpTypes.StoreCustomerAddress[]
@@ -64,7 +64,6 @@ const AddressSelect = ({
   onSelect,
 }: AddressSelectProps) => {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   const handleSelect = (id: string) => {
     const savedAddress = addresses.find((address) => address.id === id)
     if (savedAddress) {
@@ -91,7 +90,8 @@ const AddressSelect = ({
               <strong>
                 {selectedAddress
                   ? `${selectedAddress.first_name} ${selectedAddress.last_name}`
-                  : texty["checkout.address_select_1"]}
+                  : <EditableText id="checkout.address_select_1" />}
+                <TextSlot id="checkout.address_select_1" as="span" />
               </strong>
               <span>
                 {selectedAddress

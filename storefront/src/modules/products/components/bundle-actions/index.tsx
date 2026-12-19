@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { addBundleToCart } from "@lib/data/cart"
 import { toCzechErrorMessage } from "@lib/util/error-messages"
 import type { AddToCartState } from "@modules/products/ProductPage/product/details/Cta/Add"
@@ -13,7 +14,6 @@ import { AnimatePresence, motion } from "framer-motion"
 import { isEqual } from "lodash"
 import { useParams } from "next/navigation"
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react"
-import { useTexty } from "@lib/context/texty"
 
 type BundleActionsProps = {
   bundle: BundleProduct
@@ -65,7 +65,6 @@ export default function BundleActions({
   wishlistVariantId,
 }: BundleActionsProps) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   const [productOptions, setProductOptions] = useState(() =>
     getInitialOptions(bundle)
   )
@@ -263,8 +262,9 @@ export default function BundleActions({
         )}
         <p>
           {isPreview
-            ? texty["products.bundle_actions_1"]
-            : texty["products.bundle_actions_2"]}
+            ? <EditableText id="products.bundle_actions_1" />
+            : <EditableText id="products.bundle_actions_2" />}
+          <TextSlot id="products.bundle_actions_2" as="span" />
         </p>
       </div>
     </div>

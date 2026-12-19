@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextShown, TextSlot } from "@c3studium/valecms/texts"
 import {
   selectExpressBundle,
   selectExpressVariant,
@@ -15,7 +16,6 @@ import { useEffect, useMemo, useState } from "react"
 import styles from "../style.module.scss"
 
 import { useSiteReducedMotion } from "@lib/context/MotionPreferenceProvider"
-import { useTexty } from "@lib/context/texty"
 const optionsAsKeymap = (
   options: HttpTypes.StoreProductVariant["options"] | undefined
 ) =>
@@ -59,10 +59,9 @@ export const Product = ({
 }: ProductProps) => {
   const reduceMotion = useSiteReducedMotion()
   /* Kam doručujeme a jak lze zaplatit (§ 11a ZOS) — stejné věty jako nahoře v košíku. */
-  const texty = useTexty()
   const euroRegion = region.currency_code?.toLowerCase() === "eur"
-  const deliveryNote = euroRegion ? texty["kosik.doruceni_sk"] : texty["kosik.doruceni_cz"]
-  const paymentNote = euroRegion ? texty["kosik.platby_sk"] : texty["kosik.platby_cz"]
+  const deliveryNote = euroRegion ? "kosik.doruceni_sk" : "kosik.doruceni_cz"
+  const paymentNote = euroRegion ? "kosik.platby_sk" : "kosik.platby_cz"
   const [quantity, setQuantity] = useState(1)
   const [selection, setSelection] = useState<Record<string, string>>({})
   const [bundleSelections, setBundleSelections] = useState<
@@ -191,13 +190,11 @@ export const Product = ({
         )}
       </div>
 
-      {(deliveryNote || paymentNote) && (
+      <TextShown ids={[deliveryNote, paymentNote]}>
         <p className={styles.deliveryNote} data-testid="express-delivery-note">
-          {deliveryNote && <strong>{deliveryNote}</strong>}
-          {deliveryNote && paymentNote ? " " : null}
-          {paymentNote}
+          <EditableText as="strong" id={deliveryNote} /> <EditableText id={paymentNote} />
         </p>
-      )}
+      </TextShown>
 
       {bundle ? (
         <div className={styles.bundleConfigurator}>

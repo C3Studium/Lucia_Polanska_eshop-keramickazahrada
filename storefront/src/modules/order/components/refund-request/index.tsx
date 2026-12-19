@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import Image from "next/image"
 import { useParams, useRouter } from "next/navigation"
 import { useId, useRef, useState, type ReactNode } from "react"
@@ -29,7 +30,6 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import Thumbnail from "@modules/products/components/thumbnail"
 
 import styles from "./style.module.scss"
-import { useTexty } from "@lib/context/texty"
 import NavodTip from "@modules/common/components/navod-tip"
 
 const MAX_PHOTOS = 6
@@ -206,7 +206,6 @@ export default function RefundRequest({
   const router = useRouter()
   const { countryCode } = useParams<{ countryCode: string }>()
   /* Poučení o poškozeném obalu z administrace (Texty obchodu). */
-  const texty = useTexty()
   const openClaim = findOpenClaim(claims)
   const withdrawBlocked = !claims.can_withdraw
   const blockText = withdrawBlockText(claims)
@@ -834,9 +833,10 @@ export default function RefundRequest({
           <p className={styles.carrierNoticeTitle}>
             Nahlaste to prosím i na poště
           </p>
-          <p>{texty["objednavka.poskozeny_obal"]}</p>
+          <EditableText as="p" id="objednavka.poskozeny_obal" />
         </div>
       )}
+      <TextSlot id="objednavka.poskozeny_obal" />
 
       {/* Popis vady a fotky jen u reklamace (12. 10. 2026, Matěj) —
           odstoupení ani vrácení zboží je nepotřebují. */}

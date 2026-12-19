@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react"
 
 import type { EditableItem, OrderEditMode } from "@lib/data/order-edit"
@@ -9,7 +10,6 @@ import ContactEmailLink from "@modules/common/components/contact-email"
 
 import { czk, signedCzk } from "./shared"
 import s from "./style.module.scss"
-import { useTexty } from "@lib/context/texty"
 
 /**
  * Výměna — dlaždice variant téhož výrobku s rozdílem ceny u každé a pod nimi
@@ -49,7 +49,6 @@ export default function SwapSheet({
   onClose: () => void
 }) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   const open = Boolean(item)
   const packed = mode === "swap_only"
 
@@ -88,8 +87,7 @@ export default function SwapSheet({
                 kusů zůstává, rozdíl ceny uvidíte v souhrnu.
               </p>
               {packed && (
-                <p className={s.sheetNote}>
-                  {texty["order.order_edit_25"]}</p>
+                <EditableText as="p" id="order.order_edit_25" className={s.sheetNote} />
               )}
               {quantityChanged && (
                 <p className={s.sheetNote}>
@@ -100,7 +98,7 @@ export default function SwapSheet({
 
               {tiles.length > 1 && (
                 <>
-                  <p className={s.sheetLabel}>{texty["order.order_edit_26"]}</p>
+                  <EditableText as="p" id="order.order_edit_26" className={s.sheetLabel} />
                   <ul className={s.tiles}>
                     {tiles.map((variant) => {
                       const current = variant.id === item.variant_id
@@ -170,8 +168,8 @@ export default function SwapSheet({
                     </strong>
                     <span>
                       {packed
-                        ? texty["order.order_edit_28"]
-                        : texty["order.order_edit_29"]}
+                        ? <EditableText id="order.order_edit_28" />
+                        : <EditableText id="order.order_edit_29" />}
                     </span>
                   </span>
                   <i aria-hidden="true">→</i>
@@ -179,12 +177,15 @@ export default function SwapSheet({
               ) : (
                 tiles.length <= 1 && (
                   <p className={s.sheetNote}>
-                    {texty["order.order_edit_27"]}<ContactEmailLink role="objednavky" />.
+                    <EditableText id="order.order_edit_27" /><ContactEmailLink role="objednavky" />.
                   </p>
                 )
               )}
             </>
           )}
+          <TextSlot id="order.order_edit_25" className={s.sheetNote} />
+          <TextSlot id="order.order_edit_26" className={s.sheetLabel} />
+          <TextSlot ids={["order.order_edit_28", "order.order_edit_29", "order.order_edit_27"]} />
         </DialogPanel>
       </div>
     </Dialog>

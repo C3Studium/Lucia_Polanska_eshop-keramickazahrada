@@ -18,8 +18,9 @@ import { getButtons, getPageCopy } from "@lib/data/site-copy"
 import { ContactDialogProvider } from "@modules/layout/ContactDialog"
 import { CopyProvider } from "@modules/common/components/cms-text/copy-context"
 import { ContactEmailsProvider } from "@lib/context/contact-emails"
-import { TextyProvider } from "@lib/context/texty"
+import { TextsProvider } from "@c3studium/valecms/texts"
 import { getTexty } from "@lib/data/texty"
+import { texts } from "@lib/texts"
 import { CONTACT_EMAILS_BLOCK, contactEmailsFrom } from "@lib/constants/contact"
 import EditModeRemount from "@modules/common/components/cms-text/edit-remount"
 import AdminBar from "@modules/layout/AdminBar"
@@ -89,7 +90,7 @@ export default async function PageLayout(props: { children: React.ReactNode }) {
 
   return (
     <ContactEmailsProvider emails={contactEmails}>
-    <TextyProvider texty={texty}>
+    <TextsProvider texts={texts} saved={texty}>
     <ContactDialogProvider merchant={merchant} copy={globalCopy["global.kontaktni-okno"]}>
       <CopyProvider blocks={chromeCopy}>
         <ShopBanner status={shopStatus} />
@@ -124,7 +125,7 @@ export default async function PageLayout(props: { children: React.ReactNode }) {
         <AdminBar />
       </CopyProvider>
     </ContactDialogProvider>
-    </TextyProvider>
+    </TextsProvider>
     </ContactEmailsProvider>
   )
 }

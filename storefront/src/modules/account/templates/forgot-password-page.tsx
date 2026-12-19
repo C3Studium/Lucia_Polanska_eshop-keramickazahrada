@@ -1,12 +1,13 @@
 "use client"
 
+import { EditableText } from "@c3studium/valecms/texts"
 import { requestPasswordReset } from "@lib/data/customer"
 import { Toaster, toast } from "@medusajs/ui"
 import { useState } from "react"
 
 import type { CopyBlock } from "@lib/util/site-copy"
 import AuthPortal from "../components/auth-portal"
-import { useTexty } from "@lib/context/texty"
+import { useTexts } from "@lib/context/texty"
 import {
   SupportButton,
   SupportField,
@@ -19,7 +20,7 @@ import {
 
 export default function RequestResetPassword({ block }: { block?: CopyBlock }) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
+  const texty = useTexts("account.templates_2", "account.templates_3")
   const [loading, setLoading] = useState(false)
   const [email, setEmail] = useState("")
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -64,7 +65,7 @@ export default function RequestResetPassword({ block }: { block?: CopyBlock }) {
             </>
           }
           description={
-            texty["account.templates_4"]
+            <EditableText id="account.templates_4" />
           }
         />
 

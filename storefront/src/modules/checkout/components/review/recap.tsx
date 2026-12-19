@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { convertToLocale } from "@lib/util/money"
 import { PLATCE_DPH } from "@lib/util/dph"
 import styles from "./style.module.scss"
@@ -10,7 +11,6 @@ import { discountRowLabel, voucherTotals } from "@lib/util/gift-voucher-code"
 import { useVoucherExtrasPreview } from "@lib/util/voucher-extras-preview"
 import { packagingFor } from "@modules/common/components/packaging-line"
 import Thumbnail from "@modules/products/components/thumbnail"
-import { useTexty } from "@lib/context/texty"
 import {
   hasPriceOnRequestLine,
   isPriceOnRequestLine,
@@ -51,7 +51,6 @@ export default function OrderRecap({
   } | null
 }) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   const currency_code = cart?.currency_code ?? "czk"
   const money = (amount?: number | null) =>
     convertToLocale({ amount: amount ?? 0, currency_code })
@@ -258,11 +257,15 @@ export default function OrderRecap({
           )}
           {/* Cena po domluvě: proč u takového výrobku žádná částka není, a že
               přijde nad rámec čísel výš. Malým písmem hned pod rozpisem. */}
-          {hasPriceOnRequestLine(cart?.items) && texty["kosik.cena_po_domluve"] && (
-            <p className={styles.sideNote} data-testid="recap-price-on-request">
-              {texty["kosik.cena_po_domluve"]}
-            </p>
+          {hasPriceOnRequestLine(cart?.items) && (
+            <EditableText
+              as="p"
+              id="kosik.cena_po_domluve"
+              className={styles.sideNote}
+              data-testid="recap-price-on-request"
+            />
           )}
+          <TextSlot id="kosik.cena_po_domluve" className={styles.sideNote} />
           {/* Jen pro plátce DPH — viz `lib/util/dph.ts`. Bez daně by ta věta
               tvrdila, že v ceně nějaká je. */}
           {PLATCE_DPH && (

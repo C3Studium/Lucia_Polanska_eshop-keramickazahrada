@@ -1,14 +1,13 @@
 "use client"
 
 /*
- * Klientská komponenta (13. 11. 2026): bere znění z useTexty(), což je hook kontextu.
+ * Klientská komponenta (13. 11. 2026): bere znění z kontextu (`EditableText`).
  * Bez téhle direktivy ji serverová stránka potvrzení (order/[id]/confirmed) i návrat
  * ze zrušené platby (payment/[sessionId]/canceled) volaly na serveru a obě od 9. 11.
  * padaly na „Application error": zákazník po zaplacení viděl chybu místo potvrzení.
  */
-import { useEffect, useState } from "react"
-import { useTexty } from "@lib/context/texty"
-import type { ShopTexty } from "@lib/constants/texty"
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
+import { useEffect, useState, type ReactNode } from "react"
 
 import styles from "./style.module.scss"
 
@@ -20,33 +19,18 @@ import styles from "./style.module.scss"
  * `paid` / `zruseno` / `ceka` posílá ComGate na stránku objednávky po platbě;
  * `chyba` / `neplatny-odkaz` posílá backendová pay-balance route při chybě.
  */
-/* Znění se bere z administrace, takže to nemůže být konstanta modulu —
-   musí vzniknout až ve chvíli, kdy jsou texty po ruce. Chybová hláška
-   zůstává v kódu schválně: ta má popisovat příčinu, ne tón obchodu. */
-const zpravy = (
-  texty: ShopTexty
-): Record<string, { tone: "ok" | "warn"; text: string }> => ({
-  paid: {
-    tone: "ok",
-    text: texty["objednavka.doplatek_prisel"],
-  },
-  zruseno: {
-    tone: "warn",
-    text: texty["objednavka.doplatek_zrusen"],
-  },
-  ceka: {
-    tone: "warn",
-    text: texty["objednavka.doplatek_zpracovava"],
-  },
+/* Věty z Textů obchodu. Chybová hláška zůstává v kódu schválně: ta má
+   popisovat příčinu, ne tón obchodu. */
+const ZPRAVY: Record<string, { tone: "ok" | "warn"; text: ReactNode }> = {
+  paid: { tone: "ok", text: <EditableText id="objednavka.doplatek_prisel" /> },
+  zruseno: { tone: "warn", text: <EditableText id="objednavka.doplatek_zrusen" /> },
+  ceka: { tone: "warn", text: <EditableText id="objednavka.doplatek_zpracovava" /> },
   chyba: {
     tone: "warn",
     text: "Platbu se nepovedlo otevřít. Napište mi prosím, ať to spolu vyřešíme.",
   },
-  "neplatny-odkaz": {
-    tone: "warn",
-    text: texty["objednavka.doplatek_odkaz_neplati"],
-  },
-})
+  "neplatny-odkaz": { tone: "warn", text: <EditableText id="objednavka.doplatek_odkaz_neplati" /> },
+}
 
 export default function BalancePaymentNotice({
   outcome,
@@ -56,8 +40,7 @@ export default function BalancePaymentNotice({
   /** Inside OrderStateShell the page already provides the margins. */
   inline?: boolean
 }) {
-  const texty = useTexty()
-  const message = outcome ? zpravy(texty)[outcome] : undefined
+  const message = outcome ? ZPRAVY[outcome] : undefined
   /* Toast u kraje (19. 12. 2026): na stránce objednávky už ne pruh přes celou
      šířku pod navigací, ale bublina vpravo nahoře; úspěch sám zmizí. */
   const [open, setOpen] = useState(true)
@@ -69,7 +52,17 @@ export default function BalancePaymentNotice({
   }, [autoHide])
 
   if (!message || !open) {
-    return null
+    return (
+      <TextSlot
+        ids={[
+          "objednavka.doplatek_prisel",
+          "objednavka.doplatek_zrusen",
+          "objednavka.doplatek_zpracovava",
+          "objednavka.doplatek_odkaz_neplati",
+        ]}
+        className={`${styles.notice} ${styles.inline} ${styles.ok}`}
+      />
+    )
   }
 
   const tone = message.tone === "ok" ? styles.ok : styles.warn

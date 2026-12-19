@@ -7,7 +7,7 @@ type OrderStateShellProps = {
   eyebrow: string
   title: string
   accent?: string
-  description: string
+  description: ReactNode
   status?: "pending" | "success" | "canceled"
   /**
    * The small uppercase line above the heading. Defaults to the order-flow

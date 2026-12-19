@@ -1,8 +1,9 @@
 "use client"
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { itemFieldPath, itemValue } from "@lib/util/site-copy"
 import type { CopyBlock } from "@lib/util/site-copy"
 import OrderStateShell from "@modules/order/components/order-state-shell"
-import { useTexty } from "@lib/context/texty"
+import { useTexts } from "@lib/context/texty"
 
 /**
  * Návrat z brány, když platba neprošla — storno, zamítnutí i zavřené okno.
@@ -44,7 +45,7 @@ export default function PaymentCanceled({
   block?: CopyBlock
 }) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
+  const texty = useTexts("kosik.platba_zrusena_vyzva")
   const callToAction =
     block?.bodyText?.trim() ||
     texty["kosik.platba_zrusena_vyzva"]
@@ -55,9 +56,14 @@ export default function PaymentCanceled({
       title={block?.title?.trim() || "Ještě není zaplaceno."}
       accent={block?.headline?.trim() || "Košík vám zůstal."}
       description={
-        (duvod
-          ? `Platba se nedokončila — ${duvod}. Nic jsme vám nestrhli. `
-          : texty["kosik.platba_zrusena"]) + callToAction
+        <>
+          {duvod ? (
+            `Platba se nedokončila — ${duvod}. Nic jsme vám nestrhli.`
+          ) : (
+            <EditableText id="kosik.platba_zrusena" />
+          )}
+          <TextSlot id="kosik.platba_zrusena" as="span" /> {callToAction}
+        </>
       }
       status="canceled"
       primary={{

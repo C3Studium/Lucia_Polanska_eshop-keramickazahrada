@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
 import { convertToLocale } from "@lib/util/money"
@@ -10,7 +11,6 @@ import type {
 
 import styles from "./style.module.scss"
 import { palette } from "styles/palette.generated"
-import { useTexty } from "@lib/context/texty"
 
 type Props = {
   initial: ProductionPaymentMode
@@ -42,7 +42,6 @@ export default function ProductionPaymentModeChoice({
   variant = "checkout",
 }: Props) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   const [state, setState] = useState(initial)
   const [isPending, startTransition] = useTransition()
   const [saveError, setSaveError] = useState(false)
@@ -270,7 +269,7 @@ export default function ProductionPaymentModeChoice({
         <span>
           {outstanding > 0
             ? `zbývá ${money(outstanding)} — doplatíte, až bude hotovo`
-            : texty["checkout.production_payment_mode_1"]}
+            : <EditableText id="checkout.production_payment_mode_1" />}
         </span>
         {/* Částky výš jsou jen za zakázku; balné a běžné zboží jdou k úhradě
             hned. Bez téhle věty souhrn říkal 1 125 a panel 1 075 (13. 11. 2026). */}
@@ -334,6 +333,7 @@ export default function ProductionPaymentModeChoice({
       </div>
       </details>
       )}
+      <TextSlot id="checkout.production_payment_mode_1" />
     </section>
   )
 }

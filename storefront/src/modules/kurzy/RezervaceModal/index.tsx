@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot, useTextAsked, type TextId } from "@c3studium/valecms/texts"
 import { useScrollLock } from "@lib/hooks/use-scroll-lock"
 import {
   AnimatePresence,
@@ -54,7 +55,7 @@ import KurzyCalendar from "./Calendar"
 const ONLINE_PARTY_MAX = 30
 
 import { useSiteReducedMotion } from "@lib/context/MotionPreferenceProvider"
-import { useTexty } from "@lib/context/texty"
+import { useTexts } from "@lib/context/texty"
 import NavodTip from "@modules/common/components/navod-tip"
 /**
  * The reservation modal — „Vybrat termín" opens it over the kurzy page.
@@ -156,6 +157,19 @@ export const COURSE_COUNTRY = "cz"
 /** Příznak v adrese: po přepnutí země se okno rezervace samo otevře. */
 export const OPEN_RESERVATION_PARAM = "rezervace"
 
+const VETY_OKNA: TextId[] = [
+  "kurzy.rezervacemodal_2",
+  "kurzy.rezervacemodal_3",
+  "kurzy.rezervacemodal_4",
+  "kurzy.rezervacemodal_5",
+  "kurzy.rezervacemodal_6",
+  "kurzy.rezervacemodal_7",
+  "kurzy.rezervacemodal_8",
+  "kurzy.rezervacemodal_11",
+  "kurzy.rezervacemodal_12",
+  "kurzy.rezervacemodal_13",
+]
+
 export default function RezervaceModal({
   open,
   onCloseAction,
@@ -166,13 +180,14 @@ export default function RezervaceModal({
   countryCode = COURSE_COUNTRY,
 }: Props) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
+  /* Studio zrovna ukazuje větu z okna → otevřít ho, ať ji je vidět na místě. */
+  const asked = useTextAsked(VETY_OKNA)
   if (typeof document === "undefined") {
     return null
   }
   return createPortal(
     <AnimatePresence>
-      {open ? (
+      {open || asked ? (
         <RezervaceModalPanel
           initialTerms={initialTerms}
           onClose={onCloseAction}
@@ -203,7 +218,7 @@ function RezervaceModalPanel({
   countryCode: string
 }) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
+  const texty = useTexts("kurzy.rezervacemodal_9", "kurzy.rezervacemodal_10")
   const regionLocked = countryCode.toLowerCase() !== COURSE_COUNTRY
   const [switching, setSwitching] = useState(false)
   const [switchError, setSwitchError] = useState<string | null>(null)
@@ -829,8 +844,7 @@ function RezervaceModalPanel({
 
         {regionLocked ? (
           <div className="kurzyModal__regionLock" role="status">
-            <p>
-              {texty["kurzy.rezervacemodal_2"]}</p>
+            <EditableText as="p" id="kurzy.rezervacemodal_2" />
             {switchError ? (
               <p className="kurzyModal__error" role="alert">
                 {switchError}
@@ -1000,11 +1014,11 @@ function RezervaceModalPanel({
                             return spolecne ? (
                               <PriceLadder
                                 tiers={spolecne}
-                                note={texty["kurzy.rezervacemodal_11"]}
+                                note={<EditableText id="kurzy.rezervacemodal_11" />}
                               />
                             ) : (
                               <p className="kurzyModal__hint">
-                                {texty["kurzy.rezervacemodal_3"]}</p>
+                                <EditableText id="kurzy.rezervacemodal_3" /></p>
                             )
                           })()}
 
@@ -1201,8 +1215,11 @@ function RezervaceModalPanel({
                                     }
                                   />
 
-                                  <p className="kurzyModal__consent">
-                                    {texty["kurzy.rezervacemodal_4"]}</p>
+                                  <EditableText
+                                    as="p"
+                                    id="kurzy.rezervacemodal_4"
+                                    className="kurzyModal__consent"
+                                  />
 
                                   {wlError ? (
                                     <p className="kurzyModal__error" role="alert">
@@ -1243,7 +1260,7 @@ function RezervaceModalPanel({
                                 <span className="kurzyModal__chosenBarMeta">
                                   {termDone && selected
                                     ? formatPrague(selected.starts_at)
-                                    : texty["kurzy.rezervacemodal_12"]}
+                                    : <EditableText id="kurzy.rezervacemodal_12" />}
                                 </span>
                               </p>
                               <button
@@ -1529,8 +1546,7 @@ function RezervaceModalPanel({
                           />
                           <span>
                             <strong>Zaplatit předem kartou</strong>
-                            <small>
-                              {texty["kurzy.rezervacemodal_5"]}</small>
+                            <EditableText as="small" id="kurzy.rezervacemodal_5" />
                           </span>
                         </label>
                         <label
@@ -1545,7 +1561,7 @@ function RezervaceModalPanel({
                           />
                           <span>
                             <strong>Zaplatím na místě</strong>
-                            <small>{texty["kurzy.rezervacemodal_6"]}</small>
+                            <EditableText as="small" id="kurzy.rezervacemodal_6" />
                           </span>
                         </label>
                       </fieldset>
@@ -1561,8 +1577,12 @@ function RezervaceModalPanel({
                           <strong>Storno podmínky:</strong>{" "}
                           {renderInline("{{course.cancellation}}", { facts: legalFacts })}
                         </p>
-                        <p className="kurzyModal__storno" data-testid="course-exception-notice">
-                          {texty["kurzy.rezervacemodal_7"]}</p>
+                        <EditableText
+                          as="p"
+                          id="kurzy.rezervacemodal_7"
+                          className="kurzyModal__storno"
+                          data-testid="course-exception-notice"
+                        />
                         <label className="kurzyModal__check">
                           <input
                             type="checkbox"
@@ -1593,7 +1613,7 @@ function RezervaceModalPanel({
                             data-testid="course-photo-checkbox"
                           />
                           <span>
-                            {texty["kurzy.rezervacemodal_8"]}<small>
+                            <EditableText id="kurzy.rezervacemodal_8" /><small>
                               Nepovinné. Souhlas můžete kdykoli odvolat e-mailem
                               na {renderInline("{{seller.email}}", { facts: legalFacts })}.
                             </small>
@@ -1646,7 +1666,7 @@ function RezervaceModalPanel({
                       </div>
                       <p className="kurzyModal__payNote" aria-live="polite">
                         {!legalReady
-                          ? texty["kurzy.rezervacemodal_13"]
+                          ? <EditableText id="kurzy.rezervacemodal_13" />
                           : !quote || quoteLoading
                             ? "Počítáme cenu…"
                             : paymentMethod === "online"
@@ -1660,6 +1680,10 @@ function RezervaceModalPanel({
             </motion.div>
           </>
         )}
+        <TextSlot ids={["kurzy.rezervacemodal_2", "kurzy.rezervacemodal_3", "kurzy.rezervacemodal_12", "kurzy.rezervacemodal_8", "kurzy.rezervacemodal_13"]} />
+        <TextSlot id="kurzy.rezervacemodal_4" className="kurzyModal__consent" />
+        <TextSlot ids={["kurzy.rezervacemodal_5", "kurzy.rezervacemodal_6"]} as="small" />
+        <TextSlot id="kurzy.rezervacemodal_7" className="kurzyModal__storno" />
       </motion.section>
     </motion.div>
   )
@@ -1681,7 +1705,7 @@ function PriceLadder({
   tiers: PriceTier[]
   /** Hladina, ve které zákazník právě je — na kroku 1 žádná. */
   active?: PriceTier["key"]
-  note?: string
+  note?: ReactNode
 }) {
   if (tiers.length === 0) return null
   return (

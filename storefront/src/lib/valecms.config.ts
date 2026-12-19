@@ -28,6 +28,7 @@
 import { defineGlobals, definePage, defineSite, defineSurface } from '@c3studium/valecms/site'
 
 import { studioPreviewListed } from './studio-preview/pages'
+import { texts } from './texts'
 
 /**
  * Úvodní stránka.
@@ -554,6 +555,8 @@ const strankySkupinami = vsechnyStranky
     .map(({ page }) => page)
 
 export default defineSite({
+    // Věty obchodu (Studio → Texty obchodu): ukázkové hodnoty za značky.
+    texts,
     /* Ikona aplikace Studia na ploše počítače a telefonu — logo dílny
        (stejné soubory jako ikony webu v `app/layout.tsx`). Vlastní ikonu i název
        si majitelka nastaví ve Studiu → Nastavení → Aplikace. */

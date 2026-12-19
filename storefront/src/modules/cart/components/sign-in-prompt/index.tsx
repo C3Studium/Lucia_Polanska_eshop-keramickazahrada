@@ -5,7 +5,7 @@ import type { CopyBlock } from "@lib/util/site-copy"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PremiumActionButton from "@modules/common/components/premium-action-button"
 import s from "./style.module.scss"
-import { useTexty } from "@lib/context/texty"
+import { useTexts } from "@lib/context/texty"
 
 /**
  * Výzva k přihlášení v košíku. Texty z bloku `kosik.prihlaseni` — nadpis
@@ -16,7 +16,7 @@ const SignInPrompt = ({ block }: { block?: CopyBlock }) => {
      nepřekreslila a anotace by zůstaly prázdné. Viz hook. */
   useEditRerender()
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
+  const texty = useTexts("kosik.prihlaseni")
 
   const title = block?.title?.trim() || "Máte u nás účet?"
   const text =

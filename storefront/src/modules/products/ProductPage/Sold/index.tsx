@@ -23,7 +23,7 @@ import { useEditRerender } from "@lib/hooks/use-edit-rerender"
 import { itemValue } from "@lib/util/site-copy"
 import type { CopyBlock } from "@lib/util/site-copy"
 import { editableItem } from "@modules/common/components/cms-text"
-import { useTexty } from "@lib/context/texty"
+import { useTexts } from "@lib/context/texty"
 type SoldProductsProps = {
   products: HttpTypes.StoreProduct[]
   /** Blok `global.produkt` — hlavička sekce (`dalsi.*`). */
@@ -381,7 +381,7 @@ function ProductRail({ products }: ProductRailProps) {
 
 export default function SoldProducts({ products, block }: SoldProductsProps) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
+  const texty = useTexts("products.sold_1", "products.sold_2", "products.sold_3")
   /* Hlavička se po zapnutí editace sama nepřekreslí (karusel jede z motion
      hodnot). Viz hook. Před návratem níž — hook musí běžet pokaždé. */
   useEditRerender()

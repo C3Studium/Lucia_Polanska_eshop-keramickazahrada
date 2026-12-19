@@ -1,13 +1,12 @@
 "use client"
 
+import { EditableText } from "@c3studium/valecms/texts"
 import WebButton from "@modules/common/components/Buttons/webButton"
 import { motion } from "framer-motion"
 import Image from "next/image"
-import { useTexty } from "@lib/context/texty"
 
 export default function ProductChapter() {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   return (
     <section
       className="productChapter"
@@ -25,7 +24,7 @@ export default function ProductChapter() {
           transition={transition}
         >
           <div className="product__chapterVisualHeader">
-            <span>{texty["products.chapter_1"]}</span>
+            <EditableText as="span" id="products.chapter_1" />
             <i />
             <span>7 kroků</span>
           </div>
@@ -45,7 +44,7 @@ export default function ProductChapter() {
                 sizes="(max-width: 900px) 88vw, 32vw"
                 className="product__chapterPreviewImage"
               />
-              <figcaption>{texty["products.chapter_2"]}</figcaption>
+              <EditableText as="figcaption" id="products.chapter_2" />
             </motion.figure>
 
             <motion.figure
@@ -67,7 +66,7 @@ export default function ProductChapter() {
           </div>
 
           <div className="product__chapterAction">
-            <p>{texty["products.chapter_3"]}</p>
+            <EditableText as="p" id="products.chapter_3" />
             <WebButton
               Kind="Link"
               href="/vyroba"
@@ -84,7 +83,7 @@ export default function ProductChapter() {
           transition={transition4}
         >
           Dělám to pomalu.
-          <em> {texty["products.chapter_4"]}</em>
+          <EditableText as="em" id="products.chapter_4" />
         </motion.p>
       </div>
     </section>

@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { Star, StarSolid } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import { Button, Input, Label, Textarea, Toaster, toast } from "@medusajs/ui"
@@ -16,7 +17,7 @@ import { itemText } from "@lib/util/site-copy"
 import type { CopyBlock } from "@lib/util/site-copy"
 import { editableItem } from "@modules/common/components/cms-text"
 import styles from "./form.module.scss"
-import { useTexty } from "@lib/context/texty"
+import { useTexts } from "@lib/context/texty"
 
 type ProductReviewsFormProps = {
   productId: string
@@ -38,7 +39,7 @@ export default function ProductReviewsForm({
   /* Pozvánka se před přihlášením nepřekresluje. Viz hook. */
   useEditRerender()
   /* Pravidla recenzí z administrace (Texty obchodu). */
-  const texty = useTexty()
+  const texty = useTexts("products.product_reviews_1", "products.product_reviews_2", "products.product_reviews_3")
   const [customer, setCustomer] = useState<HttpTypes.StoreCustomer | null>(null)
   const [hasResolvedCustomer, setHasResolvedCustomer] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -160,9 +161,7 @@ export default function ProductReviewsForm({
             {itemText(texts, "recenze.text", "Ostatním to hodně pomůže při výběru — a mně taky.")}
           </p>
           {/* § 5 ZOS: kdo smí psát, co znamená štítek, jak se schvaluje. */}
-          {texty["produkt.recenze_pravidla"] && (
-            <p className={styles.policy}>{texty["produkt.recenze_pravidla"]}</p>
-          )}
+          <EditableText as="p" id="produkt.recenze_pravidla" className={styles.policy} />
         </div>
 
         <div className={styles.reviewSeal} aria-hidden="true">
@@ -202,7 +201,7 @@ export default function ProductReviewsForm({
           <p>
             {activeCustomer.first_name
               ? `${activeCustomer.first_name}, jak se vám to doma osvědčilo?`
-              : texty["products.product_reviews_4"]}
+              : <EditableText id="products.product_reviews_4" />}
           </p>
           <ClickButton
             text="Napsat recenzi"
@@ -282,6 +281,7 @@ export default function ProductReviewsForm({
           </form>
         </motion.div>
       )}
+      <TextSlot id="products.product_reviews_4" />
 
       <Toaster />
     </motion.aside>

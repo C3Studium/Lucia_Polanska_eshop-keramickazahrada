@@ -6,7 +6,7 @@ import AccountInfo from "../account-info"
 import { HttpTypes } from "@medusajs/types"
 import { toast } from "@medusajs/ui"
 import s from "./style.module.scss"
-import { useTexty } from "@lib/context/texty"
+import { useTexts } from "@lib/context/texty"
 
 type MyInformationProps = {
   customer: HttpTypes.StoreCustomer
@@ -14,7 +14,7 @@ type MyInformationProps = {
 
 const ProfilePassword: React.FC<MyInformationProps> = ({ customer }) => {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
+  const texty = useTexts("account.profile_password_1")
   const [successState, setSuccessState] = React.useState(false)
 
   const updatePassword = async (formData: FormData) => {

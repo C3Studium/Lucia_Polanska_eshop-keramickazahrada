@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import ProductOptions from "./Options/ProductOptions"
 import MadeToOrderPanel from "@modules/products/components/made-to-order"
 import {
@@ -27,8 +28,7 @@ import {
   maxPurchasableQuantity,
   variantAvailability,
 } from "@lib/util/availability"
-import { backorderWaitNote } from "@lib/util/backorder"
-import { useTexty } from "@lib/context/texty"
+import { backorderNote as vlastniCekani } from "@lib/util/backorder"
 import { COMMISSION_CATEGORY_HANDLE } from "@lib/util/commission"
 import { DOBIRKA_COUNTRIES, productAllowsDobirka } from "@lib/util/dobirka"
 import { addToCart } from "@lib/data/cart"
@@ -127,10 +127,6 @@ const ProductDetails: React.FC<ProductTemplateProps> = ({
   /* Bez výběru provedení se panel nákupu po zapnutí editace sám nepřekreslí
      a texty z `global.produkt` by zůstaly bez anotací. Viz hook. */
   useEditRerender()
-  /* Věty z administrace (Právní věci a texty → Texty obchodu). Jmenuje se
-     `texty`, aby si to nepletlo s `texts` ze Studia — tohle jsou provozní
-     věty obchodu, ne obsah webu. */
-  const texty = useTexty()
   const [options, setOptions] = useState<Record<string, string | undefined>>({})
   const [addState, setAddState] = useState<AddToCartState>({ kind: "idle" })
   const [quantity, setQuantity] = useState(1)
@@ -639,8 +635,11 @@ const ProductDetails: React.FC<ProductTemplateProps> = ({
                         >
                           Poptat výrobu
                         </LocalizedClientLink>
-                        <p className="product__details__cta__codNote">
-                          {texty["products.details_3"]}</p>
+                        <EditableText
+                          as="p"
+                          id="products.details_3"
+                          className="product__details__cta__codNote"
+                        />
                       </div>
                     ) : (
                     <CTA
@@ -652,8 +651,13 @@ const ProductDetails: React.FC<ProductTemplateProps> = ({
                       backorderNote={
                         isMadeToOrder || isVoucher || isGiftVoucher
                           ? null
-                          : backorderWaitNote(product, texty["produkt.cekani"]) ||
-                            null
+                          : vlastniCekani(product) ?? (
+                              <EditableText
+                                as="p"
+                                id="produkt.cekani"
+                                className="product__details__cta__backorderNote"
+                              />
+                            )
                       }
                       // Dobírka výchozí; ne u zakázky (profil i kategorie) a do zahraničí.
                       codAllowed={
@@ -733,6 +737,7 @@ const ProductDetails: React.FC<ProductTemplateProps> = ({
                   </div>
                 </>
               )}
+              <TextSlot id="products.details_3" className="product__details__cta__codNote" />
 
 
               {/* Hlídání naskladnění do výběru nepatří — tam jde jen to, co je k mání. */}

@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { AnimatePresence, cubicBezier, motion } from "framer-motion"
 import { useId, useState } from "react"
 
@@ -9,7 +10,6 @@ import ContactEmailLink from "@modules/common/components/contact-email"
 import styles from "./style.module.scss"
 
 import { useSiteReducedMotion } from "@lib/context/MotionPreferenceProvider"
-import { useTexty } from "@lib/context/texty"
 /**
  * Poškozená zásilka — co udělat, když keramika dorazí rozbitá.
  *
@@ -86,7 +86,6 @@ export default function CarrierDamageNotice({
   stage = "pending",
 }: Props) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   const [otevreno, setOtevreno] = useState(false)
   const bezPohybu = useSiteReducedMotion()
   const idObsahu = useId()
@@ -146,11 +145,9 @@ export default function CarrierDamageNotice({
           >
             <div className={styles.body}>
               {stage === "pending" ? (
-                <p className={styles.lede}>
-                  {texty["objednavka.prevzeti_obal"]}</p>
+                <EditableText as="p" id="objednavka.prevzeti_obal" className={styles.lede} />
               ) : (
-                <p className={styles.lede}>
-                  {texty["objednavka.prevzeti_stav"]}</p>
+                <EditableText as="p" id="objednavka.prevzeti_stav" className={styles.lede} />
               )}
 
               <ol className={styles.steps}>
@@ -163,7 +160,7 @@ export default function CarrierDamageNotice({
                   napište nám — vyřídíme ji my.
                 </li>
                 <li>
-                  <strong>{texty["order.carrier_damage_2"]}</strong> —
+                  <EditableText as="strong" id="order.carrier_damage_2" /> —
                   reklamaci podáte u nás z odkazu v e-mailu u objednávky
                   {orderNumber ? ` (objednávka ${orderNumber})` : ""}, nebo na{" "}
                   <ContactEmailLink role="objednavky" />
@@ -198,6 +195,8 @@ export default function CarrierDamageNotice({
           </motion.div>
         )}
       </AnimatePresence>
+        <TextSlot ids={["objednavka.prevzeti_obal", "objednavka.prevzeti_stav"]} className={styles.lede} />
+        <TextSlot id="order.carrier_damage_2" as="strong" />
     </section>
   )
 }

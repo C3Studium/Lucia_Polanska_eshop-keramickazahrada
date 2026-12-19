@@ -12,7 +12,7 @@ import type {
 
 import PickBar, { type PickSwapInfo } from "./pick-bar"
 import { editPath, pickProductPath } from "./shared"
-import { useTexty } from "@lib/context/texty"
+import { useTexts } from "@lib/context/texty"
 
 /**
  * Mini obchod úpravy objednávky — stávající výpis obchodu v režimu výběru.
@@ -49,7 +49,7 @@ export default function OrderPickShop({
   navCollections: ShopNavCollection[]
 }) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
+  const texty = useTexts("order.order_edit_24")
   const pick = useMemo<ShopPickMode>(
     () => ({
       intro: swap

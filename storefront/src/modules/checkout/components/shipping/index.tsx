@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import styles from "./style.module.scss"
 
 import { RadioGroup, Radio } from "@headlessui/react"
@@ -40,7 +41,7 @@ import { isMadeToOrderLine } from "@lib/util/commission"
 import { nextCheckoutStep, stepLabel } from "@lib/util/checkout-steps"
 import { shippingKindAllowed } from "@lib/util/shipping-kinds"
 import { cartHasFragile } from "@lib/util/fragile"
-import { useTexty } from "@lib/context/texty"
+import { useTexts } from "@lib/context/texty"
 import { DOPRAVA_TEXT_KEY } from "@lib/util/fragile"
 import NavodTip from "@modules/common/components/navod-tip"
 import { isInternationalShippingOption } from "@lib/util/international-shipping"
@@ -99,10 +100,7 @@ const Shipping: React.FC<ShippingProps> = ({
   /* Jen úvodní věta kroku z CMS (`pokladna.kroky`, poskytuje stránka
      pokladny); mimo pokladnu (bez provideru) věta z kódu. */
   const steps = useCopyBlock("pokladna.kroky")
-  /* Věta o omezení doručení — mění se v administraci (Texty obchodu). */
-  const texty = useTexty()
-  const dopravaVeta = (omezeni: NonNullable<DeliveryRestriction>) =>
-    texty[DOPRAVA_TEXT_KEY[omezeni]]
+  const texty = useTexts("checkout.shipping_1", "checkout.shipping_2")
   const [isLoading, setIsLoading] = useState(false)
   const [isLoadingPrices, setIsLoadingPrices] = useState(true)
 
@@ -557,8 +555,7 @@ const Shipping: React.FC<ShippingProps> = ({
             <CheckCircleSolid />
           </h2>
         </div>
-        <p className={styles.radioAddress}>
-          {texty["pokladna.doprava_poukaz"]}</p>
+        <EditableText as="p" id="pokladna.doprava_poukaz" className={styles.radioAddress} />
         <Divider className="mt-8" />
       </div>
     )
@@ -606,11 +603,18 @@ const Shipping: React.FC<ShippingProps> = ({
                 {itemText(steps, "doprava.otazka", "Kam a jak vám to máme poslat?")}
               </span>
             </div>
-            {restriction && dopravaVeta(restriction) && (
-              <p className={styles.commissionNotice} role="status">
-                {dopravaVeta(restriction)}
-              </p>
+            {restriction && (
+              <EditableText
+                as="p"
+                id={DOPRAVA_TEXT_KEY[restriction]}
+                className={styles.commissionNotice}
+                role="status"
+              />
             )}
+            <TextSlot
+              ids={["pokladna.doprava_krehke", "pokladna.doprava_zakazka", "pokladna.doprava_cena_po_domluve"]}
+              className={styles.commissionNotice}
+            />
             <div
               data-testid="delivery-options-container"
               onPointerDownCapture={() => {
@@ -741,10 +745,12 @@ const Shipping: React.FC<ShippingProps> = ({
                                 })()}
                               </span>
                             )}
-                            {isPickup && texty["pokladna.odber_info"] && (
-                              <span className={styles.methodText}>
-                                {texty["pokladna.odber_info"]}
-                              </span>
+                            {isPickup && (
+                              <EditableText
+                                as="span"
+                                id="pokladna.odber_info"
+                                className={styles.methodText}
+                              />
                             )}
                             {isPickup && address && (
                               <a
@@ -839,8 +845,11 @@ const Shipping: React.FC<ShippingProps> = ({
             if (!isBalikovnaOption(selectedOption)) return null
             return !balikovnaPoint ? (
               <div className={styles.packetaNotice}>
-                <p className={styles.packetaNoticeText}>
-                  {texty["pokladna.doprava_balikovna_vyber"]}</p>
+                <EditableText
+                  as="p"
+                  id="pokladna.doprava_balikovna_vyber"
+                  className={styles.packetaNoticeText}
+                />
                 <PremiumActionButton
                   text="Vybrat Balíkovnu"
                   onClickAction={() => setBalikovnaOpen(true)}
@@ -928,8 +937,11 @@ const Shipping: React.FC<ShippingProps> = ({
           {shippingMethodId === packetaShippingMethodId?.toString() &&
             !packetaPickupPointSelected && (
               <div className={styles.packetaNotice}>
-                <p className={styles.packetaNoticeText}>
-                  {texty["pokladna.doprava_vydejni_vyber"]}</p>
+                <EditableText
+                  as="p"
+                  id="pokladna.doprava_vydejni_vyber"
+                  className={styles.packetaNoticeText}
+                />
                 <PremiumActionButton
                   text="Znovu vybrat místo"
                   onClickAction={handleOpenWidget}
@@ -1002,10 +1014,13 @@ const Shipping: React.FC<ShippingProps> = ({
                 })}
               </span>
             </div>
-            <p>{texty["pokladna.doprava_zmena"]}</p>
+            <EditableText as="p" id="pokladna.doprava_zmena" />
           </div>
         )
       )}
+      <TextSlot id="pokladna.doprava_poukaz" className={styles.radioAddress} />
+      <TextSlot id="pokladna.odber_info" as="span" className={styles.methodText} />
+      <TextSlot id="pokladna.doprava_balikovna_vyber" className={styles.packetaNoticeText} />
       <Divider className={styles.divider} />
     </div>
   )

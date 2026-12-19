@@ -1,17 +1,16 @@
 "use client"
 
+import { EditableText, TextShown, TextSlot } from "@c3studium/valecms/texts"
 import { useEffect, useState } from "react"
 
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { useTexty } from "@lib/context/texty"
 import { useLegalFacts } from "@lib/legal/facts-context"
-import { TEXTY_DEFAULTS, type ShopTexty } from "@lib/constants/texty"
 
 import {
   isElectricalEquipment,
   manufacturerFor,
   productCodesOf,
-  safetySentencesFor as safetySentencesPure,
+  safetySentencesFor,
 } from "./safety"
 import styles from "./style.module.scss"
 
@@ -54,12 +53,6 @@ const useGlazeProtocols = (enabled: boolean): GlazeProtocolLink[] | null => {
   return protocols
 }
 
-export const safetySentencesFor = (
-  categoryHandles: readonly string[],
-  description: string | null | undefined,
-  texty: ShopTexty = TEXTY_DEFAULTS
-) => safetySentencesPure(categoryHandles, description, texty)
-
 /** Symbol přeškrtnuté popelnice (směrnice 2012/19/EU, příloha IX). */
 const CrossedBin = () => (
   <svg className={styles.bin} viewBox="0 0 24 28" aria-hidden="true" focusable="false">
@@ -83,11 +76,10 @@ export default function SafetyNotice({
   metadata?: Record<string, unknown> | null
   variants?: Array<{ sku?: string | null } | null> | null
 }) {
-  const texty = useTexty()
   const facts = useLegalFacts() as unknown as Record<string, string | null | undefined>
-  const { sentences, foodClaim } = safetySentencesFor(categoryHandles, description, texty)
+  const { sentences, foodClaim } = safetySentencesFor(categoryHandles, description)
   const protocols = useGlazeProtocols(foodClaim)
-  const takeBack = isElectricalEquipment(categoryHandles, metadata) ? texty["bezpecnost.zpetny_odber"] : ""
+  const takeBack = isElectricalEquipment(categoryHandles, metadata)
   const maker = manufacturerFor(metadata, facts)
   const codes = productCodesOf(variants)
 
@@ -95,12 +87,10 @@ export default function SafetyNotice({
     <>
       {(sentences.length > 0 || foodClaim || takeBack) && (
         <aside className={styles.notice} aria-label="Bezpečnostní upozornění" data-testid="safety-notice">
-          {texty["bezpecnost.nadpis"] ? (
-            <p className={styles.title}>{texty["bezpecnost.nadpis"]}</p>
-          ) : null}
+          <EditableText as="p" id="bezpecnost.nadpis" className={styles.title} />
           <ul className={styles.list}>
-            {sentences.map((sentence) => (
-              <li key={sentence}>{sentence}</li>
+            {sentences.map((id) => (
+              <EditableText as="li" key={id} id={id} />
             ))}
             {foodClaim && protocols && protocols.length > 0 && (
               <li data-testid="glaze-protocol">
@@ -125,13 +115,18 @@ export default function SafetyNotice({
             )}
           </ul>
           {takeBack && (
-            <p className={styles.takeBack} data-testid="weee-notice">
-              <CrossedBin />
-              <span>{takeBack}</span>
-            </p>
+            <TextShown id="bezpecnost.zpetny_odber">
+              <p className={styles.takeBack} data-testid="weee-notice">
+                <CrossedBin />
+                <EditableText as="span" id="bezpecnost.zpetny_odber" />
+              </p>
+            </TextShown>
           )}
         </aside>
       )}
+      <TextSlot
+        ids={["bezpecnost.nadpis", "bezpecnost.kotveni", "bezpecnost.mraz", "bezpecnost.elektro", "bezpecnost.zpetny_odber"]}
+      />
 
       {/* Identifikace výrobku a výrobce (GPSR čl. 19) — u každého výrobku. */}
       {(maker.name || codes.length > 0) && (

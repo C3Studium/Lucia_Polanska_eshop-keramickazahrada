@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText } from "@c3studium/valecms/texts"
 import { useState, type ReactNode } from "react"
 import { HttpTypes } from "@medusajs/types"
 import ItemsPreviewTemplate from "@modules/cart/templates/preview"
@@ -9,7 +10,6 @@ import { vyrobek } from "@lib/util/plurals"
 import { formatVoucherCode, looksLikeVoucherCode } from "@lib/util/gift-voucher-code"
 import { productLines } from "@lib/util/packaging"
 import styles from "./style.module.scss"
-import { useTexty } from "@lib/context/texty"
 
 /**
  * Celý souhrn objednávky pod jedno klepnutí — na svislé obrazovce.
@@ -50,8 +50,6 @@ type Props = {
 }
 
 const OrderSummaryDisclosure = ({ cart, children }: Props) => {
-  /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   const [otevreno, setOtevreno] = useState(false)
 
   /*
@@ -87,7 +85,7 @@ const OrderSummaryDisclosure = ({ cart, children }: Props) => {
   const kod = slevovy?.code ?? (poukazy[0] ? formatVoucherCode(poukazy[0].code) : undefined)
   const kodPopis = slevovy
     ? poukazy.length
-      ? texty["checkout.order_summary_disclosure_1"]
+      ? <EditableText id="checkout.order_summary_disclosure_1" />
       : "uplatněný slevový kód"
     : poukazy.length > 1
       ? "uplatněné dárkové poukazy"

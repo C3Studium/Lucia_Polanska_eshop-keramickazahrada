@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { RadioGroup } from "@headlessui/react"
 import { cartNeedsShipping } from "@lib/util/needs-shipping"
 import {
@@ -44,7 +45,6 @@ import { editableItem } from "@modules/common/components/cms-text"
 import { useCopyBlock } from "@modules/common/components/cms-text/copy-context"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { useTexty } from "@lib/context/texty"
 
 import styles from "./style.module.scss"
 import NavodTip from "@modules/common/components/navod-tip"
@@ -82,7 +82,6 @@ const Payment = ({
   /* Z CMS (`pokladna.kroky`) jen otázka nad výběrem; věty o tom, kdy a jak
      se platí, se mění v administraci (Texty obchodu). */
   const steps = useCopyBlock("pokladna.kroky")
-  const texty = useTexty()
   const activeSession = cart.payment_collection?.payment_sessions?.find(
     (paymentSession: any) => paymentSession.status === "pending"
   )
@@ -122,7 +121,7 @@ const Payment = ({
     cart,
     chargeSplit(productionMode, cart?.total ?? 0).now
   )
-  const zeroCopy = zeroChargeCopy(cart, texty)
+  const zeroCopy = zeroChargeCopy(cart)
 
   /*
    * "Zaplatím při vyzvednutí" exists only for Osobní odběr — the customer collects from the
@@ -151,7 +150,7 @@ const Payment = ({
    * involved and the money changes hands in the workshop.
    */
   // Dobírka jen na adresu (Balíkovna ji nemá) — peníze vybere doručovatel.
-  const dobirkaDetail = texty["checkout.payment_1"]
+  const dobirkaDetail = <EditableText id="checkout.payment_1" />
 
   const extraPaymentOptions = useMemo<ExtraPaymentOption[]>(
     () =>
@@ -159,17 +158,17 @@ const Payment = ({
         id: provider.id,
         title: paymentInfoMap[provider.id]?.title ?? provider.id,
         detail: isPickupPayment(provider.id)
-          ? texty["pokladna.platba_na_miste"]
+          ? <EditableText id="pokladna.platba_na_miste" />
           : isDobirkaPayment(provider.id)
           ? dobirkaFeeCzk > 0
             ? // The surcharge, said up front — the amount comes from the
               // admin setting, never from a constant in this file.
-              `${dobirkaDetail} · + ${dobirkaFeeCzk} Kč doběrečné`
+              <>{dobirkaDetail} · + {dobirkaFeeCzk} Kč doběrečné</>
             : dobirkaDetail
           : "Zaplatíte v dalším kroku",
         logo: paymentInfoMap[provider.id]?.icon,
       })),
-    [nonComgatePaymentMethods, dobirkaFeeCzk, dobirkaDetail]
+    [nonComgatePaymentMethods, dobirkaFeeCzk]
   )
 
   // Switching away from Osobní odběr must clear a pickup payment already chosen.
@@ -404,7 +403,7 @@ const Payment = ({
           {zeroCharge && (
             <div className={styles.methodIntro} data-testid="zero-charge-payment">
               <span>{zeroCopy.heading}</span>
-              {zeroCopy.note && <p>{zeroCopy.note}</p>}
+              <EditableText as="p" id={zeroCopy.noteId} />
             </div>
           )}
           {zeroCharge && (
@@ -438,22 +437,18 @@ const Payment = ({
                   {itemText(steps, "platba.otazka", "Jak chcete zaplatit?")}
                 </span>
                 {/* Znění z administrace (Texty obchodu); vypnuté se neukáže. */}
-                {(depositByCard
-                  ? texty["pokladna.platba_zaloha_kartou"]
-                  : hasComgate
-                    ? texty["pokladna.platba_uvod"]
-                    : texty["checkout.payment_2"]) && (
-                  <p>
-                    {depositByCard
-                      ? texty["pokladna.platba_zaloha_kartou"]
+                <EditableText
+                  as="p"
+                  id={
+                    depositByCard
+                      ? "pokladna.platba_zaloha_kartou"
                       : hasComgate
-                        ? texty["pokladna.platba_uvod"]
-                        : texty["checkout.payment_2"]}
-                  </p>
-                )}
+                        ? "pokladna.platba_uvod"
+                        : "checkout.payment_2"
+                  }
+                />
                 {dobirkaBlockedByPickupPoint && !depositByCard && (
-                  <p>
-                    {texty["pokladna.platba_balikovna_karta"]}</p>
+                  <EditableText as="p" id="pokladna.platba_balikovna_karta" />
                 )}
                 {dobirkaPaused && !depositByCard && (
                   <p>Dobírka je teď dočasně nedostupná — zaplaťte prosím kartou nebo zvolte osobní odběr.</p>
@@ -507,6 +502,7 @@ const Payment = ({
               )}
             </>
           )}
+          <TextSlot ids={["pokladna.platba_na_miste", "checkout.payment_1", "pokladna.platba_zaloha_kartou", "pokladna.platba_uvod", "pokladna.platba_balikovna_karta", "pokladna.cena_po_domluve_nula", "kosik.poukaz_vse"]} />
 
           {paidByGiftcard && (
             <div className={styles.colThird}>

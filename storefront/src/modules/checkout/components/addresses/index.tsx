@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { applySavedAddressToCart, setAddresses } from "@lib/data/cart"
 import compareAddresses from "@lib/util/compare-addresses"
 import { CheckCircleSolid } from "@medusajs/icons"
@@ -15,7 +16,6 @@ import BillingAddress from "../billing_address"
 import ErrorMessage from "../error-message"
 import ShippingAddress from "../shipping-address"
 import s from "./style.module.scss"
-import { useTexty } from "@lib/context/texty"
 
 const Addresses = ({
   cart,
@@ -30,7 +30,6 @@ const Addresses = ({
   companyPurchase?: boolean
 }) => {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   const searchParams = useSearchParams()
   const router = useRouter()
   const pathname = usePathname()
@@ -140,11 +139,11 @@ const Addresses = ({
             <div className={s.col + " billing"}>
               <Text className={s.label}>Fakturační údaje</Text>
               <Text className={s.note}>
-                {texty["checkout.addresses_1"]}</Text>
+                <EditableText id="checkout.addresses_1" /></Text>
             </div>
           </div>
           <Text className={s.note} role="status">
-            {texty["checkout.addresses_2"]}</Text>
+            <EditableText id="checkout.addresses_2" /></Text>
         </div>
       ) : isOpen ? (
         <form action={formAction} className={s.form}>
@@ -237,7 +236,7 @@ const Addresses = ({
 
                   {sameAsBilling ? (
                     <Text className={s.note}>
-                      {texty["checkout.addresses_2"]}
+                      <EditableText id="checkout.addresses_2" />
                     </Text>
                   ) : (
                     <>
@@ -268,6 +267,7 @@ const Addresses = ({
           </div>
         </div>
       )}
+      <TextSlot ids={["checkout.addresses_1", "checkout.addresses_2"]} />
       <Divider className={s.divider} />
     </div>
   )

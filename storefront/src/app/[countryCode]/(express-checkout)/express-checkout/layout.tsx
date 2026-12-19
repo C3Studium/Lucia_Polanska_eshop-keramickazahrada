@@ -1,7 +1,8 @@
 import EditModeRemount from "@modules/common/components/cms-text/edit-remount"
 import { ContactEmailsProvider } from "@lib/context/contact-emails"
-import { TextyProvider } from "@lib/context/texty"
+import { TextsProvider } from "@c3studium/valecms/texts"
 import { getTexty } from "@lib/data/texty"
+import { texts } from "@lib/texts"
 import { getContactEmails } from "@lib/data/site-copy"
 import GlobalLiquidEther from "@modules/layout/components/global-liquid-ether"
 import Image from "next/image"
@@ -24,7 +25,7 @@ export default async function Layout ({
 
   return (
     <ContactEmailsProvider emails={contactEmails}>
-    <TextyProvider texty={texty}>
+    <TextsProvider texts={texts} saved={texty}>
       <GlobalLiquidEther />
       <section className={styles.shell}>
         <div className={styles.frame}>
@@ -51,7 +52,7 @@ export default async function Layout ({
           </div>
         </div>
       </section>
-    </TextyProvider>
+    </TextsProvider>
     </ContactEmailsProvider>
   )
 }

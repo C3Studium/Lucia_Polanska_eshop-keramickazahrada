@@ -11,6 +11,6 @@
  */
 import { TEXTY_DEFAULTS } from "@lib/constants/texty"
 
-/* Výchozí znění; co platí doopravdy, si vezme komponenta z `useTexty()`
+/* Výchozí znění; co platí doopravdy, si vezme komponenta z `useTexts()`
    (administrace → Právní věci a texty → Texty obchodu). */
 export const REVIEW_POLICY_TEXT = TEXTY_DEFAULTS["produkt.recenze_pravidla"]

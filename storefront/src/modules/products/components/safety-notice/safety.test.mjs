@@ -8,32 +8,21 @@ import {
   safetySentencesFor,
 } from "./safety.ts"
 
-const texty = {
-  "bezpecnost.kotveni": "KOTVENI",
-  "bezpecnost.mraz": "MRAZ",
-  "bezpecnost.strepy": "STREPY",
-  "bezpecnost.elektro": "ELEKTRO",
-}
 const facts = { "seller.name": "Lucie Polanská", "seller.address": "Putim 229, 397 01 Putim", "seller.email": "info@keramickazahrada.cz" }
 
 test("doorbell buttons get mounting, shards and the low-voltage sentence", () => {
-  const { sentences } = safetySentencesFor(["plochá"], "", texty)
-  assert.deepEqual(sentences, ["KOTVENI", "STREPY", "ELEKTRO"])
+  const { sentences } = safetySentencesFor(["plochá"], "")
+  assert.deepEqual(sentences, ["bezpecnost.kotveni", "bezpecnost.strepy", "bezpecnost.elektro"])
 })
 
 test("a flower pot gets frost and shards, nothing electrical", () => {
-  const { sentences } = safetySentencesFor(["květináče"], "", texty)
-  assert.deepEqual(sentences, ["MRAZ", "STREPY"])
-})
-
-test("an empty admin text drops the sentence (the switch in admin)", () => {
-  const { sentences } = safetySentencesFor(["klasik"], "", { ...texty, "bezpecnost.elektro": "" })
-  assert.deepEqual(sentences, ["KOTVENI", "STREPY"])
+  const { sentences } = safetySentencesFor(["květináče"], "")
+  assert.deepEqual(sentences, ["bezpecnost.mraz", "bezpecnost.strepy"])
 })
 
 test("food claim is still recognised as before", () => {
-  assert.equal(safetySentencesFor([], "Použité glazury jsou zdravotně nezávadné.", texty).foodClaim, true)
-  assert.equal(safetySentencesFor([], "Není určeno pro styk s potravinami.", texty).foodClaim, false)
+  assert.equal(safetySentencesFor([], "Použité glazury jsou zdravotně nezávadné.").foodClaim, true)
+  assert.equal(safetySentencesFor([], "Není určeno pro styk s potravinami.").foodClaim, false)
 })
 
 test("take-back notice: doorbell buttons by category, other devices by product flag", () => {

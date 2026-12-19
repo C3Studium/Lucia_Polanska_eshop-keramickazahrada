@@ -11,8 +11,9 @@ import { getMerchantIdentity } from "@lib/data/merchant"
 import { ContactDialogProvider } from "@modules/layout/ContactDialog"
 import { getPageCopy } from "@lib/data/site-copy"
 import { ContactEmailsProvider } from "@lib/context/contact-emails"
-import { TextyProvider } from "@lib/context/texty"
+import { TextsProvider } from "@c3studium/valecms/texts"
 import { getTexty } from "@lib/data/texty"
+import { texts } from "@lib/texts"
 import { CONTACT_EMAILS_BLOCK, contactEmailsFrom } from "@lib/constants/contact"
 import EditModeRemount from "@modules/common/components/cms-text/edit-remount"
 import GlobalLiquidEther from "@modules/layout/components/global-liquid-ether"
@@ -49,7 +50,7 @@ export default async function CheckoutLayout({
 
   return (
     <ContactEmailsProvider emails={contactEmails}>
-    <TextyProvider texty={texty}>
+    <TextsProvider texts={texts} saved={texty}>
     <ContactDialogProvider merchant={merchant} copy={dialogCopy}>
       <div className={styles.root}>
         <GlobalLiquidEther />
@@ -72,7 +73,7 @@ export default async function CheckoutLayout({
         </div>
       </div>
     </ContactDialogProvider>
-    </TextyProvider>
+    </TextsProvider>
     </ContactEmailsProvider>
   )
 }

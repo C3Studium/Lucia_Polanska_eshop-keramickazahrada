@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import {
   commissionsOf,
   commissionTitle,
@@ -14,7 +15,6 @@ import CommissionConversation from "@modules/order/components/commission-convers
 import CommissionPanel from "@modules/order/components/commission-panel"
 
 import s from "./style.module.scss"
-import { useTexty } from "@lib/context/texty"
 
 type Props = {
   orderId: string
@@ -63,7 +63,6 @@ export default function CommissionList({
   className,
 }: Props) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   const commissions = commissionsOf(balance)
   if (!commissions.length) return null
 
@@ -104,10 +103,10 @@ export default function CommissionList({
               </dd>
             </div>
           </dl>
-          <p className={s.hint}>
-            {texty["zakazka.seznam_uvod"]}</p>
+          <EditableText as="p" id="zakazka.seznam_uvod" className={s.hint} />
         </section>
       )}
+      <TextSlot id="zakazka.seznam_uvod" className={s.hint} />
 
       {commissions.map((commission, index) => {
         const key = commission.production_order_id ?? commission.line_item_id ?? String(index)

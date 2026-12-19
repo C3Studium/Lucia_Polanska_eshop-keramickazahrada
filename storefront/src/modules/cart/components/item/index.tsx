@@ -1,13 +1,14 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { clx } from "@medusajs/ui"
 import { updateLineItem } from "@lib/data/cart"
 import { HttpTypes } from "@medusajs/types"
 import { maxPurchasableQuantity } from "@lib/util/availability"
 import { isDobirkaFeeLine } from "@lib/util/dobirka"
 import { isMadeToOrderLine, type ProductionLeadTime } from "@lib/util/commission"
-import { stitekZakazky } from "@lib/util/made-to-order"
-import { useTexty } from "@lib/context/texty"
+import { STITEK_TEXTY, stitekZakazky } from "@lib/util/made-to-order"
+import { useTexts } from "@lib/context/texty"
 import { isPriceOnRequestLine } from "@lib/util/price-on-request"
 import { isPackagingLine } from "@lib/util/packaging"
 import { GiftVoucherLineSetup } from "../gift-voucher-setup"
@@ -59,7 +60,7 @@ const Item = ({
   const [updating, setUpdating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   /* Štítek zakázky — stejné znění jako na stránce výrobku (Texty obchodu). */
-  const texty = useTexty()
+  const texty = useTexts(...STITEK_TEXTY)
 
   const changeQuantity = async (quantity: number) => {
     setError(null)
@@ -127,7 +128,7 @@ const Item = ({
           <p className={s.kicker}>K platbě na dobírku</p>
           <h3 className={s.title}>{item.title}</h3>
           <div className={s.options}>
-            <p>{texty["kosik.dobirka_poplatek"]}</p>
+            <EditableText as="p" id="kosik.dobirka_poplatek" />
           </div>
         </div>
         <div className={s.cellPrice}>
@@ -195,9 +196,14 @@ const Item = ({
             </span>
           )}
           {voucherTodo && (
-            <span className={s.voucherTodo} data-testid="cart-gift-voucher-todo">
-              {texty["cart.item_1"]}</span>
+            <EditableText
+              as="span"
+              id="cart.item_1"
+              className={s.voucherTodo}
+              data-testid="cart-gift-voucher-todo"
+            />
           )}
+          <TextSlot id="cart.item_1" as="span" className={s.voucherTodo} />
         </div>
 
         {madeToOrderLabel && (
@@ -211,6 +217,7 @@ const Item = ({
             {madeToOrderLabel}
           </LocalizedClientLink>
         )}
+        {madeToOrder && <TextSlot ids={STITEK_TEXTY} />}
         <div className={s.dimensions}>
           {!!item.metadata?.width && <span>Šířka · {item.metadata.width as number} cm</span>}
           {!!item.metadata?.height && <span>Výška · {item.metadata.height as number} cm</span>}

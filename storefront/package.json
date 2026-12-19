@@ -17,6 +17,7 @@
     "lint": "next lint",
     "analyze": "ANALYZE=true next build",
     "test-e2e": "playwright test e2e",
+    "texty": "node scripts/texty.mjs && valecms texts --from=src/lib/texts.ts --check",
     "legal:build": "node scripts/legal-build.mjs",
     "prebuild": "valescss sync",
     "predev": "valescss sync",
@@ -26,7 +27,7 @@
     "webpack": "^5"
   },
   "dependencies": {
-    "@c3studium/valecms": "2.1.0-alpha.16",
+    "@c3studium/valecms": "2.1.0-alpha.17",
     "@headlessui/react": "^2.2.7",
     "@hookform/error-message": "^2.0.1",
     "@medusajs/icons": "2.18.0",

@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { motion } from "framer-motion"
 
 import type { MyCourseReservation } from "@lib/data/courses"
@@ -15,7 +16,6 @@ import {
 } from "@modules/account/motion"
 
 import s from "./styles.module.scss"
-import { useTexty } from "@lib/context/texty"
 
 /**
  * „Kurzy" in the customer dashboard — every reservation the account can see
@@ -69,7 +69,6 @@ export default function AccountKurzy({
   reservations: MyCourseReservation[]
 }) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   return (
     <AccountPageReveal className={s.root} data-testid="kurzy-page-wrapper">
       <AccountSectionReveal className={s.header}>
@@ -88,8 +87,7 @@ export default function AccountKurzy({
                 : "rezervací"}
           </span>
         </div>
-        <p className={s.description}>
-          {texty["kurzy.accountkurzy_1"]}</p>
+        <EditableText as="p" id="kurzy.accountkurzy_1" className={s.description} />
       </AccountSectionReveal>
 
       <AccountSectionReveal className={s.body}>
@@ -97,8 +95,7 @@ export default function AccountKurzy({
           <div className={s.empty}>
             <div>
               <span>Zatím tu nic není</span>
-              <p>
-                {texty["kurzy.accountkurzy_2"]}</p>
+              <EditableText as="p" id="kurzy.accountkurzy_2" />
             </div>
             <PremiumActionLink
               href="/kurzy"
@@ -149,6 +146,7 @@ export default function AccountKurzy({
             })}
           </motion.ul>
         )}
+        <TextSlot id="kurzy.accountkurzy_2" />
       </AccountSectionReveal>
     </AccountPageReveal>
   )

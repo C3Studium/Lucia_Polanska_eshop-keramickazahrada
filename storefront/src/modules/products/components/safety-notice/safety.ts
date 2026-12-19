@@ -22,30 +22,23 @@ export const FOOD_CLAIM = /zdravotně\s+nezávadn|nezávadn[ýáéí]\w*\s+(mate
    `lib/glaze-protocols.ts`. */
 const FOOD_CLAIM_NEGATED = new RegExp("(?<!\\p{L})nen[íi](?!\\p{L})[^.]*(potravin|nezávadn)|nevhodn", "iu")
 
-type SafetyTexty = {
-  "bezpecnost.kotveni": string
-  "bezpecnost.mraz": string
-  "bezpecnost.strepy": string
-  "bezpecnost.elektro": string
-}
+export type SafetyTextKey = "bezpecnost.kotveni" | "bezpecnost.mraz" | "bezpecnost.strepy" | "bezpecnost.elektro"
 
 const any = (handles: readonly string[], set: Set<string>) => handles.some((handle) => set.has(handle))
 
+/** Klíče vět z Textů obchodu. Vypnutá věta se nevykreslí sama (`<EditableText>`). */
 export const safetySentencesFor = (
   categoryHandles: readonly string[],
-  description: string | null | undefined,
-  /* Znění z administrace (Texty obchodu). Prázdná věta se do výpisu nedostane
-     — tak se projeví vypínač. */
-  texty: SafetyTexty
-): { sentences: string[]; foodClaim: boolean } => {
-  const sentences: string[] = []
-  if (any(categoryHandles, WALL_MOUNTED)) sentences.push(texty["bezpecnost.kotveni"])
-  if (any(categoryHandles, WATER_VESSELS)) sentences.push(texty["bezpecnost.mraz"])
-  sentences.push(texty["bezpecnost.strepy"])
-  if (any(categoryHandles, DOORBELL_BUTTONS)) sentences.push(texty["bezpecnost.elektro"])
+  description: string | null | undefined
+): { sentences: SafetyTextKey[]; foodClaim: boolean } => {
+  const sentences: SafetyTextKey[] = []
+  if (any(categoryHandles, WALL_MOUNTED)) sentences.push("bezpecnost.kotveni")
+  if (any(categoryHandles, WATER_VESSELS)) sentences.push("bezpecnost.mraz")
+  sentences.push("bezpecnost.strepy")
+  if (any(categoryHandles, DOORBELL_BUTTONS)) sentences.push("bezpecnost.elektro")
   const text = description ?? ""
   const foodClaim = FOOD_CLAIM.test(text) && !FOOD_CLAIM_NEGATED.test(text)
-  return { sentences: sentences.filter(Boolean), foodClaim }
+  return { sentences, foodClaim }
 }
 
 type Metadata = Record<string, unknown> | null | undefined

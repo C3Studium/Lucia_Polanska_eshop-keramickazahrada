@@ -1,4 +1,5 @@
 // import CheckoutBar from "./checkout-bar" — pruh vypnut 19. 11. 2026, viz níž
+import { EditableText, TextShown, TextSlot } from "@c3studium/valecms/texts"
 import ItemsTemplate from "./items"
 import Summary from "./summary"
 import EmptyCartMessage from "../components/empty-cart-message"
@@ -56,8 +57,8 @@ const CartTemplate = async ({
      Podle regionu košíku: česká část (Kč), nebo slovenská (EUR), až ji Matěj
      znovu zapne. Věty v administraci › Texty obchodu › Košík. */
   const euroRegion = cart?.region?.currency_code?.toLowerCase() === "eur"
-  const deliveryNote = euroRegion ? texty["kosik.doruceni_sk"] : texty["kosik.doruceni_cz"]
-  const paymentNote = euroRegion ? texty["kosik.platby_sk"] : texty["kosik.platby_cz"]
+  const deliveryNote = euroRegion ? "kosik.doruceni_sk" : "kosik.doruceni_cz"
+  const paymentNote = euroRegion ? "kosik.platby_sk" : "kosik.platby_cz"
 
   /* „Doprava od …", dokud není zvolená — z možností dopravy pro TENHLE košík
      (jeho měna, jeho omezení křehké/zakázka). Dotaz je v cache „fulfillment"
@@ -96,13 +97,15 @@ const CartTemplate = async ({
               <p className={s.eyebrow}><CmsText doc={introId} field={itemFieldPath(intro, "oboci")}>{introEyebrow}</CmsText> · {itemCount} {itemCount === 1 ? "kus" : itemCount < 5 ? "kusy" : "kusů"}</p>
               <CmsText as="h1" doc={introId} field="title">{introTitle}</CmsText>
               <CmsText as="p" className={s.introCopy} doc={introId} field="body">{introCopy}</CmsText>
-              {(deliveryNote || paymentNote) && (
+              <TextShown ids={[deliveryNote, paymentNote]}>
                 <p className={s.deliveryNote} data-testid="cart-delivery-note">
-                  {deliveryNote && <strong>{deliveryNote}</strong>}
-                  {deliveryNote && paymentNote ? " " : null}
-                  {paymentNote}
+                  <EditableText as="strong" id={deliveryNote} /> <EditableText id={paymentNote} />
                 </p>
-              )}
+              </TextShown>
+              <TextSlot
+                ids={["kosik.doruceni_cz", "kosik.doruceni_sk", "kosik.platby_cz", "kosik.platby_sk"]}
+                className={s.deliveryNote}
+              />
             </header>
             <div className={s.grid}>
               <div className={s.left}>

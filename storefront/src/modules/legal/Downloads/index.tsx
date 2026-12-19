@@ -1,7 +1,7 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import styles from "./style.module.scss"
-import { useTexty } from "@lib/context/texty"
 
 /**
  * „Ke stažení" pod právním textem — PDF dané verze, tisk a další znění,
@@ -58,7 +58,6 @@ export default function LegalDownloads({
   files?: LegalExtraFile[]
 }) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   if (!items.length && !files.length) return null
 
   return (
@@ -127,8 +126,7 @@ export default function LegalDownloads({
           <h3 id="dalsi-soubory" className={styles.extraTitle}>
             Další soubory ke stažení
           </h3>
-          <p className={styles.extraNote}>
-            {texty["legal.downloads_1"]}</p>
+          <EditableText as="p" id="legal.downloads_1" className={styles.extraNote} />
           <ul className={styles.list} aria-labelledby="dalsi-soubory">
             {files.map((file, index) => (
               <li key={`${file.href}-${index}`}>
@@ -152,6 +150,7 @@ export default function LegalDownloads({
           </ul>
         </div>
       ) : null}
+      <TextSlot id="legal.downloads_1" className={styles.extraNote} />
     </section>
   )
 }

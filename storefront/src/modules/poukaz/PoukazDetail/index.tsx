@@ -1,5 +1,6 @@
 "use client"
 
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { useCallback, useEffect, useState, type ReactNode } from "react"
 
 import {
@@ -14,7 +15,6 @@ import { czk } from "../format"
 import { formatVoucherCode } from "@lib/util/gift-voucher-code"
 import styles from "../panel.module.scss"
 import PoukazKarta from "../PoukazKarta"
-import { useTexty } from "@lib/context/texty"
 
 /**
  * Stránka dárkového poukazu — vzor `kurzy/RezervaceDetail`.
@@ -67,7 +67,6 @@ export default function PoukazDetail({
   printPdfUrl?: string | null
 }) {
   /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   const [voucher, setVoucher] = useState(initialVoucher)
   const paid = voucher.payment_status === "paid"
   const returnedFromPayment = outcome === "paid" || outcome === "pending"
@@ -148,21 +147,34 @@ export default function PoukazDetail({
           <p className={styles.notice} role="status">
             Platba dorazila, děkuji! Poukaz je platný
             {voucher.kind === "electronic"
-              ? texty["poukaz.poukazdetail_14"]
-              : texty["poukaz.poukazdetail_15"]}
+              ? <EditableText id="poukaz.poukazdetail_14" />
+              : <EditableText id="poukaz.poukazdetail_15" />}
           </p>
         ) : null}
+        <TextSlot ids={["poukaz.poukazdetail_14", "poukaz.poukazdetail_15"]} />
+        <TextSlot
+          ids={[
+            "poukaz.poukazdetail_4",
+            "poukaz.poukazdetail_5",
+            "poukaz.poukazdetail_7",
+            "poukaz.poukazdetail_8",
+            "poukaz.poukazdetail_9",
+            "poukaz.poukazdetail_10",
+            "poukaz.poukazdetail_12",
+            "poukaz.poukazdetail_16",
+            "poukaz.poukazdetail_17",
+          ]}
+          className={styles.lede}
+        />
 
         <PoukazKarta voucher={voucher} />
 
         <section className={styles.howTo}>
           <h2 className={styles.howToTitle}>Jak poukaz uplatnit</h2>
           <ul>
-            <li>
-              {texty["poukaz.poukazdetail_1"]}</li>
-            <li>{texty["poukaz.poukazdetail_2"]}</li>
-            <li>
-              {texty["poukaz.poukazdetail_3"]}</li>
+            <EditableText as="li" id="poukaz.poukazdetail_1" />
+            <EditableText as="li" id="poukaz.poukazdetail_2" />
+            <EditableText as="li" id="poukaz.poukazdetail_3" />
             <li>
               Platí do {voucher.valid_until_label}. Kolik na něm zbývá, uvidíte
               vždycky tady na této stránce.
@@ -298,18 +310,16 @@ function StateText({
   phase: Phase
   outcome?: string
 }) {
-  /* Věty z administrace (Právní věci a texty → Texty obchodu). */
-  const texty = useTexty()
   const afterPayment =
     voucher.kind === "electronic"
-      ? texty["poukaz.poukazdetail_16"]
-      : texty["poukaz.poukazdetail_17"]
+      ? <EditableText id="poukaz.poukazdetail_16" />
+      : <EditableText id="poukaz.poukazdetail_17" />
 
   switch (voucher.state) {
     case "refunded":
       return (
         <Head eyebrow="Neplatný poukaz" title="Za poukaz se" accent="vrátily peníze." tone="warn">
-          {texty["poukaz.poukazdetail_4"]}<Mail />.
+          <EditableText id="poukaz.poukazdetail_4" /><Mail />.
         </Head>
       )
     case "cancelled":
@@ -320,13 +330,13 @@ function StateText({
           accent="je zrušený."
           tone="warn"
         >
-          {texty["poukaz.poukazdetail_5"]}<Mail /> a podívám se na to.
+          <EditableText id="poukaz.poukazdetail_5" /><Mail /> a podívám se na to.
         </Head>
       )
     case "used":
       return (
         <Head eyebrow="Vyčerpaný poukaz" title="Poukaz je" accent="vyčerpaný." tone="warn">
-          {texty["poukaz.poukazdetail_7"]}<Mail />.
+          <EditableText id="poukaz.poukazdetail_7" /><Mail />.
         </Head>
       )
     case "expired":
@@ -337,7 +347,7 @@ function StateText({
           accent={`skončila ${voucher.valid_until_label}.`}
           tone="warn"
         >
-          {texty["poukaz.poukazdetail_8"]}<Mail />.
+          <EditableText id="poukaz.poukazdetail_8" /><Mail />.
         </Head>
       )
     default:
@@ -362,14 +372,14 @@ function StateText({
           <i />
           <i />
         </span>
-        {texty["poukaz.poukazdetail_9"]}</Head>
+        <EditableText id="poukaz.poukazdetail_9" /></Head>
     )
   }
 
   if (phase === "timeout") {
     return (
       <Head eyebrow="Ověřuji platbu" title="Platba se zatím" accent="neukázala." tone="warn">
-        {texty["poukaz.poukazdetail_10"]}<Mail />. Pokud jste platbu nedokončili, můžete to zkusit znovu.
+        <EditableText id="poukaz.poukazdetail_10" /><Mail />. Pokud jste platbu nedokončili, můžete to zkusit znovu.
       </Head>
     )
   }
@@ -377,7 +387,7 @@ function StateText({
   if (outcome === "cancelled") {
     return (
       <Head eyebrow="Platba nedokončena" title="Platba se" accent="nedokončila." tone="warn">
-        {texty["poukaz.poukazdetail_12"]}<Mail /> a domluvíme se na převodu.
+        <EditableText id="poukaz.poukazdetail_12" /><Mail /> a domluvíme se na převodu.
       </Head>
     )
   }

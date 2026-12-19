@@ -30,7 +30,7 @@ type SelectorMethod = ComgatePaymentMethod & {
 export type ExtraPaymentOption = {
   id: string
   title: string
-  detail: string
+  detail: ReactNode
   logo?: ReactNode
 }
 
