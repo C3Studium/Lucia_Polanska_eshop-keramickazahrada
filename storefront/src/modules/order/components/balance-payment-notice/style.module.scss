@@ -93,3 +93,59 @@
   width: 100%;
   margin: clamp(.9rem, 2.6vh, 1.9rem) 0 0;
 }
+
+/*
+ * Toast u kraje (19. 12. 2026): výsledek platby na stránce objednávky už nevisí jako
+ * pruh přes celou šířku pod navigací (dělal nad stránkou divný bílý okraj), ale jako
+ * bublina vpravo nahoře pod lištou. Úspěch zmizí sám, varování zůstane do zavření.
+ */
+.toast {
+  position: fixed;
+  z-index: 60;
+  top: clamp(5.5rem, 10vh, 7rem);
+  right: clamp(1rem, 2vw, 2rem);
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  width: min(26rem, calc(100vw - 2rem));
+  padding: .9rem 1rem .9rem 1.15rem;
+  border-radius: .9rem;
+  box-shadow: 0 12px 32px -10px rgb(var(--black-03-rgb) / .25);
+  font: 400 max(var(--text-min, 0px), calc(1rem * var(--read, 1))) / 1.45 "Sansation-Regular", sans-serif;
+  animation: toastIn .35s ease-out both;
+
+  p { flex: 1 1 auto; margin: 0; }
+
+  @include below-px(620px) {
+    top: auto;
+    right: 1rem;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+}
+
+.close {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: -.2rem -.3rem 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: .7;
+
+  &:hover { opacity: 1; background: rgb(var(--black-03-rgb) / .06); }
+  &:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(-.5rem); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: none; }
+}

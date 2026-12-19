@@ -6,6 +6,7 @@
  * ze zrušené platby (payment/[sessionId]/canceled) volaly na serveru a obě od 9. 11.
  * padaly na „Application error": zákazník po zaplacení viděl chybu místo potvrzení.
  */
+import { useEffect, useState } from "react"
 import { useTexty } from "@lib/context/texty"
 import type { ShopTexty } from "@lib/constants/texty"
 
@@ -57,19 +58,41 @@ export default function BalancePaymentNotice({
 }) {
   const texty = useTexty()
   const message = outcome ? zpravy(texty)[outcome] : undefined
+  /* Toast u kraje (19. 12. 2026): na stránce objednávky už ne pruh přes celou
+     šířku pod navigací, ale bublina vpravo nahoře; úspěch sám zmizí. */
+  const [open, setOpen] = useState(true)
+  const autoHide = !inline && message?.tone === "ok"
+  useEffect(() => {
+    if (!autoHide) return
+    const t = window.setTimeout(() => setOpen(false), 9000)
+    return () => window.clearTimeout(t)
+  }, [autoHide])
 
-  if (!message) {
+  if (!message || !open) {
     return null
   }
 
+  const tone = message.tone === "ok" ? styles.ok : styles.warn
+
+  if (inline) {
+    return (
+      <p className={`${styles.notice} ${styles.inline} ${tone}`} role="status">
+        {message.text}
+      </p>
+    )
+  }
+
   return (
-    <p
-      className={`${styles.notice} ${inline ? styles.inline : ""} ${
-        message.tone === "ok" ? styles.ok : styles.warn
-      }`}
-      role="status"
-    >
-      {message.text}
-    </p>
+    <div className={`${styles.toast} ${tone}`} role="status">
+      <p>{message.text}</p>
+      <button
+        type="button"
+        className={styles.close}
+        aria-label="Zavřít"
+        onClick={() => setOpen(false)}
+      >
+        ×
+      </button>
+    </div>
   )
 }
