@@ -19,6 +19,9 @@
  */
 export const RELOAD_KEEPER_JS = `(function () {
   if (window.__kzReloadKeeper) return;
+  /* V rámu (náhled ve Studiu) ne: posluchač "input" na window, který se
+     přihlásil dřív než Studio, mu maže právě napsaná písmena (19. 12. 2026). */
+  if (window.self !== window.top) return;
   var KEY = 'kz-reload-drafts';
   var last = Date.now();
   ['keydown', 'input', 'pointerdown', 'wheel', 'touchstart'].forEach(function (t) {
