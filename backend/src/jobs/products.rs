@@ -55,6 +55,30 @@ pub async fn revalidate_storefront(ctx: &Ctx, event: &str) {
     }
 }
 
+/// Studio otevřené u objednávek si je hned načte znovu (19. 12. 2026, přání majitele:
+/// „když backend dostane platbu, pošle adminu obnovení"). Obchod to ohlásí otevřeným
+/// záložkám jako událost `orders` (`/api/live`); veřejné stránky ji přehlížejí. Bez čísla
+/// objednávky — kanál poslouchá kdokoli, Studio si data stáhne samo přes přihlášení.
+/// Nikdy nevyhodí.
+pub async fn notify_admin_orders(ctx: &Ctx, event: &str) {
+    let base = ctx.cfg.storefront_public_url.clone().unwrap_or_default().trim_end_matches('/').to_string();
+    let secret = std::env::var("REVALIDATE_SECRET").ok().filter(|v| !v.is_empty());
+    let (false, Some(secret)) = (base.is_empty(), secret) else { return };
+    let res = ctx
+        .http
+        .post(crate::checkout::confirmation::ext_url(&format!("{base}/api/revalidate")))
+        .header("x-revalidate-secret", secret)
+        .json(&json!({ "admin": "orders" }))
+        .timeout(std::time::Duration::from_secs(5))
+        .send()
+        .await;
+    match res {
+        Ok(r) if r.status().is_success() => tracing::info!("[live] Studio obnoví objednávky po {event}."),
+        Ok(r) => tracing::warn!("[live] Obchod odmítl ohlášení objednávek po {event}: HTTP {}.", r.status().as_u16()),
+        Err(e) => tracing::warn!("[live] Ohlášení objednávek po {event} se nepodařilo: {e}"),
+    }
+}
+
 /// `updateProductsWorkflow` s `status` a/nebo celými `metadata` (volající je
 /// skládá jako TS: `{...product.metadata, …}`).
 pub async fn update_product(ctx: &Ctx, id: &str, status: Option<&str>, metadata: Option<&Value>) -> Result<()> {

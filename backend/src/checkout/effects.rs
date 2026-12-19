@@ -117,6 +117,8 @@ pub async fn after_order_placed_signal(ctx: &Ctx, ev: Placed, upozorneno: Option
     // `pickup-shipping-address` — v Meduse doběhne až po e-mailech (ty ukazují adresu
     // z košíku); výdejna je pak v objednávce pro štítek ČP.
     super::pickup::apply_pickup_address(ctx, id).await;
+    // Nová objednávka se v otevřeném Studiu objeví hned (zaplacená už ohlásila i platbu výš).
+    crate::jobs::products::notify_admin_orders(ctx, "order.placed").await;
 }
 
 /// Událost `payment.captured` — všichni odběratelé projektu kromě `order-edit-payment`.
@@ -163,6 +165,8 @@ pub async fn after_payment_captured(ctx: &Ctx, payment_id: &str) {
     if let Err(e) = super::courses::on_payment_captured(ctx, &c).await {
         tracing::error!("[kurzy] payment.captured {payment_id}: {e}");
     }
+    // Až je všechno zapsané (fáze, doplatek, poukazy): otevřené Studio se obnoví samo.
+    crate::jobs::products::notify_admin_orders(ctx, "payment.captured").await;
 }
 
 /// `markClearanceSold` (`lib/clearance-lifecycle.ts`) — poškozený kus po objednávce

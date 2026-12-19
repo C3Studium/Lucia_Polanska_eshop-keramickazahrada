@@ -65,11 +65,21 @@ export async function POST(request: Request) {
     )
   }
 
-  let telo: { paths?: unknown; tags?: unknown; everything?: unknown } = {}
+  let telo: { paths?: unknown; tags?: unknown; everything?: unknown; admin?: unknown } = {}
   try {
     telo = await request.json()
   } catch {
     /* Prázdné tělo je v pořádku — zahodí se výchozí cesty. */
+  }
+
+  /*
+   * Objednávky se změnily (19. 12. 2026: přišla platba, nová objednávka). Nic se
+   * nezahazuje — jen otevřené Studio dostane `orders` a načte si je znovu.
+   * Veřejné stránky tu událost nečtou. Bez čísla objednávky: kanál je veřejný.
+   */
+  if (telo.admin === "orders") {
+    const zalozky = ohlasit("orders")
+    return NextResponse.json({ revalidated: false, admin: "orders", zalozky })
   }
 
   const cesty = Array.isArray(telo.paths)
