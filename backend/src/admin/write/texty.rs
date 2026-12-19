@@ -44,7 +44,15 @@ fn odpoved(settings: &Map<String, Value>) -> Value {
         "vypnute": off,
         "updated_at": updated,
         "storefront_url": storefront_url(),
+        // Kde se která věta ukazuje — ukázková stránka obchodu pro náhled ve Studiu
+        // (19. 12. 2026). Vygenerováno z míst, kde obchod větu čte (`texty["…"]`).
+        "nahledy": nahledy(),
     })
+}
+
+fn nahledy() -> Value {
+    static N: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    N.get_or_init(|| serde_json::from_str(include_str!("texty_nahledy.json")).unwrap_or_else(|_| json!({}))).clone()
 }
 
 async fn load(state: &AppState) -> ApiResult<Map<String, Value>> {
@@ -112,5 +120,17 @@ async fn save(State(state): State<Arc<AppState>>, req: Request) -> Response {
         }
         Ok(_) => crate::error::ApiError::Other(anyhow::anyhow!("nastavení")).into_response(),
         Err(e) => e.into_response(),
+    }
+}
+
+#[cfg(test)]
+mod nahledy_test {
+    #[test]
+    fn nahledy_se_nactou() {
+        let n = super::nahledy();
+        let m = n.as_object().expect("objekt");
+        assert!(m.len() > 200, "jen {} vět", m.len());
+        assert_eq!(m["kosik.prazdny"], "/cz/cart");
+        assert!(m.values().all(|v| v.as_str().is_some_and(|p| p.starts_with("/cz/"))));
     }
 }
