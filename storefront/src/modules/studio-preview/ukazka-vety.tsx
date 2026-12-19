@@ -102,6 +102,8 @@ const vlozit = (klic: string, text: string, misto: MistoVety, vypnuta: boolean, 
   veta.dataset.copyKey = klic
   veta.dataset.copyUkazka = ""
   veta.textContent = text
+  // Studio dovolí psát až do prvku, který React převzal (klíč `__react…`). Tenhle React nekreslí, je hotový hned.
+  Object.assign(veta, { __reactUkazka: true })
   const vzhled: Partial<CSSStyleDeclaration> = { opacity: vypnuta ? "0.45" : "1" }
 
   if (misto.jak === "hlaska") {
