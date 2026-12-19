@@ -449,12 +449,20 @@ pub fn parse(raw: Option<&Value>) -> Map<String, Value> {
     settings
 }
 
+/// Údaje tak, jak je web opravdu ukazuje: uložené, jinak výchozí z kódu. Prázdné = na webu
+/// chybí. Bez výchozích by Studio hlásilo „Chybí“ i u jména nebo IČO, které web má.
+fn platne_udaje(stored: Option<&Value>) -> Value {
+    let Value::Object(all) = crate::provoz::legal_facts::resolve(stored) else { return json!({}) };
+    Value::Object(all.into_iter().map(|(k, v)| (k, if v.is_null() { json!("") } else { v })).collect())
+}
+
 /// `GET /admin/merchant-settings` (`getMerchantSettings`: obchod nejstarší podle `created_at`).
 pub async fn get(State(state): State<Arc<AppState>>) -> ApiResult<Json<Value>> {
     let meta: Option<Option<Value>> =
         sqlx::query_scalar("select metadata from store where deleted_at is null order by created_at asc limit 1").fetch_optional(&state.db).await?;
     let stored = meta.flatten();
-    let settings = parse(stored.as_ref().and_then(|m| m.get("merchant_settings")));
+    let mut settings = parse(stored.as_ref().and_then(|m| m.get("merchant_settings")));
+    settings.insert("legal_facts".into(), platne_udaje(settings.get("legal_facts")));
     Ok(Json(json!({ "settings": Value::Object(settings), "legal_facts_nahledy": legal_facts_nahledy(), "legal_facts_vydane": legal_facts_vydane() })))
 }
 
@@ -503,11 +511,22 @@ fn legal_facts_vydane() -> Vec<String> {
 
 #[cfg(test)]
 mod nahledy_tests {
+    use serde_json::json;
+
     #[test]
     fn vydane_jsou_jen_z_vydanych_stranek() {
         let v = super::legal_facts_vydane();
         assert!(v.iter().any(|k| k == "privacy.hosting"));
         assert!(!v.iter().any(|k| k == "course.payment"));
+    }
+
+    #[test]
+    fn platne_udaje_maji_vychozi_i_prazdne() {
+        let v = super::platne_udaje(Some(&json!({"bank.account": "123/0100", "seller.phone": ""})));
+        assert_eq!(v["bank.account"], "123/0100");
+        assert_eq!(v["seller.ico"], "03441482");
+        assert_eq!(v["seller.phone"], "");
+        assert_eq!(v["vat.status"], "");
     }
 
     #[test]

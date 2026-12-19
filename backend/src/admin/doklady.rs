@@ -62,7 +62,7 @@ fn legal_key(file: &str) -> String {
     format!("legal/{file}")
 }
 
-fn legal_public_url(state: &AppState, raw: &str) -> Option<String> {
+pub(crate) fn legal_public_url(state: &AppState, raw: &str) -> Option<String> {
     if raw.starts_with("https://") {
         return Some(raw.to_string());
     }

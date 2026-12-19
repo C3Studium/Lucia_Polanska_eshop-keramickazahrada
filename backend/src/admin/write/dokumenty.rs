@@ -1,8 +1,9 @@
 //! Dokumenty ke stažení — `GET/POST /admin/dokumenty` (`api/admin/dokumenty/route.ts`,
 //! modul `dokumenty`, tabulka `site_document`).
 //!
-//! GET: `expected` (místa z katalogu `DOCUMENT_SLOTS` — v projektu prázdný) a `extra`
-//! (všechno nahrané). POST: k jednomu jménu (`key`) uloží adresu souboru — existující
+//! GET: `pravni` (právní dokumenty se všemi zněními z manifestu), `typy` (typy obsahu Studia,
+//! ve kterých leží ostatní soubory ke stažení), `expected` (místa z katalogu `DOCUMENT_SLOTS` —
+//! v projektu prázdný) a `extra` (všechno nahrané). POST: k jednomu jménu (`key`) uloží adresu souboru — existující
 //! řádek přepíše, jinak založí nový. Tělo mimo schéma zod → Medusa (přesná chyba).
 
 use std::sync::Arc;
@@ -34,8 +35,59 @@ fn na_vystup(d: &Map<String, Value>) -> Value {
 async fn list(State(state): State<Arc<AppState>>) -> ApiResult<Json<Value>> {
     let rows = sqlx::query("select * from site_document where deleted_at is null order by id").fetch_all(&state.db).await?;
     // `DOCUMENT_SLOTS` je prázdný: nic se neočekává, všechno je „navíc“.
-    let extra: Vec<Value> = rows.iter().map(|r| na_vystup(&row_json(r))).collect();
-    Ok(Json(json!({ "expected": [], "extra": extra })))
+    let extra: Vec<Value> = rows.iter().map(|r| na_vystup(&row_json(r))).filter(|d| !NEPOUZITE.iter().any(|k| d["key"] == *k)).collect();
+    Ok(Json(json!({ "expected": [], "extra": extra, "pravni": pravni(|raw| crate::admin::doklady::legal_public_url(&state, raw)), "typy": typy() })))
+}
+
+/// Zbytky po zrušených místech — web je nikde nenabízí. `reklamacni-formular` je stará kopie
+/// reklamačního protokolu, ten je mezi právními dokumenty.
+const NEPOUZITE: &[&str] = &["reklamacni-formular"];
+
+/// Právní dokumenty: stránka, znění od nejnovějšího a `predloha` = adresa, ze které Studio založí
+/// nové znění (text platného znění ve tvaru typu `pravniDokument`).
+fn pravni(verejna: impl Fn(&str) -> Option<String>) -> Vec<Value> {
+    let mut out: Vec<Value> = vec![];
+    for (slug, e, plati) in crate::checkout::legal::all_versions() {
+        let raw = e["pdf"]["url"].as_str().unwrap_or("");
+        let zneni = json!({
+            "version": e["version"], "current": plati, "archived": e["archived"],
+            "url": verejna(raw), "issued": raw.starts_with("https://"), "size": e["pdf"]["bytes"],
+        });
+        match out.iter_mut().find(|d| d["key"] == slug) {
+            Some(d) => {
+                if let Some(v) = d["versions"].as_array_mut() {
+                    v.push(zneni);
+                }
+            }
+            None => out.push(json!({
+                "key": slug, "title": e["title"], "page": crate::checkout::legal::manifest()["documents"][slug]["path"],
+                "type": "pravniDokument", "key_field": "dokument", "date_field": "platnost",
+                "predloha": format!("/api/legal/predloha?dokument={slug}"), "versions": [zneni],
+            })),
+        }
+    }
+    out
+}
+
+fn typy() -> Value {
+    json!([
+        { "type": "certifikat", "title": "Certifikáty a prohlášení o shodě", "where": "Stránka Certifikáty", "name_field": "nazev", "file_field": "soubor" },
+        { "type": "soubor", "title": "Soubory ke stažení", "where": "Patička webu nebo stránka, kterou u souboru vyberete", "name_field": "nazev", "file_field": "soubor" },
+    ])
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn pravni_dokumenty_maji_prave_jedno_platne_zneni() {
+        let all = super::pravni(|raw| Some(raw.to_string()));
+        assert!(all.len() >= 7);
+        for d in &all {
+            let v = d["versions"].as_array().unwrap();
+            assert_eq!(v.iter().filter(|x| x["current"] == true).count(), 1, "{}", d["key"]);
+            assert!(v.windows(2).all(|w| w[0]["version"].as_str() > w[1]["version"].as_str()), "{}", d["key"]);
+        }
+    }
 }
 
 /// `PostAdminDocumentSchema` — `None` = jiný tvar (chybu napíše Medusa).
