@@ -190,6 +190,9 @@ pub async fn create(conn: &mut PgConnection, g: &CartGraph) -> ApiResult<Created
         }
         for a in &m.adjustments {
             let mut x = adj_row(a, "ordsmadj");
+            // `order_shipping_method_adjustment` sloupec `is_tax_inclusive` nemá (má ho jen
+            // řádek položky) — poukaz na poštovné jinak shodil dokončení objednávky (19. 12.).
+            x.remove("is_tax_inclusive");
             x.insert("shipping_method_id".into(), json!(sm_id));
             dbx::insert(&mut *conn, "order_shipping_method_adjustment", &x).await?;
         }
