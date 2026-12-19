@@ -331,6 +331,11 @@ async fn run() -> Result<()> {
                     Err(e) => tracing::warn!(error = ?e, "správce z ADMIN_BOOTSTRAP_EMAIL se nepodařilo založit"),
                 }
             }
+            // PDF právních dokumentů i do soukromého úložiště (jen chybějící, na pozadí).
+            if state.cfg.writes {
+                let s = state.clone();
+                tokio::spawn(async move { admin::doklady::sync_legal(&s).await });
+            }
             let listener = tokio::net::TcpListener::bind(addr).await?;
             axum::serve(listener, router(state))
                 .with_graceful_shutdown(async {

@@ -455,7 +455,7 @@ pub async fn get(State(state): State<Arc<AppState>>) -> ApiResult<Json<Value>> {
         sqlx::query_scalar("select metadata from store where deleted_at is null order by created_at asc limit 1").fetch_optional(&state.db).await?;
     let stored = meta.flatten();
     let settings = parse(stored.as_ref().and_then(|m| m.get("merchant_settings")));
-    Ok(Json(json!({ "settings": Value::Object(settings), "legal_facts_nahledy": legal_facts_nahledy() })))
+    Ok(Json(json!({ "settings": Value::Object(settings), "legal_facts_nahledy": legal_facts_nahledy(), "legal_facts_vydane": legal_facts_vydane() })))
 }
 
 #[cfg(test)]
@@ -489,8 +489,27 @@ fn legal_facts_nahledy() -> Value {
     N.get_or_init(|| serde_json::from_str(include_str!("legal_facts_nahledy.json")).unwrap_or_else(|_| json!({}))).clone()
 }
 
+/// Fakta, jejichž stránka z `legal_facts_nahledy` je dnes vydaná (zmrazená) verze.
+fn legal_facts_vydane() -> Vec<String> {
+    let published = crate::checkout::legal::published_paths();
+    let map = legal_facts_nahledy();
+    map.as_object()
+        .into_iter()
+        .flatten()
+        .filter(|(_, p)| p.as_str().and_then(|p| p.strip_prefix("/cz")).and_then(|p| p.split('#').next()).is_some_and(|p| published.iter().any(|x| x == p)))
+        .map(|(k, _)| k.clone())
+        .collect()
+}
+
 #[cfg(test)]
 mod nahledy_tests {
+    #[test]
+    fn vydane_jsou_jen_z_vydanych_stranek() {
+        let v = super::legal_facts_vydane();
+        assert!(v.iter().any(|k| k == "privacy.hosting"));
+        assert!(!v.iter().any(|k| k == "course.payment"));
+    }
+
     #[test]
     fn legal_facts_nahledy_se_nactou() {
         let v = super::legal_facts_nahledy();

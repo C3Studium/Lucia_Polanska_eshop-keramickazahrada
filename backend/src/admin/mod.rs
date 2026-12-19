@@ -33,6 +33,7 @@ mod order_reads;
 mod reads7;
 mod misc;
 mod ops7;
+pub mod doklady;
 pub(crate) mod jsort;
 pub(crate) mod workbench;
 pub(crate) mod write;
@@ -730,6 +731,7 @@ pub fn router(state: Arc<AppState>) -> Router<Arc<AppState>> {
         .route("/admin/claims", get(|State(s): State<Arc<AppState>>, req: Request| async move { list(s, &CLAIMS, req).await }))
         .route("/admin/exchanges", get(|State(s): State<Arc<AppState>>, req: Request| async move { list(s, &EXCHANGES, req).await }))
         .route("/admin/merchant-settings", get(merchant_settings::get))
+        .route("/admin/doklady", get(doklady::list))
         .route("/admin/reviews", get(reviews_list))
         .route("/admin/orders/{id}/delay", get(orders::delay))
         .route("/admin/orders/{id}/workshop-sheet", get(order_reads::workshop_sheet))

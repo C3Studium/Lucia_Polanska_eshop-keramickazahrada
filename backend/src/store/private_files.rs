@@ -79,19 +79,25 @@ fn presign(s: &Signer, key: &str, ttl: u64, now: chrono::DateTime<Utc>) -> Strin
 }
 
 fn presign_method(s: &Signer, method: &str, key: &str, ttl: u64, now: chrono::DateTime<Utc>) -> String {
+    presign_query(s, method, key, ttl, now, &[])
+}
+
+/// `extra` — další parametry dotazu (výpis bucketu), podepsané s ostatními.
+fn presign_query(s: &Signer, method: &str, key: &str, ttl: u64, now: chrono::DateTime<Utc>, extra: &[(&str, &str)]) -> String {
     let long = now.format("%Y%m%dT%H%M%SZ").to_string();
     let short = now.format("%Y%m%d").to_string();
     let scope = format!("{short}/auto/s3/aws4_request");
     let credential = format!("{}/{scope}", s.access_key);
     let resource = format!("/{}/{}", s.bucket, key.split('/').map(uri_escape).collect::<Vec<_>>().join("/"));
-    let query = [
+    let mut query = vec![
         "X-Amz-Algorithm=AWS4-HMAC-SHA256".to_string(),
         format!("X-Amz-Credential={}", uri_escape(&credential)),
         format!("X-Amz-Date={long}"),
         format!("X-Amz-Expires={ttl}"),
         "X-Amz-SignedHeaders=host".to_string(),
     ];
-    let mut sorted = query.to_vec();
+    query.extend(extra.iter().map(|(k, v)| format!("{}={}", uri_escape(k), uri_escape(v))));
+    let mut sorted = query.clone();
     sorted.sort();
     let canonical = format!("{method}\n{resource}\n{}\nhost:{}\n\nhost\nUNSIGNED-PAYLOAD", sorted.join("&"), s.host);
     let to_sign = format!("AWS4-HMAC-SHA256\n{long}\n{scope}\n{}", hex(&Sha256::digest(canonical.as_bytes())));
@@ -196,6 +202,55 @@ pub async fn private_exists(http: &reqwest::Client, key: &str) -> Result<bool, S
     }
 }
 
+pub struct PrivateObject {
+    pub key: String,
+    pub size: u64,
+    pub modified: String,
+}
+
+/// Výpis soukromého bucketu (ListObjectsV2). `true` = je toho víc, než se vejde
+/// do 20 stránek po 1000 souborech.
+pub async fn private_list(http: &reqwest::Client) -> Result<(Vec<PrivateObject>, bool), String> {
+    let s = signer().ok_or("soukromé úložiště není nastavené (R2_PRIVATE_BUCKET)")?;
+    let mut out = Vec::new();
+    let mut token: Option<String> = None;
+    for _ in 0..20 {
+        let mut q = vec![("list-type", "2"), ("max-keys", "1000")];
+        if let Some(t) = token.as_deref() {
+            q.push(("continuation-token", t));
+        }
+        let url = presign_query(s, "GET", "", 300, Utc::now(), &q);
+        let res = http.get(&url).timeout(std::time::Duration::from_secs(30)).send().await.map_err(|e| e.without_url().to_string())?;
+        if !res.status().is_success() {
+            return Err(format!("výpis úložiště: HTTP {}", res.status().as_u16()));
+        }
+        let (mut page, next) = parse_listing(&res.text().await.map_err(|e| e.without_url().to_string())?);
+        out.append(&mut page);
+        token = next;
+        if token.is_none() {
+            return Ok((out, false));
+        }
+    }
+    Ok((out, true))
+}
+
+fn parse_listing(xml: &str) -> (Vec<PrivateObject>, Option<String>) {
+    fn tag(x: &str, name: &str) -> Option<String> {
+        let (_, rest) = x.split_once(&format!("<{name}>"))?;
+        let (v, _) = rest.split_once(&format!("</{name}>"))?;
+        Some(v.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&apos;", "'").replace("&amp;", "&"))
+    }
+    let items = xml
+        .split("<Contents>")
+        .skip(1)
+        .filter_map(|c| {
+            let c = c.split("</Contents>").next()?;
+            Some(PrivateObject { key: tag(c, "Key")?, size: tag(c, "Size").and_then(|v| v.parse().ok()).unwrap_or(0), modified: tag(c, "LastModified").unwrap_or_default() })
+        })
+        .collect();
+    (items, tag(xml, "NextContinuationToken").filter(|t| !t.is_empty()))
+}
+
 /// Ověření přílohy e-mailu, když jde o soukromý doklad: `None` = adresa není soukromá
 /// (ověř obyčejným HEAD), `Some(None)` = soubor v soukromém bucketu je, `Some(Some(důvod))`
 /// = není ke stažení. Trvalá adresa na backend bez přihlášení vrací 401 a podepsaná
@@ -280,6 +335,14 @@ fn sign_json_text_ttl(text: &str, ttl: u64) -> String {
 mod tests {
     use super::*;
     use chrono::TimeZone;
+
+    #[test]
+    fn vypis_bucketu() {
+        let (l, next) = parse_listing("<R><Contents><Key>a&amp;b.pdf</Key><LastModified>2026-12-19T10:00:00Z</LastModified><Size>12</Size></Contents><Contents><Key>legal/x.pdf</Key><Size>3</Size></Contents><NextContinuationToken>tok=</NextContinuationToken></R>");
+        assert_eq!((l.len(), l[0].key.as_str(), l[0].size, l[1].key.as_str()), (2, "a&b.pdf", 12, "legal/x.pdf"));
+        assert_eq!(next.as_deref(), Some("tok="));
+        assert!(parse_listing("<R></R>").1.is_none());
+    }
 
     #[test]
     fn presign_matches_aws_example_shape() {
