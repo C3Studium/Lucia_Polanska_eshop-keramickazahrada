@@ -52,6 +52,40 @@ export const withoutVoucherShippingCodes = <
   return { ...cart, promotions: cart.promotions.filter((p) => !isVoucherShippingCode(p?.code)) }
 }
 
+/**
+ * Doprava a řádek poukazu v součtech (19. 12. 2026). Poukaz se zaškrtnutým „i na
+ * poštovné a balné" platí dopravu skrytým kódem `-DOPRAVA` — sleva na dopravě.
+ * Součty dřív ukazovaly dopravu PO té slevě („Doprava 0,-") a poukaz jen za zboží
+ * („−342,-"), takže to vypadalo jako doprava zdarma. Teď: Doprava za plnou cenu,
+ * poukaz s celou částkou, kterou platí. Celkem se nemění.
+ *
+ * Bez poukazu v košíku vrací `null` — běžná doprava zdarma ze slevového kódu se
+ * dál ukazuje jako nula u dopravy.
+ */
+export const voucherTotals = (t: {
+  promotions?: ReadonlyArray<{ code?: string | null; is_automatic?: boolean | null } | null | undefined> | null
+  shipping_total?: number | null
+  shipping_subtotal?: number | null
+  shipping_discount_total?: number | null
+  item_discount_total?: number | null
+  discount_total?: number | null
+} | null | undefined): { shipping: number; discount: number } | null => {
+  if (!t) return null
+  const promos = (t.promotions ?? []).filter(Boolean) as Array<{ code?: string | null; is_automatic?: boolean | null }>
+  const voucher = promos.some((p) => !p.is_automatic && (looksLikeVoucherCode(p.code) || isVoucherShippingCode(p.code)))
+  if (!voucher) return null
+  const after = Number(t.shipping_total ?? 0)
+  const before = Number(t.shipping_subtotal ?? NaN)
+  const shippingDiscount = Number.isFinite(Number(t.shipping_discount_total)) && Number(t.shipping_discount_total) > 0
+    ? Number(t.shipping_discount_total)
+    : Number.isFinite(before) && before > after ? before - after : 0
+  if (shippingDiscount <= 0) return null
+  return {
+    shipping: after + shippingDiscount,
+    discount: Number(t.item_discount_total ?? t.discount_total ?? 0) + shippingDiscount,
+  }
+}
+
 /** Pro čtení: „7HQ4 M2XP". Kopíruje se a do košíku posílá bez mezery. */
 export const formatVoucherCode = (code: string | null | undefined): string => {
   const c = String(code ?? "")

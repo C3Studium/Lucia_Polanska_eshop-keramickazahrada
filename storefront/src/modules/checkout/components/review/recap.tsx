@@ -6,7 +6,7 @@ import styles from "./style.module.scss"
 import { pickupPointLabel } from "@lib/util/pickup-point"
 import { dobirkaFeeSubtotal, isPackagingLine } from "@lib/util/packaging"
 import { isDobirkaFeeLine } from "@lib/util/dobirka"
-import { discountRowLabel } from "@lib/util/gift-voucher-code"
+import { discountRowLabel, voucherTotals } from "@lib/util/gift-voucher-code"
 import { packagingFor } from "@modules/common/components/packaging-line"
 import Thumbnail from "@modules/products/components/thumbnail"
 import { useTexty } from "@lib/context/texty"
@@ -177,19 +177,21 @@ export default function OrderRecap({
                   akcemi, tedy ta částka, od které se sleva odečítá. */}
               <dd>{money((cart?.item_subtotal ?? 0) - (dobirkaFeeSubtotal(cart?.items) ?? 0))}</dd>
             </div>
-            {Boolean(cart?.item_discount_total) && (
+            {Boolean(voucherTotals(cart as any)?.discount ?? cart?.item_discount_total) && (
               <div>
                 <dt>{discountRowLabel((cart as any)?.promotions) ?? "Sleva"}</dt>
                 {/* Sleva na ZBOŽÍ. `discount_total` nese i tu dopravní, jenže
                     řádek Doprava pod tím ukazuje cenu po slevě — odečetlo by
                     se to dvakrát. Doprava zdarma se tedy neukáže jako sleva,
-                    ale jako nula u dopravy, což je totéž a čitelnější. */}
-                <dd>−{money(cart?.item_discount_total)}</dd>
+                    ale jako nula u dopravy, což je totéž a čitelnější.
+                    Výjimka: poukaz, který platí i dopravu (`voucherTotals`) —
+                    ten nese celou částku a doprava je za plnou cenu. */}
+                <dd>−{money(voucherTotals(cart as any)?.discount ?? cart?.item_discount_total)}</dd>
               </div>
             )}
             <div>
               <dt>Doprava</dt>
-              <dd>{money(cart?.shipping_total)}</dd>
+              <dd>{money(voucherTotals(cart as any)?.shipping ?? cart?.shipping_total)}</dd>
             </div>
             {dobirkaFeeSubtotal(cart?.items) !== null && (
               <div>

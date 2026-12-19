@@ -7,6 +7,7 @@ import {
   hasPriceOnRequestLine,
   PRICE_ON_REQUEST_ORDER_NOTE,
 } from "@lib/util/price-on-request"
+import { discountRowLabel, voucherTotals } from "@lib/util/gift-voucher-code"
 
 type OrderSummaryProps = {
   order: HttpTypes.StoreOrder
@@ -26,6 +27,8 @@ const OrderSummary = ({ order }: OrderSummaryProps) => {
 
   const packaging = packagingSubtotal(order.items)
   const dobirkaFee = dobirkaFeeSubtotal(order.items)
+  /* Poukaz, který platí i dopravu: Doprava za plnou cenu, poukaz s celou částkou. */
+  const voucher = voucherTotals(order as any)
 
   return (
     <div className={styles.root}>
@@ -56,12 +59,13 @@ const OrderSummary = ({ order }: OrderSummaryProps) => {
           </>
         )}
         <div className={styles.meta}>
-          {order.item_discount_total > 0 && (
+          {(voucher?.discount ?? order.item_discount_total) > 0 && (
             <div className={styles.row}>
-              <span>Sleva</span>
+              <span>{discountRowLabel((order as any).promotions) ?? "Sleva"}</span>
               {/* Sleva na ZBOŽÍ: `discount_total` nese i tu dopravní, a ta je
-                  už odečtená v řádku Doprava níž. */}
-              <span>- {getAmount(order.item_discount_total)}</span>
+                  už odečtená v řádku Doprava níž. Poukaz, který platí i
+                  dopravu, nese celou částku (`voucherTotals`). */}
+              <span>- {getAmount(voucher?.discount ?? order.item_discount_total)}</span>
             </div>
           )}
           {order.gift_card_total > 0 && (
@@ -72,7 +76,7 @@ const OrderSummary = ({ order }: OrderSummaryProps) => {
           )}
           <div className={styles.row}>
             <span>Doprava</span>
-            <span>{getAmount(order.shipping_total)}</span>
+            <span>{getAmount(voucher?.shipping ?? order.shipping_total)}</span>
           </div>
           {dobirkaFee !== null && (
             <div className={styles.row}>

@@ -3,7 +3,7 @@
 import { convertToLocale } from "@lib/util/money"
 import { PLATCE_DPH } from "@lib/util/dph"
 import { dobirkaFeeSubtotal, packagingSubtotal } from "@lib/util/packaging"
-import { discountRowLabel } from "@lib/util/gift-voucher-code"
+import { discountRowLabel, voucherTotals } from "@lib/util/gift-voucher-code"
 import { cartNeedsShipping } from "@lib/util/needs-shipping"
 import {
   hasPriceOnRequestLine,
@@ -129,6 +129,11 @@ const CartTotals: React.FC<CartTotalsProps> = ({ totals, shippingFrom }) => {
   const dobirkaFee = dobirkaFeeSubtotal(totals.items)
   const subtotalAmount = (item_subtotal ?? item_total ?? 0) - (dobirkaFee ?? 0)
   const showBreakdown = packaging !== null
+  /* Poukaz platí i dopravu → Doprava za plnou cenu, poukaz s celou částkou
+     (`voucherTotals`). Bez poukazu jako dřív. */
+  const voucher = voucherTotals(totals as any)
+  const shippingShown = voucher ? voucher.shipping : shipping_total ?? shipping_subtotal ?? 0
+  const discountShown = voucher ? voucher.discount : item_discount_total ?? discount_total ?? 0
   /* Bez zvolené dopravy je `shipping_total` 0 — to není „zdarma", to je
      „ještě nevíme". `shipping_methods` neposílá každý volající; kdo ho
      nemá, chová se jako dřív. */
@@ -183,7 +188,7 @@ const CartTotals: React.FC<CartTotalsProps> = ({ totals, shippingFrom }) => {
             )}
           </div>
         )}
-        {!!(item_discount_total ?? discount_total) && (
+        {!!discountShown && (
           <div className={styles.row}>
             {/* Poukaz je slevová akce, takže sedí v témž součtu — řádek se
                 jen jmenuje podle toho, co v něm je. */}
@@ -201,11 +206,11 @@ const CartTotals: React.FC<CartTotalsProps> = ({ totals, shippingFrom }) => {
             <span
               className={styles.discount}
               data-testid="cart-discount"
-              data-value={item_discount_total ?? discount_total ?? 0}
+              data-value={discountShown}
             >
               -{" "}
               {convertToLocale({
-                amount: item_discount_total ?? discount_total ?? 0,
+                amount: discountShown,
                 currency_code,
               })}
             </span>
@@ -219,12 +224,12 @@ const CartTotals: React.FC<CartTotalsProps> = ({ totals, shippingFrom }) => {
               položka v řádku Sleva. */}
           <span
             data-testid="cart-shipping"
-            data-value={shippingChosen ? shipping_total ?? shipping_subtotal ?? 0 : ""}
+            data-value={shippingChosen ? shippingShown : ""}
             className={styles.labelValue}
           >
             {shippingChosen ? (
               convertToLocale({
-                amount: shipping_total ?? shipping_subtotal ?? 0,
+                amount: shippingShown,
                 currency_code,
               })
             ) : shippingFrom?.pickupFree && (shippingFrom.amount ?? 0) > 0 ? (
