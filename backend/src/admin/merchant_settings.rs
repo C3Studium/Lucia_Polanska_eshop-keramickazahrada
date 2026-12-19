@@ -455,7 +455,7 @@ pub async fn get(State(state): State<Arc<AppState>>) -> ApiResult<Json<Value>> {
         sqlx::query_scalar("select metadata from store where deleted_at is null order by created_at asc limit 1").fetch_optional(&state.db).await?;
     let stored = meta.flatten();
     let settings = parse(stored.as_ref().and_then(|m| m.get("merchant_settings")));
-    Ok(Json(json!({ "settings": Value::Object(settings) })))
+    Ok(Json(json!({ "settings": Value::Object(settings), "legal_facts_nahledy": legal_facts_nahledy() })))
 }
 
 #[cfg(test)]
@@ -477,5 +477,25 @@ mod tests {
         assert_eq!(s["dev_notification_email"], json!("dev@example.cz"));
         assert_eq!(s["legal_facts"], json!({"seller.name": "X", "voucher.validity": "12 měsíců"}));
         assert_eq!(s["loyalty_code"]["auto_enabled"], json!(false));
+    }
+}
+
+/// Kde je který právní údaj vidět na webu (19. 12. 2026): klíč faktu → `"/cz/stránka#kapitola"`.
+/// Studio podle toho v Právních údajích otevře stránku a odroluje na kapitolu.
+/// Vygenerováno z platných znění v `storefront/src/lib/legal/documents` (první výskyt,
+/// Obchodní podmínky mají přednost) + `/cz/kurzy#podminky` pro podmínky kurzů.
+fn legal_facts_nahledy() -> Value {
+    static N: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    N.get_or_init(|| serde_json::from_str(include_str!("legal_facts_nahledy.json")).unwrap_or_else(|_| json!({}))).clone()
+}
+
+#[cfg(test)]
+mod nahledy_tests {
+    #[test]
+    fn legal_facts_nahledy_se_nactou() {
+        let v = super::legal_facts_nahledy();
+        let m = v.as_object().expect("objekt");
+        assert!(m.len() > 15);
+        assert!(m.values().all(|p| p.as_str().is_some_and(|s| s.starts_with("/cz/") && s.contains('#'))));
     }
 }
