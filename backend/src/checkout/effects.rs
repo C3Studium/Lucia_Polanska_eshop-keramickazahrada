@@ -559,12 +559,33 @@ fn pocet_polozek(n: usize) -> String {
 }
 
 /// `buildMerchantOrderSummary`.
-fn order_summary(ctx: &Ctx, v: &OrderView) -> Value {
+/// Objednávka ve Studiu (`{obchod}/studio/shop/orders?o=<id>`) — správa obchodu teď
+/// bydlí tam; stará adresa `/app/orders` patřila adminu Medusy.
+fn studio_order_url(ctx: &Ctx, id: &str) -> Option<String> {
+    let base = ctx.cfg.storefront_public_url.clone().unwrap_or_default().trim().trim_end_matches('/').to_string();
+    (!base.is_empty() && !id.is_empty()).then(|| format!("{base}/studio/shop/orders?o={id}"))
+}
+
+async fn order_summary(ctx: &Ctx, v: &OrderView) -> Value {
+    // Kódy slev na objednávce — dárkový poukaz se v e-mailu jmenuje poukazem, ne slevou.
+    let order_id = v.o.get("id").and_then(Value::as_str).unwrap_or("").to_string();
+    let codes: Vec<String> = sqlx::query_scalar(
+        r#"select a.code from order_line_item_adjustment a join order_item oi on oi.item_id = a.item_id where oi.order_id = $1 and a.deleted_at is null and a.code is not null
+           union select a.code from order_shipping_method_adjustment a join order_shipping s on s.shipping_method_id = a.shipping_method_id where s.order_id = $1 and a.deleted_at is null and a.code is not null"#,
+    )
+    .bind(&order_id)
+    .fetch_all(&ctx.db)
+    .await
+    .unwrap_or_default();
+    let voucher = codes.iter().any(|c| crate::cart::project::looks_like_voucher_code(c.trim().trim_end_matches("-DOPRAVA")));
     let currency = v.o.get("currency_code").and_then(Value::as_str);
     let money = |x: f64| format_money(x, currency, "cs");
     let qty = |it: &Obj| crate::provoz::customer_email::line_quantity_of(&Value::Object(it.clone()));
     let line_total = |it: &Obj| {
+        // Cena před slevou: sleva a poukaz mají vlastní řádek (jinak by se odečetly dvakrát).
+        let s = num(it.get("subtotal"));
         let t = num(it.get("total"));
+        if s > 0.0 { return s; }
         if t > 0.0 { t } else { num(it.get("unit_price")) * qty(it) }
     };
     let goods: Vec<&Obj> = v.items.iter().filter(|i| !is_service(i) && qty(i) > 0.0).collect();
@@ -598,6 +619,8 @@ fn order_summary(ctx: &Ctx, v: &OrderView) -> Value {
         "Bez platby při objednání".into()
     } else if provider.contains("comgate") {
         if captured { "Online platba (ComGate) — zaplaceno".into() } else { "Online platba (ComGate)".into() }
+    } else if provider.is_empty() && voucher && v.total <= 0.005 {
+        "Uhrazeno dárkovým poukazem".into()
     } else if provider.is_empty() {
         "—".into()
     } else {
@@ -641,10 +664,12 @@ fn order_summary(ctx: &Ctx, v: &OrderView) -> Value {
         "packaging": if packaging > 0.005 { json!(money(packaging)) } else { Value::Null },
         "service": if service > 0.005 { json!(money(service)) } else { Value::Null },
         "discount": if v.discount_total > 0.005 { json!(format!("− {}", money(v.discount_total))) } else { Value::Null },
-        "shipping": money(shipping),
+        "discount_label": if voucher { "Dárkový poukaz" } else { "Sleva" },
+        // Doprava za plnou cenu — poukaz či sleva na ní je v řádku výš (19. 12. 2026).
+        "shipping": money(method.map(|m| num(m.get("amount"))).unwrap_or(shipping)),
         "total": money(v.total),
         "customer_note": Some(text(meta.get("customer_note"))).filter(|x| !x.is_empty()),
-        "admin_url": if admin.is_empty() { Value::Null } else { json!(format!("{admin}/app/orders/{}", v.o["id"].as_str().unwrap_or(""))) },
+        "admin_url": studio_order_url(ctx, v.o["id"].as_str().unwrap_or("")).or_else(|| (!admin.is_empty()).then(|| format!("{admin}/app/orders/{}", v.o["id"].as_str().unwrap_or("")))),
     })
 }
 
@@ -731,12 +756,13 @@ async fn merchant_new_order(ctx: &Ctx, id: &str) -> anyhow::Result<()> {
             ctx,
             &MerchantNotification {
                 key: format!("mn:new-order:{id}"),
-                title,
+                // Jméno zákazníka v předmětu (19. 12. 2026) — v doručené poště je hned vidět, čí je.
+                title: format!("{title} · {cust_name}"),
                 description: Some(description),
                 audience: Some(Audience::Owner),
                 email: true,
                 resource: Some((id.to_string(), "order".into())),
-                order: Some(order_summary(ctx, &v)),
+                order: Some(order_summary(ctx, &v).await),
                 attachments: sheet.clone(),
                 ..Default::default()
             },
@@ -749,7 +775,7 @@ async fn merchant_new_order(ctx: &Ctx, id: &str) -> anyhow::Result<()> {
             ctx,
             &MerchantNotification {
                 key: format!("mn:mto-new:{id}"),
-                title: format!("Nová zakázka #{disp} — přečtěte si zadání"),
+                title: format!("Nová zakázka #{disp} — přečtěte si zadání · {cust_name}"),
                 description: Some(format!("{cust_name} si objednal(a) výrobu na míru. Zadání najdete v Zakázkách.")),
                 audience: Some(Audience::Owner),
                 email: true,

@@ -1,4 +1,4 @@
-import { Img, Link, Section } from "@react-email/components"
+import { Column, Img, Link, Row, Section, Text } from "@react-email/components"
 import {
   ButtonRow,
   EmailButton,
@@ -10,6 +10,7 @@ import {
   MultiLine,
   Note,
   P,
+  brand,
 } from "../components/email-ui"
 import type { MerchantOrderSummary } from "../shared/types"
 
@@ -40,6 +41,26 @@ const Sekce = ({ children }: { children: string }) => (
   <Eyebrow>{children}</Eyebrow>
 )
 
+/**
+ * Položka objednávky (19. 12. 2026): název normálním písmem přes celou šíři, cena
+ * v úzkém sloupci vpravo. Dřív byl název drobným kapitálkovým popiskem a na telefonu
+ * se lámal po dvou slovech.
+ */
+const ItemRow = ({ label, value }: { label: string; value: string }) => (
+  <Row style={{ borderTop: `1px solid ${brand.line}` }}>
+    <Column style={{ padding: "11px 12px 11px 0", verticalAlign: "top" }}>
+      <Text style={{ fontFamily: brand.sans, fontSize: "15px", lineHeight: "21px", color: brand.ink, margin: 0 }}>
+        {label}
+      </Text>
+    </Column>
+    <Column align="right" style={{ padding: "11px 0", verticalAlign: "top", width: "92px" }}>
+      <Text style={{ fontFamily: brand.sans, fontSize: "15px", lineHeight: "21px", color: brand.ink, margin: 0, whiteSpace: "nowrap" }}>
+        {value}
+      </Text>
+    </Column>
+  </Row>
+)
+
 /** Celá objednávka — aby majitelka věděla, co, komu a kam, bez otevírání adminu. */
 const ObjednavkaBlok = ({ order }: { order: MerchantOrderSummary }) => (
   <Section style={{ margin: "8px 0 4px" }}>
@@ -64,12 +85,12 @@ const ObjednavkaBlok = ({ order }: { order: MerchantOrderSummary }) => (
     <Section style={{ marginTop: "18px" }}>
       <Sekce>Položky</Sekce>
       {order.items.map((item, index) => (
-        <LedgerRow key={index} label={item.label} value={item.total} />
+        <ItemRow key={index} label={item.label} value={item.total} />
       ))}
       <LedgerRow label="Mezisoučet" value={order.subtotal} />
       {order.packaging ? <LedgerRow label="Balné" value={order.packaging} /> : null}
       {order.service ? <LedgerRow label="Doběrečné" value={order.service} /> : null}
-      {order.discount ? <LedgerRow label="Sleva" value={order.discount} tone="olive" /> : null}
+      {order.discount ? <LedgerRow label={order.discount_label || "Sleva"} value={order.discount} tone="olive" /> : null}
       <LedgerRow label="Doprava" value={order.shipping} />
       <LedgerRow label="Celkem" value={order.total} strong />
       <LedgerEnd />

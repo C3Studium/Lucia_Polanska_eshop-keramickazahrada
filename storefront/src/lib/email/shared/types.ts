@@ -121,6 +121,8 @@ export type MerchantOrderSummary = {
   packaging: string | null
   service: string | null
   discount: string | null
+  /** „Dárkový poukaz" nebo „Sleva" — backend podle kódů na objednávce. */
+  discount_label?: string | null
   shipping: string
   total: string
   /** Poznámka zákazníka z kroku „Poznámka" v pokladně. */

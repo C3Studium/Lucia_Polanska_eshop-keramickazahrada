@@ -55,6 +55,8 @@ type OrderPlacedCopy = {
   glaze: string
   summary: string
   subtotal: string
+  voucher: string
+  discount: string
   total: string
   deliveryPayment: string
   delivery: string
@@ -134,6 +136,8 @@ export const COPY: Localized<OrderPlacedCopy> = {
     glaze: "Zdravotně nezávadná glazura — protokol: ",
     summary: "Souhrn",
     subtotal: "Mezisoučet",
+    voucher: "Dárkový poukaz",
+    discount: "Sleva",
     total: "Celkem",
     deliveryPayment: "Doručení a platba",
     delivery: "Doručení",
@@ -220,6 +224,8 @@ export const COPY: Localized<OrderPlacedCopy> = {
     glaze: "Zdravotne nezávadná glazúra — protokol: ",
     summary: "Súhrn",
     subtotal: "Medzisúčet",
+    voucher: "Darčeková poukážka",
+    discount: "Zľava",
     total: "Spolu",
     deliveryPayment: "Doručenie a platba",
     delivery: "Doručenie",
@@ -306,6 +312,8 @@ export const COPY: Localized<OrderPlacedCopy> = {
     glaze: "Szkliwo bezpieczne dla zdrowia — protokół: ",
     summary: "Podsumowanie",
     subtotal: "Suma częściowa",
+    voucher: "Bon podarunkowy",
+    discount: "Rabat",
     total: "Razem",
     deliveryPayment: "Dostawa i płatność",
     delivery: "Dostawa",
@@ -393,6 +401,8 @@ export const COPY: Localized<OrderPlacedCopy> = {
     glaze: "Gesundheitlich unbedenkliche Glasur – Prüfprotokoll: ",
     summary: "Übersicht",
     subtotal: "Zwischensumme",
+    voucher: "Geschenkgutschein",
+    discount: "Rabatt",
     total: "Gesamt",
     deliveryPayment: "Lieferung und Zahlung",
     delivery: "Lieferung",
@@ -480,6 +490,8 @@ export const COPY: Localized<OrderPlacedCopy> = {
     glaze: "Food-safe glaze — test report: ",
     summary: "Summary",
     subtotal: "Subtotal",
+    voucher: "Gift voucher",
+    discount: "Discount",
     total: "Total",
     deliveryPayment: "Delivery and payment",
     delivery: "Delivery",
@@ -858,6 +870,21 @@ function OrderPlacedEmailComponent({
     currency: order.currency_code,
   })
 
+  /* Cena před slevou (19. 12. 2026): objednávka zaplacená poukazem ukazovala u
+     každého kusu i u dopravy „0,00 Kč". Kus a doprava za svou cenu, sleva či
+     poukaz jedním řádkem v souhrnu. */
+  const fullPrice = (line: any): BigNumberValue => {
+    const sub = Number(line?.subtotal)
+    if (Number.isFinite(sub) && line?.subtotal !== null && line?.subtotal !== undefined) return sub
+    const amount = Number(line?.amount)
+    if (Number.isFinite(amount) && line?.amount !== null && line?.amount !== undefined) return amount
+    return line?.total ?? 0
+  }
+  const discountTotal = Number((order as any).discount_total ?? 0)
+  const viaVoucher = ((order.items ?? []) as any[]).some((item) =>
+    ((item?.adjustments ?? []) as any[]).some((a) => /^[A-Z0-9]{8}$/.test(String(a?.code ?? "").replace(/\s|-DOPRAVA$/gi, "").toUpperCase()))
+  )
+
   const formatPrice = (price: BigNumberValue) => {
     if (typeof price === "number") {
       return formatter.format(price)
@@ -932,7 +959,7 @@ function OrderPlacedEmailComponent({
         {withPackagingUnderProducts((order.items ?? []) as any[]).map((item: any) =>
           isPackagingLine(item) ? (
             <Row key={item.id}>
-              <Column style={{ width: "68px" }} />
+              <Column style={{ width: "62px" }} />
               <Column style={{ padding: "0 0 12px", verticalAlign: "top" }}>
                 <Text
                   style={{
@@ -947,7 +974,7 @@ function OrderPlacedEmailComponent({
                   {Number(item.quantity) > 1 ? ` · ${item.quantity} ${ks}` : ""}
                 </Text>
               </Column>
-              <Column align="right" style={{ padding: "0 0 12px", verticalAlign: "top", width: "110px" }}>
+              <Column align="right" style={{ padding: "0 0 12px", verticalAlign: "top", width: "88px" }}>
                 <Text
                   style={{
                     fontFamily: brand.sans,
@@ -957,21 +984,21 @@ function OrderPlacedEmailComponent({
                     margin: 0,
                   }}
                 >
-                  {formatPrice(item.total)}
+                  {formatPrice(fullPrice(item))}
                 </Text>
               </Column>
             </Row>
           ) : (
           <Row key={item.id} style={{ borderTop: `1px solid ${brand.line}` }}>
             <Column
-              style={{ width: "68px", padding: "14px 14px 14px 0", verticalAlign: "top" }}
+              style={{ width: "62px", padding: "14px 12px 14px 0", verticalAlign: "top" }}
             >
               {item.thumbnail ? (
                 <Img
                   src={item.thumbnail}
                   alt={itemTitle(item)}
-                  width="56"
-                  height="66"
+                  width="50"
+                  height="58"
                   style={{
                     borderRadius: "10px",
                     objectFit: "cover",
@@ -981,8 +1008,8 @@ function OrderPlacedEmailComponent({
               ) : (
                 <div
                   style={{
-                    width: "56px",
-                    height: "66px",
+                    width: "50px",
+                    height: "58px",
                     borderRadius: "10px",
                     backgroundColor: brand.stone,
                   }}
@@ -1057,7 +1084,7 @@ function OrderPlacedEmailComponent({
             </Column>
             <Column
               align="right"
-              style={{ padding: "14px 0", verticalAlign: "top", width: "110px" }}
+              style={{ padding: "14px 0", verticalAlign: "top", width: "88px" }}
             >
               <Text
                 style={{
@@ -1068,7 +1095,7 @@ function OrderPlacedEmailComponent({
                   margin: 0,
                 }}
               >
-                {formatPrice(item.total)}
+                {formatPrice(fullPrice(item))}
               </Text>
             </Column>
           </Row>
@@ -1080,7 +1107,7 @@ function OrderPlacedEmailComponent({
       {/* Souhrn */}
       <Section style={{ margin: "32px 0 0" }}>
         <Eyebrow index="03">{t.summary}</Eyebrow>
-        <LedgerRow label={t.subtotal} value={formatPrice(order.item_total)} />
+        <LedgerRow label={t.subtotal} value={formatPrice((order as any).item_subtotal ?? order.item_total)} />
         {order.shipping_methods?.map((method) => (
           <LedgerRow
             key={method.id}
@@ -1092,9 +1119,15 @@ function OrderPlacedEmailComponent({
                 ? t.pickupInWorkshop
                 : method.name
             }
-            value={formatPrice(method.total)}
+            value={formatPrice(fullPrice(method))}
           />
         ))}
+        {discountTotal > 0.005 ? (
+          <LedgerRow
+            label={viaVoucher ? t.voucher : t.discount}
+            value={`− ${formatPrice(discountTotal)}`}
+          />
+        ) : null}
         {/* No tax row on purpose: the seller is not a VAT payer, so a „Daň"
             line — even a zero one — would be a claim the invoice contradicts. */}
         <LedgerRow label={t.total} value={formatPrice(order.total)} strong />
