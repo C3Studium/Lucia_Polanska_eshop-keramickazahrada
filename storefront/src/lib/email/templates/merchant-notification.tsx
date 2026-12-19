@@ -21,33 +21,38 @@ interface MerchantNotificationEmailProps {
   order?: MerchantOrderSummary | null;
 }
 
-/** Celá objednávka — aby majitelka věděla, co, komu a kam, bez otevírání adminu. */
+/**
+ * Celá objednávka, seřazená podle toho, co majitelka potřebuje vědět první
+ * (19. 12. 2026): co se prodalo → kolik a jestli je zaplaceno → jak se posílá →
+ * teprve potom komu, kam a rozpis částek.
+ */
 const ObjednavkaBlok = ({ order }: { order: MerchantOrderSummary }) => (
   <>
-    <OwnerHeading>Objednávka {order.number}</OwnerHeading>
-    {order.created ? <OwnerField label="Přijato" value={order.created} /> : null}
-    <OwnerField label="Zákazník" value={[order.customer, order.contact].filter(Boolean).join("\n")} />
-    {/* Poznámka z kroku „Poznámka" v pokladně (19. 11. 2026). */}
-    {order.customer_note ? <OwnerField label="Poznámka od zákazníka" value={order.customer_note} /> : null}
-    <OwnerField label="Doprava" value={`${order.shipping_method}\n${order.shipping_price}`} />
-    {order.shipping_address ? <OwnerField label="Doručit na" value={order.shipping_address} /> : null}
-    {order.billing_address ? <OwnerField label="Fakturační adresa" value={order.billing_address} /> : null}
-    <OwnerField label="Platba" value={order.payment} />
-    <OwnerEnd />
-
     <OwnerHeading>Položky</OwnerHeading>
     {order.items.map((item, index) => (
       <OwnerField key={index} value={`${item.label}\n${item.total}`} />
     ))}
+    <OwnerField label="Celkem" value={order.total} strong />
+    <OwnerField label="Platba" value={order.payment} />
+    <OwnerField label="Doprava" value={`${order.shipping_method}\n${order.shipping_price}`} />
     <OwnerEnd />
 
-    <OwnerHeading>Částky</OwnerHeading>
+    <OwnerHeading>Zákazník</OwnerHeading>
+    <OwnerField label="Jméno a kontakt" value={[order.customer, order.contact].filter(Boolean).join("\n")} />
+    {/* Poznámka z kroku „Poznámka" v pokladně (19. 11. 2026). */}
+    {order.customer_note ? <OwnerField label="Poznámka od zákazníka" value={order.customer_note} /> : null}
+    {order.shipping_address ? <OwnerField label="Doručit na" value={order.shipping_address} /> : null}
+    {order.billing_address ? <OwnerField label="Fakturační adresa" value={order.billing_address} /> : null}
+    <OwnerField label="Objednávka" value={order.created ? `${order.number}\n${order.created}` : order.number} />
+    <OwnerEnd />
+
+    <OwnerHeading>Rozpis částek</OwnerHeading>
     <OwnerField label="Mezisoučet" value={order.subtotal} />
     {order.packaging ? <OwnerField label="Balné" value={order.packaging} /> : null}
     {order.service ? <OwnerField label="Doběrečné" value={order.service} /> : null}
     {order.discount ? <OwnerField label={order.discount_label || "Sleva"} value={order.discount} tone="olive" /> : null}
     <OwnerField label="Doprava" value={order.shipping} />
-    <OwnerField label="Celkem" value={order.total} strong />
+    <OwnerField label="Celkem" value={order.total} />
     <OwnerEnd />
   </>
 )
