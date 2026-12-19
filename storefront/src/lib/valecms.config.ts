@@ -592,8 +592,12 @@ export default defineSite({
      * Celý obchod Keramické zahrady — zakázky, poškozené kusy i kurzy. Studio mluví
      * s Rust backendem přes env: MEDUSA_INTERNAL_URL + STUDIO_SHARED_SECRET
      * (stejné tajemství jako backend). Typy alpha znají jen `shop?: boolean`.
+     *
+     * `live` (alpha.13, 19. 12. 2026): Studio poslouchá `/api/live` a po události
+     * `orders` (backend: přišla platba / nová objednávka → `/api/revalidate`
+     * s `{admin:"orders"}`) si objednávky obnoví samo. Starší alpha klíč přehlíží.
      */
-    ...({ shop: true } as object),
+    ...({ shop: { live: '/api/live' } } as object),
     /*
      * ZÁKAZNICKÉ e-maily posílá Medusa; CMS posílá jen ty svoje.
      *
