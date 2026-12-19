@@ -1,30 +1,15 @@
-import { Column, Img, Link, Row, Section, Text } from "@react-email/components"
-import {
-  ButtonRow,
-  EmailButton,
-  EmailH1,
-  EmailLayout,
-  Eyebrow,
-  LedgerEnd,
-  LedgerRow,
-  MultiLine,
-  Note,
-  P,
-  brand,
-} from "../components/email-ui"
+import { Img, Link, Section } from "@react-email/components"
+import { OwnerAlert, OwnerButton, OwnerEnd, OwnerField, OwnerHeading, OwnerLayout, OwnerLead, OwnerTitle } from "../components/owner-ui"
 import type { MerchantOrderSummary } from "../shared/types"
 
 /**
  * The merchant's own notification e-mail (WorkflowPlan.md §15).
  *
- * One template rather than one per event: every merchant notification is the
- * same shape — a Czech title, a line or two of context, and a link back into
- * the admin, where the actual work happens. Five near-identical templates would
- * have to be kept in sync for no benefit, and the plan's rule is that the admin
- * is where she acts; the e-mail only tells her to look.
+ * One template for every merchant notification: a line of context, the order if
+ * there is one, and a link into the admin, where the actual work happens.
  *
- * Urgent items (carrier failures, failed payments, e-mail delivery failures)
- * get a red marker so they are distinguishable at a glance in an inbox.
+ * Layout (19. 12. 2026): one column for phones — no brand header, the title (what
+ * happened, paid or not) in small bold type, every value under its label.
  */
 interface MerchantNotificationEmailProps {
   title?: string;
@@ -36,66 +21,35 @@ interface MerchantNotificationEmailProps {
   order?: MerchantOrderSummary | null;
 }
 
-/** Nadpis sekce uvnitř e-mailu (Objednávka, Položky…). */
-const Sekce = ({ children }: { children: string }) => (
-  <Eyebrow>{children}</Eyebrow>
-)
-
-/**
- * Položka objednávky (19. 12. 2026): název normálním písmem přes celou šíři, cena
- * v úzkém sloupci vpravo. Dřív byl název drobným kapitálkovým popiskem a na telefonu
- * se lámal po dvou slovech.
- */
-const ItemRow = ({ label, value }: { label: string; value: string }) => (
-  <Row style={{ borderTop: `1px solid ${brand.line}` }}>
-    <Column style={{ padding: "11px 12px 11px 0", verticalAlign: "top" }}>
-      <Text style={{ fontFamily: brand.sans, fontSize: "15px", lineHeight: "21px", color: brand.ink, margin: 0 }}>
-        {label}
-      </Text>
-    </Column>
-    <Column align="right" style={{ padding: "11px 0", verticalAlign: "top", width: "92px" }}>
-      <Text style={{ fontFamily: brand.sans, fontSize: "15px", lineHeight: "21px", color: brand.ink, margin: 0, whiteSpace: "nowrap" }}>
-        {value}
-      </Text>
-    </Column>
-  </Row>
-)
-
 /** Celá objednávka — aby majitelka věděla, co, komu a kam, bez otevírání adminu. */
 const ObjednavkaBlok = ({ order }: { order: MerchantOrderSummary }) => (
-  <Section style={{ margin: "8px 0 4px" }}>
-    <Sekce>Objednávka</Sekce>
-    <LedgerRow label="Číslo" value={order.number} />
-    {order.created ? <LedgerRow label="Přijato" value={order.created} /> : null}
-    <LedgerRow label="Zákazník" value={<MultiLine value={[order.customer, order.contact].filter(Boolean).join("\n")} />} />
+  <>
+    <OwnerHeading>Objednávka {order.number}</OwnerHeading>
+    {order.created ? <OwnerField label="Přijato" value={order.created} /> : null}
+    <OwnerField label="Zákazník" value={[order.customer, order.contact].filter(Boolean).join("\n")} />
     {/* Poznámka z kroku „Poznámka" v pokladně (19. 11. 2026). */}
-    {order.customer_note ? (
-      <LedgerRow label="Poznámka od zákazníka" value={<MultiLine value={order.customer_note} />} />
-    ) : null}
-    <LedgerRow label="Doprava" value={<MultiLine value={`${order.shipping_method}\n${order.shipping_price}`} />} />
-    {order.shipping_address ? (
-      <LedgerRow label="Doručit na" value={<MultiLine value={order.shipping_address} />} />
-    ) : null}
-    {order.billing_address ? (
-      <LedgerRow label="Fakturační" value={<MultiLine value={order.billing_address} />} />
-    ) : null}
-    <LedgerRow label="Platba" value={order.payment} />
-    <LedgerEnd />
+    {order.customer_note ? <OwnerField label="Poznámka od zákazníka" value={order.customer_note} /> : null}
+    <OwnerField label="Doprava" value={`${order.shipping_method}\n${order.shipping_price}`} />
+    {order.shipping_address ? <OwnerField label="Doručit na" value={order.shipping_address} /> : null}
+    {order.billing_address ? <OwnerField label="Fakturační adresa" value={order.billing_address} /> : null}
+    <OwnerField label="Platba" value={order.payment} />
+    <OwnerEnd />
 
-    <Section style={{ marginTop: "18px" }}>
-      <Sekce>Položky</Sekce>
-      {order.items.map((item, index) => (
-        <ItemRow key={index} label={item.label} value={item.total} />
-      ))}
-      <LedgerRow label="Mezisoučet" value={order.subtotal} />
-      {order.packaging ? <LedgerRow label="Balné" value={order.packaging} /> : null}
-      {order.service ? <LedgerRow label="Doběrečné" value={order.service} /> : null}
-      {order.discount ? <LedgerRow label={order.discount_label || "Sleva"} value={order.discount} tone="olive" /> : null}
-      <LedgerRow label="Doprava" value={order.shipping} />
-      <LedgerRow label="Celkem" value={order.total} strong />
-      <LedgerEnd />
-    </Section>
-  </Section>
+    <OwnerHeading>Položky</OwnerHeading>
+    {order.items.map((item, index) => (
+      <OwnerField key={index} value={`${item.label}\n${item.total}`} />
+    ))}
+    <OwnerEnd />
+
+    <OwnerHeading>Částky</OwnerHeading>
+    <OwnerField label="Mezisoučet" value={order.subtotal} />
+    {order.packaging ? <OwnerField label="Balné" value={order.packaging} /> : null}
+    {order.service ? <OwnerField label="Doběrečné" value={order.service} /> : null}
+    {order.discount ? <OwnerField label={order.discount_label || "Sleva"} value={order.discount} tone="olive" /> : null}
+    <OwnerField label="Doprava" value={order.shipping} />
+    <OwnerField label="Celkem" value={order.total} strong />
+    <OwnerEnd />
+  </>
 )
 
 function MerchantNotificationEmailComponent({
@@ -120,26 +74,17 @@ function MerchantNotificationEmailComponent({
   const heading = title || "Upozornění z e-shopu";
 
   return (
-    <EmailLayout preview={heading}>
-      <Eyebrow>Interní upozornění</Eyebrow>
-      <EmailH1>{heading}</EmailH1>
+    <OwnerLayout preview={description || heading}>
+      <OwnerTitle>{heading}</OwnerTitle>
+      {urgent ? <OwnerAlert>Vyžaduje pozornost.</OwnerAlert> : null}
 
-      {urgent ? <Note tone="danger">Vyžaduje pozornost.</Note> : null}
-
-      {text ? (
-        <P style={{ whiteSpace: "pre-line" }}>{text}</P>
-      ) : null}
+      {text ? <OwnerLead>{text}</OwnerLead> : null}
 
       {photos.length ? (
-        <Section style={{ margin: "8px 0 20px" }}>
+        <Section style={{ margin: "8px 0 16px" }}>
           {photos.map((url, index) => (
             <Link key={url} href={url} style={{ display: "block", margin: "0 0 12px" }}>
-              <Img
-                src={url}
-                alt={`Fotka ${index + 1}`}
-                width="520"
-                style={{ display: "block", width: "100%", maxWidth: "520px", height: "auto", borderRadius: "6px" }}
-              />
+              <Img src={url} alt={`Fotka ${index + 1}`} width="520" style={{ display: "block", width: "100%", maxWidth: "520px", height: "auto" }} />
             </Link>
           ))}
         </Section>
@@ -148,19 +93,11 @@ function MerchantNotificationEmailComponent({
       {order ? <ObjednavkaBlok order={order} /> : null}
 
       {order?.admin_url ? (
-        <ButtonRow>
-          <EmailButton href={order.admin_url}>Otevřít objednávku</EmailButton>
-        </ButtonRow>
+        <OwnerButton href={order.admin_url}>Otevřít objednávku</OwnerButton>
       ) : adminUrl ? (
-        <ButtonRow>
-          <EmailButton href={`${adminUrl.replace(/\/+$/, "")}/app/prehled`}>
-            Otevřít přehled
-          </EmailButton>
-        </ButtonRow>
+        <OwnerButton href={`${adminUrl.replace(/\/+$/, "")}/app/prehled`}>Otevřít přehled</OwnerButton>
       ) : null}
-
-      <P small>Tento e-mail chodí automaticky z vašeho e-shopu.</P>
-    </EmailLayout>
+    </OwnerLayout>
   );
 }
 

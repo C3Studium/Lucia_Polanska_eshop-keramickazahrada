@@ -1,16 +1,4 @@
-import { Column, Row, Section, Text } from "@react-email/components"
-import {
-  brand,
-  ButtonRow,
-  EmailButton,
-  EmailH1,
-  EmailLayout,
-  Eyebrow,
-  LedgerEnd,
-  LedgerRow,
-  Note,
-  P,
-} from "../components/email-ui"
+import { OwnerButton, OwnerEnd, OwnerField, OwnerHeading, OwnerLayout, OwnerLead, OwnerTitle } from "../components/owner-ui"
 
 /**
  * Pondělní týdenní souhrn pro majitelku (doplněk denního digestu z §15/D7).
@@ -50,86 +38,29 @@ function MerchantWeeklySummaryComponent({
     : ""
 
   return (
-    <EmailLayout preview={`Týdenní souhrn: ${revenue}, ${paid_orders} zaplacených objednávek.`}>
-      <Eyebrow>{date_range ? `Týdenní souhrn · ${date_range}` : "Týdenní souhrn"}</Eyebrow>
-      <EmailH1 accent="v číslech.">Minulý týden</EmailH1>
-
-      <LedgerRow label="Tržba" value={revenue} strong tone="olive" />
-      <LedgerRow label="Předchozí týden" value={revenue_prev} />
-      <LedgerRow label="Zaplacené objednávky" value={String(paid_orders)} />
-      <LedgerRow
-        label="Objednávky předchozí týden"
-        value={String(paid_orders_prev)}
-      />
-      <LedgerEnd />
+    <OwnerLayout preview={`Týdenní souhrn: ${revenue}, ${paid_orders} zaplacených objednávek.`}>
+      <OwnerTitle>Týdenní souhrn</OwnerTitle>
+      <OwnerHeading>{date_range ? `Minulý týden · ${date_range}` : "Minulý týden"}</OwnerHeading>
+      <OwnerField label="Tržba" value={revenue} strong tone="olive" />
+      <OwnerField label="Předchozí týden" value={revenue_prev} />
+      <OwnerField label="Zaplacené objednávky" value={String(paid_orders)} />
+      <OwnerField label="Objednávky předchozí týden" value={String(paid_orders_prev)} />
+      <OwnerEnd />
 
       {top_products.length ? (
-        <Section style={{ margin: "32px 0 0" }}>
-          <Eyebrow>Nejžádanější objekty</Eyebrow>
+        <>
+          <OwnerHeading>Nejžádanější výrobky</OwnerHeading>
           {top_products.map((product, i) => (
-            <Row
-              key={`${product.title}-${i}`}
-              style={{ borderTop: `1px solid ${brand.line}` }}
-            >
-              <Column style={{ width: "36px", padding: "11px 0", verticalAlign: "top" }}>
-                <Text
-                  style={{
-                    fontFamily: brand.sans,
-                    fontSize: "10px",
-                    lineHeight: "20px",
-                    letterSpacing: "1.8px",
-                    color: brand.faint,
-                    margin: 0,
-                  }}
-                >
-                  {String(i + 1).padStart(2, "0")}
-                </Text>
-              </Column>
-              <Column style={{ padding: "11px 0", verticalAlign: "top" }}>
-                <Text
-                  style={{
-                    fontFamily: brand.serif,
-                    fontSize: "16px",
-                    lineHeight: "22px",
-                    color: brand.ink,
-                    margin: 0,
-                  }}
-                >
-                  {product.title}
-                </Text>
-              </Column>
-              <Column
-                align="right"
-                style={{ padding: "11px 0", verticalAlign: "top", width: "70px" }}
-              >
-                <Text
-                  style={{
-                    fontFamily: brand.sans,
-                    fontSize: "14px",
-                    lineHeight: "22px",
-                    color: brand.muted,
-                    margin: 0,
-                  }}
-                >
-                  {product.quantity} ks
-                </Text>
-              </Column>
-            </Row>
+            <OwnerField key={`${product.title}-${i}`} value={`${i + 1}. ${product.title}\n${product.quantity} ks`} />
           ))}
-          <LedgerEnd />
-        </Section>
+          <OwnerEnd />
+        </>
       ) : (
-        <Note tone="olive">Minulý týden se nic neprodalo — pec má volno.</Note>
+        <OwnerLead>Minulý týden se nic neprodalo — pec má volno.</OwnerLead>
       )}
 
-      {adminHref ? (
-        <ButtonRow>
-          <EmailButton href={adminHref}>Otevřít přehled</EmailButton>
-        </ButtonRow>
-      ) : null}
-
-      <P small>Tento souhrn chodí každé pondělí ráno automaticky.</P>
-    </EmailLayout>
+      {adminHref ? <OwnerButton href={adminHref}>Otevřít přehled</OwnerButton> : null}
+    </OwnerLayout>
   )
 }
 
