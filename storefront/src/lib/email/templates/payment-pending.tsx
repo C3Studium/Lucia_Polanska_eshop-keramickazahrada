@@ -283,7 +283,7 @@ function PaymentPendingEmailComponent({
           </P>
           <img
             src={makingPhotoUrl}
-            alt={t.yourCommission.replace(/:$/, "")}
+            alt={t.yourCommission.replace(/:(\uE002?)$/, "$1")}
             width="100%"
             style={{
               borderRadius: "8px",
