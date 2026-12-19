@@ -93,7 +93,7 @@ function getPreset(pathname: string): AmbientPreset {
 
 export default function GlobalLiquidEther() {
   const pathname = usePathname()
-  const shadersEnabled = useShadersEnabled()
+  const shadersEnabled = useShadersEnabled("Kapalina na pozadí")
   const pathSegments = pathname.split("/").filter(Boolean)
   const isHomepage = pathSegments.length <= 1
   const preset = getPreset(pathname)

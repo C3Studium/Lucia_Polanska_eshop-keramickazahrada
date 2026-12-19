@@ -1,5 +1,6 @@
 import SiteChrome from "@modules/layout/components/site-chrome"
 import MotionPreferenceProvider from "@lib/context/MotionPreferenceProvider"
+import DevTools from "@modules/layout/components/dev-tools"
 import EffectBudgetFlag from "@modules/layout/components/effect-budget-flag"
 import ScrollResetOnRoute from "@lib/helpers/scrollResetOnRoute"
 import SessionVersionWatch from "@modules/layout/components/session-version"
@@ -138,6 +139,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
         <Analytics />
         {/* Ahrefs Web Analytics — se souhlasem, mimo stránky s tokenem a účet. */}
         <AhrefsAnalytics />
+        <DevTools />
         <StudioClient />
       </body>
     </html>

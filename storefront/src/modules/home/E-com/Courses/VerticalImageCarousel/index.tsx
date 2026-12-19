@@ -24,7 +24,7 @@ export default function VerticalImageCarousel({
   scrollProgress,
 }: VerticalImageCarouselProps) {
   const activeImage = images[0]
-  const shadersEnabled = useShadersEnabled()
+  const shadersEnabled = useShadersEnabled("Karusel kurzů")
 
   if (!activeImage) {
     return null

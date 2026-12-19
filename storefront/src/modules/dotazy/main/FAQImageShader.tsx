@@ -246,7 +246,7 @@ export default function FAQImageShader({
 }: FAQImageShaderProps) {
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
-  const shadersEnabled = useShadersEnabled()
+  const shadersEnabled = useShadersEnabled("Fotka s vlněním")
 
   /* Stejná identita jako dřív `settings` + `variant` v závislostech efektu: scéna se staví znovu jen, když se změní. */
   const config = useMemo(() => resolveSettings(variant, settings), [variant, settings])

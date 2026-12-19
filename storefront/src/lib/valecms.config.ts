@@ -555,11 +555,9 @@ const strankySkupinami = vsechnyStranky
 
 export default defineSite({
     /* Ikona aplikace Studia na ploše počítače a telefonu — logo dílny
-       (stejné soubory jako ikony webu v `app/layout.tsx`). */
-    ...({
-        favicon: { src: '/icon-512.png', sizes: '512x512' },
-        appleIcon: { src: '/apple-touch-icon.png', sizes: '180x180' },
-    } as object),
+       (stejné soubory jako ikony webu v `app/layout.tsx`). Vlastní ikonu i název
+       si majitelka nastaví ve Studiu → Nastavení → Aplikace. */
+    app: { icons: ['/icon-192.png', '/icon-512.png'], appleIcon: '/apple-touch-icon.png' },
     pages: strankySkupinami,
     surfaces,
     /*

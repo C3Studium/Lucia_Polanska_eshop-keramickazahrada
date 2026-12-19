@@ -33,7 +33,7 @@ import {
  * starting pessimistic just means the static image shows first and the canvas fades in over it,
  * which is what the `.is-ready` transition in the shader stylesheets already does on every load.
  */
-export function useShadersEnabled(): boolean {
+export function useShadersEnabled(name?: string): boolean {
   const [enabled, setEnabled] = useState(false)
 
   useEffect(() => {
@@ -50,6 +50,18 @@ export function useShadersEnabled(): boolean {
        as it is on the page rather than reading the verdict once. */
     return subscribe(setEnabled)
   }, [])
+
+  /* Jen pro FX HUD: které efekty na stránce právě jsou. */
+  useEffect(() => {
+    if (!name) return
+    const effect = { name }
+    mountedEffects.add(effect)
+    notifyHud()
+    return () => {
+      mountedEffects.delete(effect)
+      notifyHud()
+    }
+  }, [name])
 
   return enabled
 }
@@ -77,6 +89,62 @@ export function useEffectBudgetFlag(): void {
 
 let cachedVerdict: ShaderVerdict | undefined
 let demoted = false
+
+/**
+ * Režim vybraný ve FX HUD (Studio → Nastavení → Vývoj). Panel vidí jen správce;
+ * platí do zavření záložky a má přednost před zkouškou stroje i hlídačem snímků.
+ */
+const FX_MODES = ["auto", "full", "reduced"] as const
+type FxMode = (typeof FX_MODES)[number]
+const MODE_KEY = "kz:fx-mode"
+let mode: FxMode = "auto"
+const mountedEffects = new Set<{ name: string }>()
+const hudListeners = new Set<() => void>()
+const notifyHud = () => hudListeners.forEach((listener) => listener())
+
+const isAllowed = (): boolean =>
+  mode === "auto" ? (cachedVerdict?.allowed ?? false) && !demoted : mode === "full"
+
+function readMode(): FxMode {
+  try {
+    const stored = window.sessionStorage.getItem(MODE_KEY) as FxMode
+    return FX_MODES.includes(stored) ? stored : "auto"
+  } catch {
+    return "auto"
+  }
+}
+
+/** Napojení FX HUD ze Studia (`FxHudEngine`). Snímky si panel měří sám. */
+export const fxHudEngine = {
+  modes: FX_MODES,
+  setMode(next: string) {
+    if (!FX_MODES.includes(next as FxMode)) return
+    resolveVerdict()
+    mode = next as FxMode
+    try {
+      window.sessionStorage.setItem(MODE_KEY, mode)
+    } catch {
+      /* Bez úložiště platí režim do načtení stránky. */
+    }
+    stampDocument()
+    listeners.forEach((listener) => listener(isAllowed()))
+    notifyHud()
+  },
+  state() {
+    resolveVerdict()
+    return { mode, why: document.documentElement.dataset.fxReason }
+  },
+  effects() {
+    const level: "full" | "fallback" = isAllowed() ? "full" : "fallback"
+    return Array.from(mountedEffects).map(({ name }) => ({ name, level }))
+  },
+  subscribe(changed: () => void) {
+    hudListeners.add(changed)
+    return () => {
+      hudListeners.delete(changed)
+    }
+  },
+}
 const listeners = new Set<(enabled: boolean) => void>()
 
 /**
@@ -95,6 +163,7 @@ const SESSION_KEY = "kz:shaders-demoted"
 function resolveVerdict(): boolean {
   if (cachedVerdict === undefined) {
     cachedVerdict = probeShaderCapability()
+    if (typeof window !== "undefined") mode = readMode()
 
     if (cachedVerdict.allowed && readDemotion()) {
       demoted = true
@@ -103,7 +172,7 @@ function resolveVerdict(): boolean {
     stampDocument()
   }
 
-  return cachedVerdict.allowed && !demoted
+  return isAllowed()
 }
 
 function subscribe(listener: (enabled: boolean) => void): () => void {
@@ -120,7 +189,8 @@ function demote(reason: string) {
   writeDemotion()
   stampDocument(reason)
 
-  listeners.forEach((listener) => listener(false))
+  listeners.forEach((listener) => listener(isAllowed()))
+  notifyHud()
 }
 
 /**
@@ -139,10 +209,13 @@ function stampDocument(runtimeReason?: string) {
   if (typeof document === "undefined") return
 
   const root = document.documentElement
-  const allowed = (cachedVerdict?.allowed ?? false) && !demoted
+  const allowed = isAllowed()
 
   root.dataset.fx = allowed ? "full" : "reduced"
-  root.dataset.fxReason = runtimeReason ?? cachedVerdict?.reason ?? "unknown"
+  root.dataset.fxReason =
+    mode === "auto"
+      ? runtimeReason ?? (demoted ? "runtime-frame-budget" : cachedVerdict?.reason) ?? "unknown"
+      : "fx-hud"
 }
 
 function readDemotion(): boolean {
