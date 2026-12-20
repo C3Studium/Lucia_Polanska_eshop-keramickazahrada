@@ -74,7 +74,7 @@
           "archived": false,
           "pdf": {
             "file": "obchodni-podminky-2026-12-15.pdf",
-            "url": "/legal/obchodni-podminky-2026-12-15.pdf",
+            "url": "https://img.matejforejt.com/legal/obchodni-podminky-2026-12-15.pdf",
             "sha256": "2f21088fa4e54387ff2ba079bdf348e2494273fe509fd5dc2ef36f12ac7de45f",
             "bytes": 257331,
             "draft": false
