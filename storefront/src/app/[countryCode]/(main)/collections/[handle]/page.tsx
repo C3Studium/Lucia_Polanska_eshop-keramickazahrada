@@ -1,5 +1,7 @@
 import { permanentRedirect } from "next/navigation"
 
+import { decodeHandle } from "@lib/util/decode-handle"
+
 type CollectionPageProps = {
   params: Promise<{ handle: string; countryCode: string }>
 }
@@ -12,6 +14,6 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
   const { handle, countryCode } = await params
 
   permanentRedirect(
-    `/${countryCode}/store?collection=${encodeURIComponent(handle)}`
+    `/${countryCode}/store?collection=${encodeURIComponent(decodeHandle(handle))}`
   )
 }

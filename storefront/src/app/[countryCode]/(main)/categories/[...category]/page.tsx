@@ -1,5 +1,7 @@
 import { permanentRedirect } from "next/navigation"
 
+import { decodeHandle } from "@lib/util/decode-handle"
+
 type CategoryPageProps = {
   params: Promise<{ category: string[]; countryCode: string }>
 }
@@ -12,7 +14,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
   const { category, countryCode } = await params
   const handle = category.at(-1)
   const destination = handle
-    ? `/${countryCode}/store?category=${encodeURIComponent(handle)}`
+    ? `/${countryCode}/store?category=${encodeURIComponent(decodeHandle(handle))}`
     : `/${countryCode}/store`
 
   permanentRedirect(destination)
