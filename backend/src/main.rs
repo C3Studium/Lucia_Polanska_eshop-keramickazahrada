@@ -294,16 +294,18 @@ async fn run() -> Result<()> {
                 eprintln!("Joby zapisují: spusť s ENGINE_WRITE=1 (jen nad místní databází).");
                 std::process::exit(2);
             }
-            let pool = db::connect(&cfg, 6).await?;
+            let pool = db::connect(&cfg, jobs::scheduler::SPOJENI).await?;
             let planned = jobs::scheduler::spawn(provoz::Ctx::new(pool, http, cfg), jobs_only(), jobs_exclude());
             tracing::info!(jobs = ?planned, "plánovač jobů běží");
             let _ = tokio::signal::ctrl_c().await;
         }
         "serve" => {
-            let pool = db::connect(&cfg, 10).await?;
+            let pool = db::connect(&cfg, 20).await?;
             if std::env::var("JOBS").ok().as_deref() == Some("1") {
                 if cfg.writes {
-                    let planned = jobs::scheduler::spawn(provoz::Ctx::new(pool.clone(), http.clone(), cfg.clone()), jobs_only(), jobs_exclude());
+                    // Vlastní spojení: joby nesmí brát databázi obchodu a Studiu.
+                    let jobs_pool = db::connect(&cfg, jobs::scheduler::SPOJENI).await?;
+                    let planned = jobs::scheduler::spawn(provoz::Ctx::new(jobs_pool, http.clone(), cfg.clone()), jobs_only(), jobs_exclude());
                     tracing::info!(jobs = ?planned, "plánovač jobů běží");
                 } else {
                     tracing::warn!("JOBS=1 bez ENGINE_WRITE=1 — joby zapisují, plánovač nepouštím");

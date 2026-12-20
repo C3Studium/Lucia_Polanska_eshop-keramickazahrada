@@ -16,9 +16,19 @@ use std::time::Duration;
 use anyhow::Result;
 use chrono::{DateTime, Utc};
 use sqlx::{pool::PoolConnection, Postgres};
+use tokio::sync::Semaphore;
 
 use super::{cron::Cron, Job};
 use crate::provoz::{hlidka, Ctx};
+
+/// Kolik jobů z rozvrhu smí běžet naráz. Každý drží jedno spojení kvůli zámku a další
+/// potřebuje na práci — v celou hodinu jich startuje přes deset a bez stropu si vzaly
+/// všechna spojení a čekaly jeden na druhého až do `acquire_timeout` (20. 12. 2026 to
+/// na 20 s zastavilo i Studio).
+const SOUBEZNE: usize = 4;
+/// Spojení vlastního poolu plánovače: zámek + práce pro každý souběžný job, s rezervou.
+pub const SPOJENI: u32 = (SOUBEZNE as u32) * 3;
+static MISTA: Semaphore = Semaphore::const_new(SOUBEZNE);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
@@ -74,6 +84,12 @@ pub async fn run_locked(ctx: &Ctx, job: &Job, tick: Option<DateTime<Utc>>) -> Re
     result.map(|_| Outcome::Ran)
 }
 
+/// Běh z rozvrhu: počká na volné místo (`SOUBEZNE`), pak běží pod zámkem.
+async fn run_tick(ctx: &Ctx, job: &Job, tick: DateTime<Utc>) -> Result<Outcome> {
+    let _misto = MISTA.acquire().await?;
+    run_locked(ctx, job, Some(tick)).await
+}
+
 /// Pustí plánovač na pozadí pro vybrané joby. Vrací názvy, které plánuje.
 pub fn spawn(ctx: Ctx, only: Option<Vec<String>>, exclude: Vec<String>) -> Vec<&'static str> {
     super::housekeeping::mark_start();
@@ -97,7 +113,7 @@ pub fn spawn(ctx: Ctx, only: Option<Vec<String>>, exclude: Vec<String>) -> Vec<&
                 let Some(next) = cron.next_after(now) else { break };
                 let wait = (next - now).to_std().unwrap_or(Duration::ZERO);
                 tokio::time::sleep(wait).await;
-                match run_locked(&ctx, &job, Some(next)).await {
+                match run_tick(&ctx, &job, next).await {
                     Ok(Outcome::Ran) => tracing::info!(job = job.name, "job proběhl"),
                     Ok(o) => tracing::info!(job = job.name, ?o, "job přeskočen"),
                     Err(e) => tracing::warn!(job = job.name, "job spadl: {e:#}"),
