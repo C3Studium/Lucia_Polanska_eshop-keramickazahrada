@@ -451,9 +451,6 @@ const ShippingAddress = ({
               </p>
             </div>
 
-            {/* Nápověda polí (title) — na stránce není vidět, Studio ji ukáže tady. */}
-            <TextSlot ids={["pokladna.firma_nazev", "pokladna.firma_dic"]} className={styles.firmaPopis} />
-
             {naFirmu && (
               <div className={styles.firmaGrid}>
                 <Input
@@ -532,6 +529,9 @@ const ShippingAddress = ({
             )}
           </section>
         )}
+        {/* Nápověda polí firmy (title) — na stránce není vidět, Studio ji ukáže tady,
+            i když košík nákup na firmu nenabízí. */}
+        <TextSlot ids={["pokladna.firma_nazev", "pokladna.firma_dic"]} className={styles.firmaPopis} />
     </div>
   )
 }
