@@ -145,6 +145,7 @@ pub enum Outcome {
 /// Názvy shodné s e-shopem FOM a šablonou, odkud modul přišel (kniha se nepustí dvakrát).
 pub const MODULE_MIGRATIONS: &[(&str, &str)] = &[
     ("0010_shop_audit", include_str!("../migrations/0010_shop_audit.sql")),
+    ("0011_customer_photo", include_str!("../migrations/0011_customer_photo.sql")),
 ];
 
 pub async fn migrate_modules(pool: &PgPool) -> Result<Vec<&'static str>> {
