@@ -55,6 +55,7 @@ export default function WishlistTemplate({
             <ShareButton data-testid="share-button" />
           )}
         </div>
+        <TextSlot id="account.share_button_1" />
       </AccountSectionReveal>
 
       <AccountSectionReveal className={s.accountWishlistBody}>

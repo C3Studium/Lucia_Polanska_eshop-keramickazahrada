@@ -1,4 +1,5 @@
 "use client"
+import { TextSlot } from "@c3studium/valecms/texts"
 import repeat from "@lib/util/repeat"
 import { HttpTypes } from "@medusajs/types"
 
@@ -89,6 +90,7 @@ const ItemsTemplate = ({ cart, copy, madeToOrderTerms = [] }: ItemsTemplateProps
                 return <SkeletonLineItem key={i} />
               })}
       </div>
+      <TextSlot id="kosik.dobirka_poplatek" />
     </div>
   )
 }

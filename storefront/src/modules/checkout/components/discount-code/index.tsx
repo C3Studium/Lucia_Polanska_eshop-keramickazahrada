@@ -143,6 +143,8 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({
               data-testid="add-discount-button"
             />
 
+            <TextSlot id="checkout.discount_code_1" as="span" />
+
             {/* <Tooltip content="You can add multiple promotion codes">
               <InformationCircleSolid color="var(--fg-muted)" />
             </Tooltip> */}

@@ -1,6 +1,6 @@
 "use client"
 
-import { EditableText } from "@c3studium/valecms/texts"
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import {
   loginAfterPasswordReset,
   updatePasswordWithToken,
@@ -203,6 +203,7 @@ export default function ResetPasswordForm() {
             </>
           )}
         </SupportForm>
+        <TextSlot ids={["account.templates_7", "account.templates_8"]} />
         {!success && (
           <SupportLinks>
             <SupportLink href="/login" label="Znám své heslo">

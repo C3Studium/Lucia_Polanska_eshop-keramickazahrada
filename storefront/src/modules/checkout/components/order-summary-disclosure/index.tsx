@@ -1,6 +1,6 @@
 "use client"
 
-import { EditableText } from "@c3studium/valecms/texts"
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { useState, type ReactNode } from "react"
 import { HttpTypes } from "@medusajs/types"
 import ItemsPreviewTemplate from "@modules/cart/templates/preview"
@@ -145,6 +145,7 @@ const OrderSummaryDisclosure = ({ cart, children }: Props) => {
       </button>
 
       <div className={styles.obsah} id="souhrn-objednavky">
+        <TextSlot id="checkout.order_summary_disclosure_1" />
         <ItemsPreviewTemplate cart={cart} />
         {children}
       </div>

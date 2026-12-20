@@ -1,5 +1,6 @@
 "use client"
 
+import { TextSlot } from "@c3studium/valecms/texts"
 import React from "react"
 import Input from "@modules/common/components/input"
 import AccountInfo from "../account-info"
@@ -105,6 +106,7 @@ const ProfilePassword: React.FC<MyInformationProps> = ({ customer }) => {
           />
         </div>
       </AccountInfo>
+      <TextSlot id="account.profile_password_1" />
     </form>
   )
 }

@@ -132,7 +132,7 @@ export default function VerifyEmailPage() {
             : resent
             ? <EditableText id="account.templates_23" />
             : "Zkuste to ještě jednou, nebo si nechte poslat nový odkaz."}
-          <TextSlot ids={["account.templates_14", "account.templates_15", "account.templates_16", "account.templates_17", "account.templates_19", "account.templates_20", "account.templates_21", "account.templates_22", "account.templates_23"]} />
+          <TextSlot ids={["account.templates_14", "account.templates_15", "account.templates_16", "account.templates_17", "account.templates_18", "account.templates_19", "account.templates_20", "account.templates_21", "account.templates_22", "account.templates_23"]} />
         </SupportNotice>
         {status === "error" && token && email && (
           <SupportButton type="button" onClick={handleVerify}>

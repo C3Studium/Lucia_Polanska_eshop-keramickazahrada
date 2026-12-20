@@ -281,7 +281,7 @@ export default function ProductReviewsForm({
           </form>
         </motion.div>
       )}
-      <TextSlot id="products.product_reviews_4" />
+      <TextSlot ids={["products.product_reviews_4", "products.product_reviews_1", "products.product_reviews_3"]} />
 
       <Toaster />
     </motion.aside>

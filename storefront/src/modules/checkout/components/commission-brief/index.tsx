@@ -540,6 +540,7 @@ export default function CommissionBrief({
             : `${total}/${MAX_PHOTOS} fotek`}
           <TextSlot id="checkout.commission_brief_1" as="span" />
         </span>
+        <TextSlot id="zakazka.brief_vyzva" as="span" className={styles.error} />
       </div>
 
       {/* Zvětšení fotky z vlákna přes celou obrazovku — klik kamkoli zavře. */}

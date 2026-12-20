@@ -266,6 +266,8 @@ export default function BundleActions({
             : <EditableText id="products.bundle_actions_2" />}
           <TextSlot id="products.bundle_actions_2" as="span" />
         </p>
+        {/* Sada dostupnost kusů nevypisuje; věta tu stojí jen kvůli náhledu ve Studiu. */}
+        <TextSlot id="produkt.cekani" className="product__details__cta__backorderNote" />
       </div>
     </div>
   )

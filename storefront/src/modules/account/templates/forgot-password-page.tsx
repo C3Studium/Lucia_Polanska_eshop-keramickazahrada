@@ -1,6 +1,6 @@
 "use client"
 
-import { EditableText } from "@c3studium/valecms/texts"
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { requestPasswordReset } from "@lib/data/customer"
 import { Toaster, toast } from "@medusajs/ui"
 import { useState } from "react"
@@ -85,6 +85,7 @@ export default function RequestResetPassword({ block }: { block?: CopyBlock }) {
             {loading ? "Odesíláme…" : "Poslat odkaz"}
           </SupportButton>
         </SupportForm>
+        <TextSlot ids={["account.templates_2", "account.templates_3"]} />
 
         <SupportLinks>
           <SupportLink href="/login" label="Mám účet">

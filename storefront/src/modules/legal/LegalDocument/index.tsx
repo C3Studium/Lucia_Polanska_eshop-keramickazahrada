@@ -9,6 +9,7 @@ import LegalDownloads, {
   type LegalDownloadItem,
   type LegalExtraFile,
 } from "@modules/legal/Downloads"
+import { TextSlot } from "@c3studium/valecms/texts"
 import { motion, useInView } from "framer-motion"
 import type { ReactNode } from "react"
 import { Fragment, useCallback, useEffect, useRef, useState } from "react"
@@ -426,6 +427,7 @@ export default function LegalDocument({
           ))}
 
           <LegalDownloads items={downloads} files={files} />
+          <TextSlot id="legal.legaldocument_1" />
 
           <div className={styles.documentEnd} aria-hidden="true">
             <span />

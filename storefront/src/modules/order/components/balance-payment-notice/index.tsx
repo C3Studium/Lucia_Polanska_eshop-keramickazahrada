@@ -59,6 +59,7 @@ export default function BalancePaymentNotice({
           "objednavka.doplatek_zrusen",
           "objednavka.doplatek_zpracovava",
           "objednavka.doplatek_odkaz_neplati",
+          "objednavka.podrobnosti_email",
         ]}
         className={`${styles.notice} ${styles.inline} ${styles.ok}`}
       />

@@ -1372,7 +1372,7 @@ export const texts = defineTexts(
       maxLength: 200,
       area: "Účet zákazníka",
       group: "Účet — převod objednávky",
-      page: "/cz/account/ukazka/orders",
+      page: null,
     },
 
     /* Účet zákazníka: Účet — zapomenuté heslo */

@@ -1,4 +1,4 @@
-import { EditableText } from "@c3studium/valecms/texts"
+import { EditableText, TextSlot } from "@c3studium/valecms/texts"
 import { HttpTypes } from "@medusajs/types"
 import { motion, type Variants } from "framer-motion"
 import Checkbox from "@modules/common/components/checkbox"
@@ -261,6 +261,7 @@ const ShippingAddress = ({
           </motion.div>
         </motion.section>
       )}
+      <TextSlot id="checkout.address_select_1" />
       <div className={styles.formGrid}>
         <Input
           label="Jméno"
@@ -449,6 +450,9 @@ const ShippingAddress = ({
                 )}
               </p>
             </div>
+
+            {/* Nápověda polí (title) — na stránce není vidět, Studio ji ukáže tady. */}
+            <TextSlot ids={["pokladna.firma_nazev", "pokladna.firma_dic"]} className={styles.firmaPopis} />
 
             {naFirmu && (
               <div className={styles.firmaGrid}>

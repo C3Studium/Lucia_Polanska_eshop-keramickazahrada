@@ -165,6 +165,8 @@ const VETY_OKNA: TextId[] = [
   "kurzy.rezervacemodal_6",
   "kurzy.rezervacemodal_7",
   "kurzy.rezervacemodal_8",
+  "kurzy.rezervacemodal_9",
+  "kurzy.rezervacemodal_10",
   "kurzy.rezervacemodal_11",
   "kurzy.rezervacemodal_12",
   "kurzy.rezervacemodal_13",
@@ -1681,6 +1683,7 @@ function RezervaceModalPanel({
           </>
         )}
         <TextSlot ids={["kurzy.rezervacemodal_2", "kurzy.rezervacemodal_3", "kurzy.rezervacemodal_12", "kurzy.rezervacemodal_8", "kurzy.rezervacemodal_13"]} />
+        <TextSlot ids={["kurzy.rezervacemodal_9", "kurzy.rezervacemodal_10"]} className="kurzyModal__error" />
         <TextSlot id="kurzy.rezervacemodal_4" className="kurzyModal__consent" />
         <TextSlot ids={["kurzy.rezervacemodal_5", "kurzy.rezervacemodal_6"]} as="small" />
         <TextSlot id="kurzy.rezervacemodal_7" className="kurzyModal__storno" />

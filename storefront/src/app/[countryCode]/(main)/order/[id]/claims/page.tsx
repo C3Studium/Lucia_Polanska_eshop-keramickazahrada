@@ -1,3 +1,4 @@
+import { TextSlot } from "@c3studium/valecms/texts"
 import { getOrderClaims } from "@lib/data/claims"
 import { getOrderAccessToken } from "@lib/data/orders"
 import { getGuestRefundContext } from "@lib/data/guest-refund"
@@ -117,6 +118,7 @@ export default async function OrderClaimsPage(props: Props) {
         claims={claims}
         currencyCode={context?.currency_code}
       />
+      <TextSlot id="order.claim_status_8" />
     </OrderStateShell>
   )
 }
