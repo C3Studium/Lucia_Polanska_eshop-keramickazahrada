@@ -309,6 +309,7 @@ async fn run() -> Result<()> {
                     tracing::warn!("JOBS=1 bez ENGINE_WRITE=1 — joby zapisují, plánovač nepouštím");
                 }
             }
+            let cfg_port = cfg.port;
             let addr = SocketAddr::from(([0, 0, 0, 0], cfg.port));
             tracing::info!(
                 db = %cfg.database_label(),
@@ -336,7 +337,12 @@ async fn run() -> Result<()> {
                 let s = state.clone();
                 tokio::spawn(async move { admin::doklady::sync_legal(&s).await });
             }
-            let listener = tokio::net::TcpListener::bind(addr).await?;
+            // [::] bere IPv6 i IPv4 — soukromá síť Railway (backend.railway.internal) umí jen IPv6.
+            let dual = SocketAddr::from((std::net::Ipv6Addr::UNSPECIFIED, cfg_port));
+            let listener = match tokio::net::TcpListener::bind(dual).await {
+                Ok(l) if cfg!(target_os = "linux") => l,
+                _ => tokio::net::TcpListener::bind(addr).await?,
+            };
             axum::serve(listener, router(state))
                 .with_graceful_shutdown(async {
                     let _ = tokio::signal::ctrl_c().await;
