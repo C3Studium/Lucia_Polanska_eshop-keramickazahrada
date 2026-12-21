@@ -69,6 +69,7 @@ pub fn router(state: Arc<AppState>) -> Router<Arc<AppState>> {
         .layer(crate::cors(&state.cfg.store_cors));
     Router::new()
         .route("/email-optout", get(email_optout_get).post(email_optout_post).route_layer(writes()))
+        .route("/newsletter/unsubscribe", get(newsletter_unsubscribe_get).post(newsletter_unsubscribe_post).route_layer(writes()))
         .route("/key-exchange", get(key_exchange))
         .route("/shop-version", get(shop_version))
         .route("/hooks/parovani", get(parovani))
@@ -295,13 +296,9 @@ async fn order_change(state: &AppState, o: &Map<String, Value>) -> ApiResult<Jso
     let number = format!("#{}", display.map(|d| d.to_string()).unwrap_or_default());
     let number = number.trim().to_string();
     let digest = sha1_hex(&format!("{id}|{phone}|{message}"));
-    let admin_base = std::env::var("BACKEND_PUBLIC_URL")
-        .ok()
-        .filter(|v| !v.is_empty())
-        .or_else(|| std::env::var("MEDUSA_BACKEND_URL").ok())
-        .unwrap_or_default();
-    let admin_root = admin_base.trim().trim_end_matches('/').to_string();
-    let admin_url = if admin_root.is_empty() { String::new() } else { format!("{admin_root}/app/orders/{id}") };
+    // Objednávka ve Studiu — stará adresa `{backend}/app/orders` patřila adminu Medusy.
+    let shop_root = state.cfg.storefront_public_url.clone().unwrap_or_default().trim().trim_end_matches('/').to_string();
+    let admin_url = if shop_root.is_empty() { String::new() } else { format!("{shop_root}/studio/shop/orders?o={id}") };
     let mut lines = vec![
         format!("Zákazník žádá o změnu objednávky {number} — ozvěte se mu prosím telefonem nebo e-mailem (odpověď na tento e-mail půjde rovnou jemu)."),
         String::new(),
@@ -765,6 +762,90 @@ async fn email_optout_post(State(state): State<Arc<AppState>>, Query(q): Query<V
         Err(e) => {
             tracing::error!("[email-optout] Jednoklikové odmítnutí „{kind}\" pro {email} se nepodařilo uložit: {e}");
             text(StatusCode::INTERNAL_SERVER_ERROR, fallback_text("chyba", Some(&kind)))
+        }
+    }
+}
+
+// ── GET|POST /newsletter/unsubscribe ────────────────────────────────────────────
+// Přepis `api/newsletter/unsubscribe/route.ts`: odkaz „Odhlásit se" z patičky e-mailu
+// (GET, přesměruje na stránku se stavem) a jednoklikové odhlášení z poštovního klienta
+// (POST, RFC 8058). Podpis = `hmac32("newsletter-unsubscribe:" + e-mail malými)`, bez
+// expirace — odhlásit se musí jít i po měsících.
+
+fn unsubscribe_params(state: &AppState, q: &[(String, String)]) -> (String, Option<String>, bool) {
+    let one = |k: &str| {
+        let vals: Vec<&String> = q.iter().filter(|(x, _)| x == k).map(|(_, v)| v).collect();
+        if vals.len() == 1 { Some(vals[0].clone()) } else { None }
+    };
+    let email = one("email").map(|e| e.trim().to_lowercase()).unwrap_or_default();
+    let country = one("c").map(|c| c.trim().to_lowercase()).filter(|c| c.len() == 2 && c.chars().all(|x| x.is_ascii_lowercase()));
+    let valid = !email.is_empty()
+        && one("token").filter(|t| !t.is_empty()).is_some_and(|t| {
+            let want = crate::checkout::confirmation::hmac32(&ctx(state), &format!("newsletter-unsubscribe:{email}"));
+            t.len() == want.len() && t.bytes().zip(want.bytes()).fold(0u8, |a, (x, y)| a | (x ^ y)) == 0
+        });
+    (email, country, valid)
+}
+
+/// Odhlásí adresu (idempotentně) a pošle rozlučkový e-mail jen tomu, kdo byl přihlášený.
+async fn unsubscribe(state: &AppState, email: &str, country: Option<&str>) -> Result<(), sqlx::Error> {
+    let changed: Option<String> = sqlx::query_scalar(
+        "update newsletter_subscriber set unsubscribed_at = now(), updated_at = now()
+          where id = (select id from newsletter_subscriber where lower(email) = $1 and deleted_at is null order by id limit 1)
+            and unsubscribed_at is null
+          returning id",
+    )
+    .bind(email)
+    .fetch_optional(&state.db)
+    .await?;
+    if changed.is_some() {
+        let day = Utc::now().format("%Y-%m-%d");
+        let mut data = Map::new();
+        data.insert("email".into(), json!(email));
+        // Rozloučení je zdvořilost — odhlášení už proběhlo, i když e-mail neodejde.
+        if let Err(e) = customer_email::send_customer_email(
+            &ctx(state),
+            CustomerEmail {
+                template: "newsletter-unsubscribe".into(),
+                to: Some(email.to_string()),
+                key: format!("nl-unsub:{email}:{day}"),
+                data,
+                order_id: None,
+                locale: crate::email::parse_email_locale(country.map(|c| json!(c)).as_ref()),
+            },
+        )
+        .await
+        {
+            tracing::error!("[newsletter] Rozlučkový e-mail pro {email} se nepodařilo odeslat: {e}");
+        }
+    }
+    Ok(())
+}
+
+async fn newsletter_unsubscribe_get(State(state): State<Arc<AppState>>, Query(q): Query<Vec<(String, String)>>) -> Response {
+    let (email, country, valid) = unsubscribe_params(&state, &q);
+    if !valid {
+        return bounce(&state, "neplatny-odkaz", None);
+    }
+    match unsubscribe(&state, &email, country.as_deref()).await {
+        Ok(()) => bounce(&state, "odhlaseno", None),
+        Err(e) => {
+            tracing::error!("[newsletter] Odhlášení adresy {email} se nepodařilo: {e}");
+            bounce(&state, "chyba", None)
+        }
+    }
+}
+
+async fn newsletter_unsubscribe_post(State(state): State<Arc<AppState>>, Query(q): Query<Vec<(String, String)>>) -> Response {
+    let (email, country, valid) = unsubscribe_params(&state, &q);
+    if !valid {
+        return text(StatusCode::BAD_REQUEST, "Neplatný odkaz.".into());
+    }
+    match unsubscribe(&state, &email, country.as_deref()).await {
+        Ok(()) => text(StatusCode::OK, "Odhlášeno.".into()),
+        Err(e) => {
+            tracing::error!("[newsletter] Jednoklikové odhlášení {email} se nepodařilo: {e}");
+            text(StatusCode::INTERNAL_SERVER_ERROR, "Odhlášení se nepodařilo dokončit.".into())
         }
     }
 }

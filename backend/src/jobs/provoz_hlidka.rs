@@ -1125,11 +1125,15 @@ fn vec_nefunguje(n: usize) -> String {
 const DO_CHATU: &str =
     "Tenhle e-mail můžete celý vložit do chatu s Claudem — jsou v něm všechna čísla, podle kterých se to dá dohledat.";
 
-pub fn predmet_souhrnu(vysledky: &[Vysledek], kdy: DateTime<Utc>) -> String {
+/// Předmět: nejdřív kontroly (co je rozbité teď), pak selhané akce v deníku za den —
+/// „všechno funguje" jen když neselhalo ani jedno, ať předmět neodporuje tělu.
+pub fn predmet_souhrnu(vysledky: &[Vysledek], selhane_akce: usize, kdy: DateTime<Utc>) -> String {
     let chyby = vysledky.iter().filter(|v| v.stav == "chyba").count();
     let den = cs_date(prague(kdy));
     if chyby > 0 {
         format!("Provozní souhrn {den} — {}", vec_nefunguje(chyby))
+    } else if selhane_akce > 0 {
+        format!("Provozní souhrn {den} — kontroly v pořádku, {selhane_akce}× selhala akce")
     } else {
         format!("Provozní souhrn {den} — všechno funguje")
     }
@@ -1150,7 +1154,7 @@ pub fn text_souhrnu(vysledky: &[Vysledek]) -> String {
         }
         radky.push(String::new());
     } else {
-        radky.push("Dnes neselhalo nic. Co je zkontrolované:".into());
+        radky.push("Všechny kontroly prošly:".into());
         radky.push(String::new());
     }
     for ok in vysledky.iter().filter(|v| v.stav == "ok") {
@@ -1383,7 +1387,7 @@ pub async fn send_provozni_souhrn(ctx: &Ctx) -> Result<()> {
         ctx,
         &MerchantNotification {
             key: format!("mn:hlidkasouhrn:{}", prague_day(kdy)),
-            title: predmet_souhrnu(&vysledky, kdy),
+            title: predmet_souhrnu(&vysledky, zaznamy.iter().filter(|z| z.kind != "alarm" && z.status == "chyba").count(), kdy),
             description: Some(telo.join("\n")),
             audience: Some(Audience::Dev),
             email: true,

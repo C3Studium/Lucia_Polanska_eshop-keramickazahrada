@@ -10,6 +10,12 @@
 //!   s filtry `variant_id: [...]`, `sales_channel_id: [...]`), všem jeden
 //!   `createNotifications` a pak se odběry smažou. Selže-li odeslání, workflow
 //!   spadne před smazáním — odběry zůstanou na zítřek (odeslané přeskočí klíč).
+//!
+//! Odchylka od Medusy (21. 12. 2026): odběry se smažou, i když některé odeslání selže.
+//! Jedna špatná adresa (zkušební `test@example.com`, kterou Resend odmítá) jinak držela
+//! všechny odběry a úloha padala každou noc znovu. Nezdařený e-mail zkusí znovu
+//! `watch-failed-emails`, takže se nic neztratí. Adresy na vyhrazených zkušebních
+//! doménách se neposílají vůbec, jen se odběr smaže.
 
 use anyhow::Result;
 use serde_json::{json, Map, Value};
@@ -58,6 +64,11 @@ pub async fn run(ctx: &Ctx) -> Result<()> {
     for s in &subs {
         let id: String = s.get("id");
         let email: String = s.get("email");
+        if is_reserved_test_address(&email) {
+            tracing::info!("[restock] Odběr {id} má zkušební adresu {email} — smazán bez e-mailu.");
+            ids.push(id);
+            continue;
+        }
         let customer_id: Option<String> = s.get("customer_id");
         // Jazyk zákazníka: podle id, jinak podle e-mailu (účet má přednost).
         let meta: Option<Value> = match &customer_id {
@@ -111,9 +122,33 @@ pub async fn run(ctx: &Ctx) -> Result<()> {
         });
         ids.push(id);
     }
-    notify::create_notifications(ctx, list).await?;
+    let sent = notify::create_notifications(ctx, list).await;
     if !ids.is_empty() {
         sqlx::query("delete from restock_subscription where id = any($1)").bind(&ids).execute(&ctx.db).await?;
     }
+    sent?;
     Ok(())
+}
+
+/// Domény vyhrazené pro příklady a testy (RFC 2606, RFC 6761) — na ně se nikdy nic nedoručí.
+fn is_reserved_test_address(email: &str) -> bool {
+    let domain = email.trim().rsplit('@').next().unwrap_or("").trim_end_matches('.').to_ascii_lowercase();
+    ["example.com", "example.org", "example.net"].iter().any(|d| domain == *d || domain.ends_with(&format!(".{d}")))
+        || [".test", ".example", ".invalid", ".localhost"].iter().any(|t| domain.ends_with(t))
+        || domain == "localhost"
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_reserved_test_address as r;
+
+    #[test]
+    fn zkusebni_adresy() {
+        assert!(r("test@example.com"));
+        assert!(r(" Test@Mail.Example.org "));
+        assert!(r("a@obchod.test"));
+        assert!(!r("lucie.polanska@gmail.com"));
+        assert!(!r("info@keramickazahrada.cz"));
+        assert!(!r("a@notexample.com"));
+    }
 }

@@ -1,4 +1,5 @@
 import { OwnerButton, OwnerEnd, OwnerField, OwnerHeading, OwnerLayout, OwnerLead, OwnerTitle } from "../components/owner-ui"
+import { studioShopLink } from "../shared/storefront-url"
 
 /**
  * Pondělní týdenní souhrn pro majitelku (doplněk denního digestu z §15/D7).
@@ -33,9 +34,8 @@ function MerchantWeeklySummaryComponent({
   top_products = [],
   admin_url = "",
 }: MerchantWeeklySummaryProps) {
-  const adminHref = admin_url
-    ? `${admin_url.replace(/\/+$/, "")}/app/prehled`
-    : ""
+  // `admin_url` jen říká, že se má tlačítko ukázat; vede do Studia.
+  const adminHref = admin_url ? studioShopLink() : ""
 
   return (
     <OwnerLayout preview={`Týdenní souhrn: ${revenue}, ${paid_orders} zaplacených objednávek.`}>

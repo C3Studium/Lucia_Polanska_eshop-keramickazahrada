@@ -640,7 +640,6 @@ async fn order_summary(ctx: &Ctx, v: &OrderView) -> Value {
             })
         })
         .collect();
-    let admin = ctx.env.backend_public_url.trim_end_matches('/').to_string();
     let contact = [text(v.o.get("email")), phone].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join("
 ");
     let billing = if !bill_addr.is_empty() && (bill_addr != ship_addr || !vat.is_empty()) {
@@ -669,7 +668,7 @@ async fn order_summary(ctx: &Ctx, v: &OrderView) -> Value {
         "shipping": money(method.map(|m| num(m.get("amount"))).unwrap_or(shipping)),
         "total": money(v.total),
         "customer_note": Some(text(meta.get("customer_note"))).filter(|x| !x.is_empty()),
-        "admin_url": studio_order_url(ctx, v.o["id"].as_str().unwrap_or("")).or_else(|| (!admin.is_empty()).then(|| format!("{admin}/app/orders/{}", v.o["id"].as_str().unwrap_or("")))),
+        "admin_url": studio_order_url(ctx, v.o["id"].as_str().unwrap_or("")),
     })
 }
 

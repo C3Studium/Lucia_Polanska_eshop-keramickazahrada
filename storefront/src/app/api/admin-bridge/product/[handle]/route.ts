@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
-import { publicBackendUrl as backendUrl, sdk } from "@lib/config"
+import { sdk } from "@lib/config"
+import { storefrontOrigin } from "@lib/email/shared/storefront-url"
 import { getAdminBridgeSession } from "@lib/data/admin-bridge"
 
 /**
@@ -46,9 +47,10 @@ export async function GET(
       return NextResponse.redirect(productPage)
     }
 
-    // The shop's own simple product editor, not the native Medusa page —
-    // it is where `medusa_backend/src/admin/routes/produkt/[id]` lives.
-    return NextResponse.redirect(`${backendUrl}/app/produkt/${id}`)
+    // Produkt ve Studiu — admin Medusy (`{backend}/app/produkt`) už neběží.
+    return NextResponse.redirect(
+      new URL(`/studio/shop/products?p=${encodeURIComponent(id)}`, storefrontOrigin() || url.origin)
+    )
   } catch {
     return NextResponse.redirect(productPage)
   }

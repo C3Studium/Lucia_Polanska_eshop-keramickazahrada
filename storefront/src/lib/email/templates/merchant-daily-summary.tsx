@@ -1,4 +1,5 @@
 import { OwnerButton, OwnerEnd, OwnerField, OwnerHeading, OwnerLayout, OwnerLead, OwnerTitle } from "../components/owner-ui"
+import { studioShopLink } from "../shared/storefront-url"
 
 /**
  * The 07:05 daily summary (WorkflowPlan.md D7).
@@ -42,7 +43,8 @@ function MerchantDailySummaryEmailComponent({
 
       {unfinishedTotal === 0 ? <OwnerLead>Žádné nedokončené nákupy.</OwnerLead> : null}
 
-      {admin_url ? <OwnerButton href={`${admin_url.replace(/\/+$/, "")}/app/prehled`}>Otevřít přehled</OwnerButton> : null}
+      {/* `admin_url` jen říká, že se má tlačítko ukázat; vede do Studia. */}
+      {admin_url && studioShopLink() ? <OwnerButton href={studioShopLink()}>Otevřít přehled</OwnerButton> : null}
     </OwnerLayout>
   );
 }

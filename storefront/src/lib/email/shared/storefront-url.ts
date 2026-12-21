@@ -197,6 +197,15 @@ export const storefrontOrigin = (): string =>
     ""
   ).replace(/\/+$/, "")
 
+/**
+ * Správa obchodu ve Studiu (`/studio/shop`) — kam vedou tlačítka v e-mailech
+ * majitelce. Dřív `{backend}/app/prehled`, admin Medusy, který Rust nemá.
+ */
+export const studioShopLink = (): string => {
+  const origin = storefrontOrigin()
+  return origin ? `${origin}/studio/shop` : ""
+}
+
 /** Země obchodu pro jazyk e-mailu — kam má vést odkaz cizojazyčného e-mailu. */
 const LOCALE_COUNTRY: Record<string, string> = { sk: "sk", pl: "pl", de: "de" }
 

@@ -554,7 +554,8 @@ pub(crate) fn loyalty_email_data(ctx: &Ctx, person: &Person, code: &str, percent
     if let Some(e) = &person.email {
         let backend = ctx.env.backend_public_url.trim_end_matches('/').to_string();
         if !backend.is_empty() {
-            let token = super::confirmation::hmac32(ctx, &format!("newsletter-unsubscribe:{e}"));
+            // Podpis z adresy malými písmeny — tak ho ověřuje `/newsletter/unsubscribe`.
+            let token = super::confirmation::hmac32(ctx, &format!("newsletter-unsubscribe:{}", e.trim().to_lowercase()));
             data.insert("unsubscribeLink".into(), json!(format!("{backend}/newsletter/unsubscribe?email={}&token={token}", crate::email::encode_uri_component(e))));
         }
     }

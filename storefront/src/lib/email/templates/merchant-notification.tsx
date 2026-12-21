@@ -1,6 +1,7 @@
 import { Img, Link, Section } from "@react-email/components"
 import { OwnerAlert, OwnerButton, OwnerEnd, OwnerField, OwnerHeading, OwnerLayout, OwnerLead, OwnerTitle } from "../components/owner-ui"
 import type { MerchantOrderSummary } from "../shared/types"
+import { studioShopLink } from "../shared/storefront-url"
 
 /**
  * The merchant's own notification e-mail (WorkflowPlan.md §15).
@@ -75,7 +76,7 @@ function MerchantNotificationEmailComponent({
         .filter((line) => !photos.includes(line.trim()))
         .join("\n")
     : description;
-  const adminUrl = process.env.BACKEND_PUBLIC_URL || process.env.MEDUSA_BACKEND_URL || "";
+  const overviewUrl = studioShopLink();
   const heading = title || "Upozornění z e-shopu";
 
   return (
@@ -99,8 +100,8 @@ function MerchantNotificationEmailComponent({
 
       {order?.admin_url ? (
         <OwnerButton href={order.admin_url}>Otevřít objednávku</OwnerButton>
-      ) : adminUrl ? (
-        <OwnerButton href={`${adminUrl.replace(/\/+$/, "")}/app/prehled`}>Otevřít přehled</OwnerButton>
+      ) : overviewUrl ? (
+        <OwnerButton href={overviewUrl}>Otevřít přehled</OwnerButton>
       ) : null}
     </OwnerLayout>
   );
